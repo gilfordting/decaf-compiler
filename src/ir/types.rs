@@ -1,0 +1,197 @@
+use std::collections::HashMap;
+use crate::ast::types::{AstVarType, AstReturnType, SourceLocation};
+
+// Symbol table entries for variables and methods
+#[derive(Debug, Clone, PartialEq)]
+pub enum IrVarType {
+    Int,
+    Long,
+    Bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum IrReturnType {
+    Int,
+    Long,
+    Bool,
+    Void,
+}
+
+#[derive(Debug, Clone)]
+pub struct VariableDescriptor {
+    pub var_type: IrVarType,
+    pub is_array: bool,
+    pub array_size: Option<usize>,  // Resolved array size
+    pub location: SourceLocation,
+}
+
+#[derive(Debug, Clone)]
+pub struct MethodDescriptor {
+    pub return_type: IrReturnType,
+    pub params: Vec<(String, IrVarType)>,  // (param_name, param_type)
+    pub location: SourceLocation,
+}
+
+// Symbol tables
+#[derive(Debug, Clone)]
+pub struct SymbolTable {
+    pub variables: HashMap<String, VariableDescriptor>,
+    pub methods: HashMap<String, MethodDescriptor>,
+    pub imports: HashMap<String, SourceLocation>,  // Add imports to symbol table
+}
+
+// IR nodes that correspond to AST nodes but with additional semantic information
+#[derive(Debug, Clone)]
+pub struct IrProgram {
+    pub global_symbols: SymbolTable,
+    pub methods: Vec<IrMethodDef>,
+}
+
+#[derive(Debug)]
+pub struct IrMethodDef {
+    pub name: String,
+    pub descriptor: MethodDescriptor,
+    pub local_symbols: SymbolTable,
+    pub body: Box<IrBlock>,
+}
+
+#[derive(Debug)]
+pub struct IrBlock {
+    pub local_symbols: SymbolTable,
+    pub statements: Vec<IrStatement>,
+}
+
+#[derive(Debug)]
+pub enum IrStatement {
+    Assignment(IrAssignment),
+    MethodCall(IrMethodCall),
+    IfElse(IrIfElse),
+    ForLoop(IrForLoop),
+    WhileLoop(IrWhileLoop),
+    Return(IrReturn),
+    Break,
+    Continue,
+}
+
+#[derive(Debug)]
+pub struct IrAssignment {
+    pub target: IrLocation,
+    pub value: Box<IrExpression>,
+    pub resolved_type: IrVarType,
+}
+
+#[derive(Debug)]
+pub enum IrLocation {
+    Variable {
+        name: String,
+        descriptor: VariableDescriptor,
+    },
+    Array {
+        name: String,
+        index: Box<IrExpression>,
+        descriptor: VariableDescriptor,
+    },
+}
+
+#[derive(Debug)]
+pub struct IrMethodCall {
+    pub name: String,
+    pub args: Vec<IrExpression>,
+    pub descriptor: MethodDescriptor,
+    pub resolved_type: IrReturnType,
+}
+
+#[derive(Debug)]
+pub enum IrExpression {
+    BinaryOp {
+        op: IrBinaryOperator,
+        left: Box<IrExpression>,
+        right: Box<IrExpression>,
+        resolved_type: IrVarType,
+    },
+    Literal(IrLiteral),
+    Location(IrLocation),
+    MethodCall(IrMethodCall),
+    Length {
+        array_name: String,
+        descriptor: VariableDescriptor,
+    },
+    Cast {
+        expr: Box<IrExpression>,
+        from_type: IrVarType,
+        to_type: IrVarType,
+    },
+}
+
+#[derive(Debug)]
+pub enum IrBinaryOperator {
+    Arithmetic(IrArithmeticOp),
+    Comparison(IrComparisonOp),
+    Logical(IrLogicalOp),
+}
+
+#[derive(Debug)]
+pub enum IrArithmeticOp {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Modulo,
+}
+
+#[derive(Debug)]
+pub enum IrComparisonOp {
+    LessThan,
+    LessThanEqual,
+    GreaterThan,
+    GreaterThanEqual,
+    Equal,
+    NotEqual,
+}
+
+#[derive(Debug)]
+pub enum IrLogicalOp {
+    And,
+    Or,
+}
+
+#[derive(Debug)]
+pub struct IrLiteral {
+    pub value: IrValue,
+    pub resolved_type: IrVarType,
+}
+
+#[derive(Debug)]
+pub enum IrValue {
+    Int(i32),
+    Long(i64),
+    Bool(bool),
+}
+
+#[derive(Debug)]
+pub struct IrIfElse {
+    pub condition: Box<IrExpression>,
+    pub if_block: Box<IrBlock>,
+    pub else_block: Option<Box<IrBlock>>,
+}
+
+#[derive(Debug)]
+pub struct IrForLoop {
+    pub loop_var: IrLocation,
+    pub initial_val: Box<IrExpression>,
+    pub condition: Box<IrExpression>,
+    pub update: Box<IrAssignment>,
+    pub body: Box<IrBlock>,
+}
+
+#[derive(Debug)]
+pub struct IrWhileLoop {
+    pub condition: Box<IrExpression>,
+    pub body: Box<IrBlock>,
+}
+
+#[derive(Debug)]
+pub struct IrReturn {
+    pub value: Option<Box<IrExpression>>,
+    pub resolved_type: IrReturnType,
+}
