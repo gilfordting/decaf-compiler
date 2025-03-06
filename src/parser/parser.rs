@@ -444,89 +444,6 @@ impl Parser {
     }
 
     // Expressions
-
-    // hacked grammar such that <expr> -> <expr'> binop <expr> | <expr'>
-    // this is right descent?
-
-    // TODO: fix has_expression and has_expression_prime
-
-    // fn has_expression(&mut self) -> Result<(ExpressionType, usize), SyntaxError> {
-    //     let (or_expr_type, num_tokens) = self.has_or_expression()?;
-    //     if or_expr_type ==
-    //     let (expr_prime_type, expr_prime_length) = self.has_expression_prime()?;
-
-    //     if expr_prime_type == ExpressionPrimeType::Invalid {
-    //         return Ok((ExpressionType::Invalid, 0)); // equivalent to false, no expression found
-    //     }
-    //     let start_pos = self.position;
-    //     // at the very least, we have a normal expression
-    //     // now try to get binary ops -- this is the other case of the union
-    //     self.position += expr_prime_length;
-    //     let Some(token) = self.peek() else {
-    //         // No more tokens left? We just have an expression by itself
-    //         self.position = start_pos;
-    //         return Ok((ExpressionType::Reg, expr_prime_length));
-    //     };
-
-    //     // There's something else, we should check it
-    //     let mut total_length = expr_prime_length;
-    //     match token.token_type {
-    //         TokenType::Plus
-    //         | TokenType::Minus
-    //         | TokenType::Multiply
-    //         | TokenType::Divide
-    //         | TokenType::Modulo
-    //         | TokenType::LogicalAnd
-    //         | TokenType::LogicalOr
-    //         | TokenType::EqualCompare
-    //         | TokenType::NotEqualCompare
-    //         | TokenType::LessThan
-    //         | TokenType::GreaterThan
-    //         | TokenType::LessThanEqualTo
-    //         | TokenType::GreaterThanEqualTo => {
-    //             // Try to parse the second operand
-    //             self.position += 1;
-    //             total_length += 1;
-    //             let (expr_type, expr_length) = self.has_expression()?;
-    //             if expr_type == ExpressionType::Invalid {
-    //                 let pos = self.position;
-    //                 if self.finished() {
-    //                     return Err(SyntaxError::EarlyEndOfFile(
-    //                         self.error_info_from_index(pos - 1),
-    //                     ));
-    //                 }
-    //                 self.position = start_pos;
-    //                 return Err(SyntaxError::InvalidBinOpExpression(
-    //                     self.error_info_from_index(pos - 1),
-    //                 ));
-    //             }
-    //             self.position = start_pos;
-    //             total_length += expr_length;
-    //             return Ok((ExpressionType::BinOp, total_length)); // success!
-    //         }
-    //         _ => {
-    //             self.position = start_pos;
-    //             return Ok((ExpressionType::Reg, expr_prime_length)); // no binary op, so we just return expression by itself
-    //         }
-    //     }
-    // }
-
-    // fn parse_expression(&mut self) -> Expression {
-    //     let (expr_type, _) = self
-    //         .has_expression()
-    //         .expect("has_expression should have been called previously");
-    //     assert!(expr_type != ExpressionType::Invalid);
-    //     match expr_type {
-    //         ExpressionType::Invalid => panic!("should never get here"),
-    //         ExpressionType::BinOp => Expression::BinOp(BinOp {
-    //             left: self.parse_expression_prime(),
-    //             op: self.parse_token().unwrap(),
-    //             right: Box::new(self.parse_expression()),
-    //         }),
-    //         ExpressionType::Reg => Expression::Reg(self.parse_expression_prime()),
-    //     }
-    // }
-
     fn has_expression(&mut self) -> Result<(ExpressionType, usize), SyntaxError> {
         // First, try or expression
         let (or_expr_type, num_tokens) = self.has_or_expression()?;
@@ -572,6 +489,7 @@ impl Parser {
                 // we need or expression on right
                 self.position += 1;
                 total_length += 1;
+                // locked into or
                 let (or_expr_type, num_right_tokens) = self.has_or_expression()?;
                 if or_expr_type == OrExpressionType::Invalid {
                     self.position = start_pos;

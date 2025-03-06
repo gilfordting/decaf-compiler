@@ -249,54 +249,6 @@ pub enum PrimaryExpressionType {
     Invalid,
 }
 
-// // hacked grammar such that <expr> -> <expr'> binop <expr> | <expr'>
-// #[derive(Debug, Clone, PartialEq)]
-// pub enum Expression {
-//     BinOp(BinOp),
-//     Reg(ExpressionPrime),
-// }
-
-// #[derive(Debug, Clone, PartialEq)]
-// pub enum ExpressionType {
-//     BinOp,
-//     Reg,
-//     Invalid,
-// }
-
-// #[derive(Debug, Clone, PartialEq)]
-// pub struct BinOp {
-//     pub left: ExpressionPrime,
-//     pub op: Token,
-//     pub right: Box<Expression>,
-// }
-
-// // Expressions
-// #[derive(Debug, Clone, PartialEq)]
-// pub enum ExpressionPrime {
-//     Location(Location),
-//     MethodCall(MethodCall),
-//     Literal(Literal),
-//     CastExpr(CastExpr),
-//     Length(LengthExpr),
-//     Negation(NegationExpr),
-//     ParenthesizedExpr(ParenthesizedExpr),
-// }
-
-// // This is for the has_location function in the parser
-// #[derive(Debug, Clone, PartialEq)]
-// pub enum ExpressionPrimeType {
-//     Location,
-//     MethodCall,
-//     Literal,
-//     IntCast,
-//     LongCast,
-//     Length,
-//     NumericalNegate,
-//     LogicalNegate,
-//     ParenthesizedExpr,
-//     Invalid,
-// }
-
 // Locations
 #[derive(Debug, Clone, PartialEq)]
 pub enum Location {
@@ -409,7 +361,7 @@ pub struct LengthExpr {
     pub id: Identifier,
 }
 
-// Casting expressions
+// Negation expressions
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum NegationType {
     Numerical,
