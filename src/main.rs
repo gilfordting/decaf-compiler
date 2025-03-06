@@ -1,7 +1,9 @@
 mod add;
+mod ast;
 mod parser;
 mod scanner;
 mod utils;
+use crate::ast::convert::AstGeneration;
 
 fn get_writer(output: &Option<std::path::PathBuf>) -> Box<dyn std::io::Write> {
     match output {
@@ -42,7 +44,23 @@ fn main() {
             parser.parse_to_file(writer);
         }
         utils::cli::CompilerAction::Inter => {
-            todo!("inter");
+            let tokens = match scanner.tokenize() {
+                Ok(tokens) => tokens,
+                Err(e) => {
+                    writeln!(writer, "Scanning error: {}", e).unwrap();
+                    std::process::exit(1);
+                }
+            };
+            let mut parser = parser::parser::Parser::new(tokens);
+            let parse_tree = match parser.parse_program() {
+                Ok(tree) => tree,
+                Err(e) => {
+                    writeln!(writer, "Parser error: {}", e).unwrap();
+                    std::process::exit(1);
+                }
+            };
+            let ast = parse_tree.to_ast();
+            writeln!(writer, "{:#?}", ast).unwrap();
         }
         utils::cli::CompilerAction::Assembly => {
             todo!("assembly");

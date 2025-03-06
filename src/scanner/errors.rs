@@ -23,16 +23,16 @@ pub enum ScannerError {
 impl ScannerError {
     pub fn location(&self) -> &ScannerErrorInfo {
         match self {
-            ScannerError::UnterminatedCharLiteral(info) => info.clone(),
-            ScannerError::CharLiteralTooLong(info) => info.clone(),
-            ScannerError::InvalidEscapeSequence(info) => info.clone(),
-            ScannerError::InvalidCharacterRange(info) => info.clone(),
-            ScannerError::UnescapedCharacter(info) => info.clone(),
-            ScannerError::UnterminatedStringLiteral(info) => info.clone(),
-            ScannerError::InvalidHexLiteral(info) => info.clone(),
-            ScannerError::IncompleteLogicalOperator(info) => info.clone(),
-            ScannerError::EndOfFile(info) => info.clone(),
-            ScannerError::UnrecognizedChar(info) => info.clone(),
+            ScannerError::UnterminatedCharLiteral(info) => info,
+            ScannerError::CharLiteralTooLong(info) => info,
+            ScannerError::InvalidEscapeSequence(info) => info,
+            ScannerError::InvalidCharacterRange(info) => info,
+            ScannerError::UnescapedCharacter(info) => info,
+            ScannerError::UnterminatedStringLiteral(info) => info,
+            ScannerError::InvalidHexLiteral(info) => info,
+            ScannerError::IncompleteLogicalOperator(info) => info,
+            ScannerError::EndOfFile(info) => info,
+            ScannerError::UnrecognizedChar(info) => info,
         }
     }
 
