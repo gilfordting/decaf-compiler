@@ -173,11 +173,9 @@ impl Scanner {
                                     // Need a valid char next
         if self.position + 1 >= self.source.len() {
             // Error -- not enough chars to continue! Not a valid char literal
-            return Err(ScannerError::UnterminatedCharLiteral(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num,
-                },
+            return Err(ScannerError::UnterminatedCharLiteral(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num,
                 offender: '\''.to_string(),
                 advance_length: 1,
             }));
@@ -188,11 +186,9 @@ impl Scanner {
         if c == '\\' {
             if self.position + 2 >= self.source.len() {
                 // Error: nothing follows this escape sequence!
-                return Err(ScannerError::UnterminatedCharLiteral(ErrorInfo {
-                    loc: Location {
-                        line: self.line_num,
-                        col: self.col_num,
-                    },
+                return Err(ScannerError::UnterminatedCharLiteral(ScannerErrorInfo {
+                    line: self.line_num,
+                    column: self.col_num,
                     offender: "'\\".to_string(),
                     advance_length: 2,
                 }));
@@ -203,11 +199,9 @@ impl Scanner {
                 '"' | '\\' | '\'' | 't' | 'n' | 'r' | 'f' => {}
                 _ => {
                     // Error: did not escape a valid character
-                    return Err(ScannerError::InvalidEscapeSequence(ErrorInfo {
-                        loc: Location {
-                            line: self.line_num,
-                            col: self.col_num + 2,
-                        },
+                    return Err(ScannerError::InvalidEscapeSequence(ScannerErrorInfo {
+                        line: self.line_num,
+                        column: self.col_num + 2,
                         offender: format!("'\\{}", escaped_c),
                         advance_length: 3,
                     }));
@@ -219,11 +213,9 @@ impl Scanner {
             // ' ' is 32, and ~ is 126
             if c < ' ' || c > '~' {
                 // Error: not in valid ASCII range
-                return Err(ScannerError::InvalidCharacterRange(ErrorInfo {
-                    loc: Location {
-                        line: self.line_num,
-                        col: self.col_num + 1,
-                    },
+                return Err(ScannerError::InvalidCharacterRange(ScannerErrorInfo {
+                    line: self.line_num,
+                    column: self.col_num + 1,
                     offender: c.to_string(),
                     advance_length: 2,
                 }));
@@ -231,11 +223,9 @@ impl Scanner {
 
             if c == '"' || c == '\'' || c == '\\' {
                 // Error: these characters must be escaped
-                return Err(ScannerError::UnescapedCharacter(ErrorInfo {
-                    loc: Location {
-                        line: self.line_num,
-                        col: self.col_num + 1,
-                    },
+                return Err(ScannerError::UnescapedCharacter(ScannerErrorInfo {
+                    line: self.line_num,
+                    column: self.col_num + 1,
                     offender: c.to_string(),
                     advance_length: 2,
                 }));
@@ -245,11 +235,9 @@ impl Scanner {
         // One last check: is the last char another '?
         if self.position + literal_length + 1 >= self.source.len() {
             // Error -- not enough chars to continue! Not a valid char literal
-            return Err(ScannerError::UnterminatedCharLiteral(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num,
-                },
+            return Err(ScannerError::UnterminatedCharLiteral(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num,
                 offender: "'".to_string(),
                 advance_length: 1,
             }));
@@ -257,11 +245,9 @@ impl Scanner {
 
         let next_c = self.peek_nth(literal_length + 1);
         if next_c != '\'' {
-            return Err(ScannerError::CharLiteralTooLong(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num + literal_length + 1,
-                },
+            return Err(ScannerError::CharLiteralTooLong(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num + literal_length + 1,
                 offender: next_c.to_string(),
                 advance_length: literal_length + 2,
             }));
@@ -293,11 +279,9 @@ impl Scanner {
         loop {
             if self.position + literal_length + 1 >= self.source.len() {
                 // Error -- not enough chars to continue! Not a valid string literal
-                return Err(ScannerError::UnterminatedStringLiteral(ErrorInfo {
-                    loc: Location {
-                        line: self.line_num,
-                        col: self.col_num,
-                    },
+                return Err(ScannerError::UnterminatedStringLiteral(ScannerErrorInfo {
+                    line: self.line_num,
+                    column: self.col_num,
                     offender: "\"".to_string(),
                     advance_length: 1,
                 }));
@@ -313,11 +297,9 @@ impl Scanner {
                     '"' | '\\' | '\'' | 't' | 'n' | 'r' | 'f' => {}
                     _ => {
                         // Error: did not escape a valid character
-                        return Err(ScannerError::InvalidEscapeSequence(ErrorInfo {
-                            loc: Location {
-                                line: self.line_num,
-                                col: self.col_num + literal_length + 2,
-                            },
+                        return Err(ScannerError::InvalidEscapeSequence(ScannerErrorInfo {
+                            line: self.line_num,
+                            column: self.col_num + literal_length + 2,
                             offender: format!("\\{}", escaped_c),
                             advance_length: literal_length + 3,
                         }));
@@ -327,11 +309,9 @@ impl Scanner {
             } else {
                 if c < ' ' || c > '~' {
                     // Error: not in valid ASCII range
-                    return Err(ScannerError::InvalidCharacterRange(ErrorInfo {
-                        loc: Location {
-                            line: self.line_num,
-                            col: self.col_num + literal_length + 1,
-                        },
+                    return Err(ScannerError::InvalidCharacterRange(ScannerErrorInfo {
+                        line: self.line_num,
+                        column: self.col_num + literal_length + 1,
                         offender: c.to_string(),
                         advance_length: literal_length + 2,
                     }));
@@ -340,11 +320,9 @@ impl Scanner {
                 // TODO: get rid of "?
                 if c == '"' || c == '\'' || c == '\\' {
                     // Error: these characters must be escaped
-                    return Err(ScannerError::UnescapedCharacter(ErrorInfo {
-                        loc: Location {
-                            line: self.line_num,
-                            col: self.col_num + literal_length + 1,
-                        },
+                    return Err(ScannerError::UnescapedCharacter(ScannerErrorInfo {
+                        line: self.line_num,
+                        column: self.col_num + literal_length + 1,
                         offender: c.to_string(),
                         advance_length: literal_length + 2,
                     }));
@@ -378,22 +356,18 @@ impl Scanner {
         // We must also have the next digit is a hex digit
         if self.position + 2 >= self.source.len() {
             // We only have 0x left in the stream, there isn't enough left
-            return Err(ScannerError::InvalidHexLiteral(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num,
-                },
+            return Err(ScannerError::InvalidHexLiteral(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num,
                 offender: self.source[self.position..self.position + 2].to_string(),
                 advance_length: 2,
             }));
         }
         if !self.is_hex(self.peek_nth(2)) {
             // 0x followed by a non-hex digit
-            return Err(ScannerError::InvalidHexLiteral(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num,
-                },
+            return Err(ScannerError::InvalidHexLiteral(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num,
                 offender: self.source[self.position..self.position + 3].to_string(),
                 advance_length: 3,
             }));
@@ -502,22 +476,18 @@ impl Scanner {
         // must be && or ||
         if self.position + 1 >= self.source.len() {
             // Error: expected &&/|| but got &/| + end of file
-            return Err(ScannerError::IncompleteLogicalOperator(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num,
-                },
+            return Err(ScannerError::IncompleteLogicalOperator(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num,
                 offender: first_char.to_string(),
                 advance_length: 1,
             }));
         }
         if self.peek_nth(1) != first_char {
             // Error: expected &&/|| but got &/| + smth else
-            return Err(ScannerError::IncompleteLogicalOperator(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num,
-                },
+            return Err(ScannerError::IncompleteLogicalOperator(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num,
                 offender: format!("{}{}", first_char, self.peek_nth(1)),
                 advance_length: 2,
             }));
@@ -721,11 +691,9 @@ impl Scanner {
     fn next_token(&mut self) -> Result<Token, ScannerError> {
         self.skip_whitespace();
         if self.is_at_end() {
-            return Err(ScannerError::EndOfFile(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num,
-                },
+            return Err(ScannerError::EndOfFile(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num,
                 offender: "".to_string(),
                 advance_length: 0,
             }));
@@ -755,11 +723,9 @@ impl Scanner {
             '=' => self.next_equal_op(),
             '!' => self.next_excl_op(),
             ';' | ',' | '(' | ')' | '[' | ']' | '{' | '}' => self.next_delimiter(),
-            _ => Err(ScannerError::UnrecognizedChar(ErrorInfo {
-                loc: Location {
-                    line: self.line_num,
-                    col: self.col_num,
-                },
+            _ => Err(ScannerError::UnrecognizedChar(ScannerErrorInfo {
+                line: self.line_num,
+                column: self.col_num,
                 offender: self.peek().to_string(),
                 advance_length: 1,
             })),
@@ -807,7 +773,7 @@ impl Scanner {
                         "{} at line {}:{}: {}",
                         e.name(),
                         e.location().line,
-                        e.location().col,
+                        e.location().column,
                         e
                     )
                     .unwrap();

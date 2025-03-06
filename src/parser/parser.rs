@@ -1,5 +1,3 @@
-use std::ops::Add;
-
 use crate::parser::errors::*;
 use crate::parser::types::*;
 use crate::scanner::tokens::{Token, TokenType};
@@ -25,10 +23,10 @@ impl Parser {
     }
 
     // find all usages of this, and make sure they all call it with a valid index
-    fn error_info_from_index(&self, index: usize) -> ErrorInfo {
+    fn error_info_from_index(&self, index: usize) -> ParserErrorInfo {
         assert!(index < self.source.len());
         let token = &self.source[index];
-        ErrorInfo {
+        ParserErrorInfo {
             line: token.line,
             col: token.column,
             lexeme: token.lexeme.clone(),

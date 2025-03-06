@@ -1,43 +1,38 @@
 #[derive(Debug)]
-pub struct Location {
+pub struct ScannerErrorInfo {
     pub line: usize,
-    pub col: usize,
-}
-
-#[derive(Debug)]
-pub struct ErrorInfo {
-    pub loc: Location,
+    pub column: usize,
     pub offender: String, // offending segment
     pub advance_length: usize,
 }
 
 #[derive(Debug)]
 pub enum ScannerError {
-    UnterminatedCharLiteral(ErrorInfo),
-    CharLiteralTooLong(ErrorInfo),
-    InvalidEscapeSequence(ErrorInfo),
-    InvalidCharacterRange(ErrorInfo),
-    UnescapedCharacter(ErrorInfo),
-    UnterminatedStringLiteral(ErrorInfo),
-    InvalidHexLiteral(ErrorInfo),
-    IncompleteLogicalOperator(ErrorInfo),
-    EndOfFile(ErrorInfo),
-    UnrecognizedChar(ErrorInfo),
+    UnterminatedCharLiteral(ScannerErrorInfo),
+    CharLiteralTooLong(ScannerErrorInfo),
+    InvalidEscapeSequence(ScannerErrorInfo),
+    InvalidCharacterRange(ScannerErrorInfo),
+    UnescapedCharacter(ScannerErrorInfo),
+    UnterminatedStringLiteral(ScannerErrorInfo),
+    InvalidHexLiteral(ScannerErrorInfo),
+    IncompleteLogicalOperator(ScannerErrorInfo),
+    EndOfFile(ScannerErrorInfo),
+    UnrecognizedChar(ScannerErrorInfo),
 }
 
 impl ScannerError {
-    pub fn location(&self) -> &Location {
+    pub fn location(&self) -> &ScannerErrorInfo {
         match self {
-            ScannerError::UnterminatedCharLiteral(info)
-            | ScannerError::CharLiteralTooLong(info)
-            | ScannerError::InvalidEscapeSequence(info)
-            | ScannerError::InvalidCharacterRange(info)
-            | ScannerError::UnescapedCharacter(info)
-            | ScannerError::UnterminatedStringLiteral(info)
-            | ScannerError::InvalidHexLiteral(info)
-            | ScannerError::IncompleteLogicalOperator(info)
-            | ScannerError::EndOfFile(info)
-            | ScannerError::UnrecognizedChar(info) => &info.loc,
+            ScannerError::UnterminatedCharLiteral(info) => info.clone(),
+            ScannerError::CharLiteralTooLong(info) => info.clone(),
+            ScannerError::InvalidEscapeSequence(info) => info.clone(),
+            ScannerError::InvalidCharacterRange(info) => info.clone(),
+            ScannerError::UnescapedCharacter(info) => info.clone(),
+            ScannerError::UnterminatedStringLiteral(info) => info.clone(),
+            ScannerError::InvalidHexLiteral(info) => info.clone(),
+            ScannerError::IncompleteLogicalOperator(info) => info.clone(),
+            ScannerError::EndOfFile(info) => info.clone(),
+            ScannerError::UnrecognizedChar(info) => info.clone(),
         }
     }
 

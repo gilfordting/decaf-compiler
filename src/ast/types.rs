@@ -1,3 +1,5 @@
+use crate::parser::types::*;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct SourceLocation {
     pub line: usize,
@@ -18,7 +20,7 @@ pub struct AstImport {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Type {
+pub enum AstVarType {
     Int,
     Long,
     Bool,
@@ -26,7 +28,7 @@ pub enum Type {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AstFieldDecl {
-    pub type_name: Type,
+    pub type_name: AstVarType,
     pub vars: Vec<AstVariable>,
     pub location: SourceLocation,
 }
@@ -82,22 +84,32 @@ pub enum AstStatement {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum AssignmentType {
+pub enum EqualAssignType {
     Equal,
     PlusEqual,
     MinusEqual,
     TimesEqual,
     DivideEqual,
     ModuloEqual,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum IncrementType {
     Increment,
     Decrement,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct AstAssignment {
-    pub var: AstLocation,
-    pub op: AssignmentType,
-    pub value: Option<Box<AstExpression>>,
+pub enum AstAssignment {
+    EqualAssign {
+        var: AstLocation,
+        op: EqualAssignType,
+        value: Box<AstExpression>,
+    },
+    Increment {
+        var: AstLocation,
+        op: IncrementType,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -128,18 +140,6 @@ pub enum BinaryOperator {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum NegationType {
-    Logical,
-    Numerical,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum CastType {
-    Int,
-    Long,
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub enum AstExpression {
     BinaryOp {
         op: BinaryOperator,
@@ -155,7 +155,10 @@ pub enum AstExpression {
     Literal(AstLiteral),
     Location(AstLocation),
     MethodCall(AstMethodCall),
-    Length(String, SourceLocation),
+    Length {
+        id: String,
+        location: SourceLocation,
+    },
     Cast {
         type_name: CastType,
         expr: Box<AstExpression>,
@@ -195,10 +198,10 @@ pub struct AstIfElse {
 #[derive(Debug, Clone, PartialEq)]
 pub struct AstForLoop {
     pub loop_var: String,
-    pub initial_value: Box<AstExpression>,
-    pub condition: Box<AstExpression>,
-    pub update: Box<AstAssignment>,
-    pub body: Box<AstBlock>,
+    pub initial_val: Box<AstExpression>,
+    pub loop_check: Box<AstExpression>,
+    pub loop_update: Box<AstAssignment>,
+    pub loop_body: Box<AstBlock>,
     pub location: SourceLocation,
 }
 

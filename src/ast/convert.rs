@@ -1,9 +1,6 @@
 use crate::ast::types::*;
-use crate::parser::types::{
-    AssignExpr, AssignStatement, Block, Expression, FieldDecl, ForLoopStatement, IfElseStatement,
-    ImportDecl, Location, MethodCall, MethodCallStatement, MethodDecl, ParamDef, Program,
-    ReturnStatement, ReturnType, Statement, Variable, WhileLoopStatement,
-};
+use crate::parser::types::*;
+use crate::scanner::tokens::*;
 
 pub trait Node {
     type Output;
@@ -11,6 +8,7 @@ pub trait Node {
 }
 
 // Implementations
+
 impl Node for Program {
     type Output = AstProgram;
 
@@ -23,6 +21,7 @@ impl Node for Program {
     }
 }
 
+// TODO: fix
 impl Node for ImportDecl {
     type Output = AstImport;
 
@@ -37,14 +36,15 @@ impl Node for ImportDecl {
     }
 }
 
+// TODO: fix the int literal thing
 impl Node for FieldDecl {
     type Output = AstFieldDecl;
 
     fn to_ast(&self) -> AstFieldDecl {
-        let type_name = match self.field_type.token.lexeme.as_str() {
-            "int" => Type::Int,
-            "long" => Type::Long,
-            "bool" => Type::Bool,
+        let type_name = match self.field_type.token.token_type {
+            TokenType::Int => AstVarType::Int,
+            TokenType::Long => AstVarType::Long,
+            TokenType::Bool => AstVarType::Bool,
             _ => panic!("Invalid type"),
         };
 
@@ -64,7 +64,7 @@ impl Node for FieldDecl {
                     },
                     Variable::Array(arr) => AstVariable {
                         name: arr.id.token.lexeme.clone(),
-                        array_size: Some(arr.size.token.lexeme.parse().unwrap()),
+                        array_size: Some(arr.size.to_ast()),
                         location: SourceLocation {
                             line: arr.id.token.line,
                             column: arr.id.token.column,
@@ -80,6 +80,33 @@ impl Node for FieldDecl {
     }
 }
 
+// TODO: fix
+impl Node for Variable {
+    type Output = AstVariable;
+
+    fn to_ast(&self) -> AstVariable {
+        match self {
+            Variable::Singular(id) => AstVariable {
+                name: id.token.lexeme.clone(),
+                array_size: None,
+                location: SourceLocation {
+                    line: id.token.line,
+                    column: id.token.column,
+                },
+            },
+            Variable::Array(array_field_decl) => AstVariable {
+                name: array_field_decl.id.token.lexeme.clone(),
+                array_size: Some(array_field_decl.size.to_ast()),
+                location: SourceLocation {
+                    line: array_field_decl.id.token.line,
+                    column: array_field_decl.id.token.column,
+                },
+            },
+        }
+    }
+}
+
+// TODO: fix
 impl Node for MethodDecl {
     type Output = AstMethodDef;
 
@@ -109,6 +136,7 @@ impl Node for MethodDecl {
     }
 }
 
+// TODO: fix
 impl Node for ParamDef {
     type Output = AstParam;
 
@@ -124,6 +152,7 @@ impl Node for ParamDef {
     }
 }
 
+// TODO: fix
 impl Node for Block {
     type Output = AstBlock;
 
@@ -139,6 +168,7 @@ impl Node for Block {
     }
 }
 
+// TODO: fix
 impl Node for Statement {
     type Output = AstStatement;
 
@@ -162,6 +192,7 @@ impl Node for Statement {
     }
 }
 
+// TODO: fix
 impl Node for AssignStatement {
     type Output = AstAssignment;
 
@@ -198,6 +229,7 @@ impl Node for AssignStatement {
     }
 }
 
+// TODO: fix
 impl Node for MethodCallStatement {
     type Output = AstMethodCall;
 
@@ -206,6 +238,7 @@ impl Node for MethodCallStatement {
     }
 }
 
+// TODO: fix
 impl Node for IfElseStatement {
     type Output = AstIfElse;
 
@@ -225,55 +258,26 @@ impl Node for IfElseStatement {
     }
 }
 
+// TODO: fix
 impl Node for ForLoopStatement {
     type Output = AstForLoop;
 
     fn to_ast(&self) -> AstForLoop {
-        AstForLoop {
+        return AstForLoop {
             loop_var: self.loop_var.token.lexeme.clone(),
-            initial_value: Box::new(self.initial_val.to_ast()),
-            condition: Box::new(self.loop_check.to_ast()),
-            update: Box::new(AstAssignment {
-                var: AstLocation::Variable(
-                    self.loop_var.token.lexeme.clone(),
-                    SourceLocation {
-                        line: self.loop_var.token.line,
-                        column: self.loop_var.token.column,
-                    },
-                ),
-                value: Box::new(match &self.loop_update.assignment {
-                    AssignExpr::Assignment(a) => a.value.to_ast(),
-                    AssignExpr::Increment(_) => {
-                        Expression::OrExpression(OrExpression::AndExpression(
-                            AndExpression::EqExpression(EqExpression::RelExpression(
-                                RelExpression::AddExpression(AddExpression::MulExpression(
-                                    MulExpression::CastExpression(CastExpression::UnaryExpression(
-                                        UnaryExpression::PrimaryExpression(
-                                            PrimaryExpression::Location(Location::RegVar(
-                                                self.loop_var.clone(),
-                                            )),
-                                        ),
-                                    )),
-                                )),
-                            )),
-                        ))
-                        .to_ast()
-                    }
-                }),
-                location: SourceLocation {
-                    line: self.loop_var.token.line,
-                    column: self.loop_var.token.column,
-                },
-            }),
-            body: Box::new(self.loop_body.to_ast()),
+            initial_val: Box::new(self.initial_val.to_ast()),
+            loop_check: Box::new(self.loop_check.to_ast()),
+            loop_update: Box::new(self.loop_update.to_ast()),
+            loop_body: Box::new(self.loop_body.to_ast()),
             location: SourceLocation {
                 line: self.for_keyword.line,
                 column: self.for_keyword.column,
             },
-        }
+        };
     }
 }
 
+// TODO: fix
 impl Node for WhileLoopStatement {
     type Output = AstWhileLoop;
 
@@ -289,6 +293,7 @@ impl Node for WhileLoopStatement {
     }
 }
 
+// TODO: fix
 impl Node for ReturnStatement {
     type Output = AstReturn;
 
@@ -303,6 +308,44 @@ impl Node for ReturnStatement {
     }
 }
 
+// TODO: fix
+impl Node for VarAssignment {
+    type Output = AstAssignment;
+
+    fn to_ast(&self) -> AstAssignment {
+        match self.assignment {
+            AssignExpr::Assignment(reg_assign) => {
+                let op = match reg_assign.assign_type.token_type {
+                    TokenType::Assign => EqualAssignType::Equal,
+                    TokenType::PlusAssign => EqualAssignType::PlusEqual,
+                    TokenType::MinusAssign => EqualAssignType::MinusEqual,
+                    TokenType::MultiplyAssign => EqualAssignType::TimesEqual,
+                    TokenType::DivideAssign => EqualAssignType::DivideEqual,
+                    TokenType::ModuloAssign => EqualAssignType::ModuloEqual,
+                    _ => panic!("Invalid assignment operator"),
+                };
+                AstAssignment::EqualAssign {
+                    var: self.var.to_ast(),
+                    op,
+                    value: Box::new(reg_assign.value.to_ast()),
+                }
+            }
+            AssignExpr::Increment(incr_assign) => {
+                let op = match incr_assign.op.token_type {
+                    TokenType::Increment => IncrementType::Increment,
+                    TokenType::Decrement => IncrementType::Decrement,
+                    _ => panic!("Invalid increment operator"),
+                };
+                AstAssignment::Increment {
+                    var: self.var.to_ast(),
+                    op,
+                }
+            }
+        }
+    }
+}
+
+// TODO: fix
 impl Node for Location {
     type Output = AstLocation;
 
@@ -381,7 +424,11 @@ impl Node for EqExpression {
     fn to_ast(&self) -> AstExpression {
         match self {
             EqExpression::ConcreteEq(e) => AstExpression::BinaryOp {
-                op: BinaryOperator::Equal,
+                op: match e.op.token_type {
+                    TokenType::EqualCompare => BinaryOperator::Equal,
+                    TokenType::NotEqualCompare => BinaryOperator::NotEqual,
+                    _ => panic!("invalid op in EqExpression"),
+                },
                 left: Box::new(e.left.to_ast()),
                 right: Box::new(e.right.to_ast()),
                 location: SourceLocation {
@@ -400,7 +447,13 @@ impl Node for RelExpression {
     fn to_ast(&self) -> AstExpression {
         match self {
             RelExpression::ConcreteRel(e) => AstExpression::BinaryOp {
-                op: BinaryOperator::Relational,
+                op: match e.op.token_type {
+                    TokenType::LessThan => BinaryOperator::LessThan,
+                    TokenType::LessThanEqualTo => BinaryOperator::LessThanEqualTo,
+                    TokenType::GreaterThan => BinaryOperator::GreaterThan,
+                    TokenType::GreaterThanEqualTo => BinaryOperator::GreaterThanEqualTo,
+                    _ => panic!("invalid op in RelExpression"),
+                },
                 left: Box::new(e.left.to_ast()),
                 right: Box::new(e.right.to_ast()),
                 location: SourceLocation {
@@ -419,7 +472,11 @@ impl Node for AddExpression {
     fn to_ast(&self) -> AstExpression {
         match self {
             AddExpression::ConcreteAdd(e) => AstExpression::BinaryOp {
-                op: BinaryOperator::Add,
+                op: match e.op.token_type {
+                    TokenType::Plus => BinaryOperator::Plus,
+                    TokenType::Minus => BinaryOperator::Minus,
+                    _ => panic!("invalid op in AddExpression"),
+                },
                 left: Box::new(e.left.to_ast()),
                 right: Box::new(e.right.to_ast()),
                 location: SourceLocation {
@@ -438,7 +495,12 @@ impl Node for MulExpression {
     fn to_ast(&self) -> AstExpression {
         match self {
             MulExpression::ConcreteMul(e) => AstExpression::BinaryOp {
-                op: BinaryOperator::Multiply,
+                op: match e.op.token_type {
+                    TokenType::Multiply => BinaryOperator::Multiply,
+                    TokenType::Divide => BinaryOperator::Divide,
+                    TokenType::Modulo => BinaryOperator::Modulo,
+                    _ => panic!("invalid op in RelExpression"),
+                },
                 left: Box::new(e.left.to_ast()),
                 right: Box::new(e.right.to_ast()),
                 location: SourceLocation {
@@ -531,18 +593,19 @@ impl Node for PrimaryExpression {
             PrimaryExpression::Location(l) => AstExpression::Location(l.to_ast()),
             PrimaryExpression::MethodCall(m) => AstExpression::MethodCall(m.to_ast()),
             PrimaryExpression::Literal(l) => AstExpression::Literal(l.to_ast()),
-            PrimaryExpression::Length(e) => AstExpression::Length(
-                e.id.token.lexeme.clone(),
-                SourceLocation {
+            PrimaryExpression::Length(e) => AstExpression::Length {
+                id: e.id.token.lexeme.clone(),
+                location: SourceLocation {
                     line: e.len_keyword.line,
                     column: e.len_keyword.column,
                 },
-            ),
+            },
             PrimaryExpression::ParenthesizedExpr(e) => e.val.to_ast(),
         }
     }
 }
 
+// TODO: fix
 impl Node for Literal {
     type Output = AstLiteral;
 

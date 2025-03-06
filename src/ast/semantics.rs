@@ -19,7 +19,7 @@ impl AstNode for AstLiteral {
         match self {
             AstLiteral::Int(value_str, location) => match value_str.parse::<i32>() {
                 Ok(_) => vec![],
-                Err(_) => vec![SemanticError::LiteralOutOfBounds(ErrorInfo {
+                Err(_) => vec![SemanticError::LiteralOutOfBounds(AstErrorInfo {
                     line: location.line,
                     column: location.column,
                     offender: value_str.clone(),
@@ -27,7 +27,7 @@ impl AstNode for AstLiteral {
             },
             AstLiteral::Long(value_str, location) => match value_str.parse::<i64>() {
                 Ok(_) => vec![],
-                Err(_) => vec![SemanticError::LiteralOutOfBounds(ErrorInfo {
+                Err(_) => vec![SemanticError::LiteralOutOfBounds(AstErrorInfo {
                     line: location.line,
                     column: location.column,
                     offender: value_str.clone(),
