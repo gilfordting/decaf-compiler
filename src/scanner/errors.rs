@@ -1,0 +1,138 @@
+#[derive(Debug)]
+pub struct Location {
+    pub line: usize,
+    pub col: usize,
+}
+
+#[derive(Debug)]
+pub struct ErrorInfo {
+    pub loc: Location,
+    pub offender: String, // offending segment
+    pub advance_length: usize,
+}
+
+#[derive(Debug)]
+pub enum ScannerError {
+    UnterminatedCharLiteral(ErrorInfo),
+    CharLiteralTooLong(ErrorInfo),
+    InvalidEscapeSequence(ErrorInfo),
+    InvalidCharacterRange(ErrorInfo),
+    UnescapedCharacter(ErrorInfo),
+    UnterminatedStringLiteral(ErrorInfo),
+    InvalidHexLiteral(ErrorInfo),
+    IncompleteLogicalOperator(ErrorInfo),
+    EndOfFile(ErrorInfo),
+    UnrecognizedChar(ErrorInfo),
+}
+
+impl ScannerError {
+    pub fn location(&self) -> &Location {
+        match self {
+            ScannerError::UnterminatedCharLiteral(info)
+            | ScannerError::CharLiteralTooLong(info)
+            | ScannerError::InvalidEscapeSequence(info)
+            | ScannerError::InvalidCharacterRange(info)
+            | ScannerError::UnescapedCharacter(info)
+            | ScannerError::UnterminatedStringLiteral(info)
+            | ScannerError::InvalidHexLiteral(info)
+            | ScannerError::IncompleteLogicalOperator(info)
+            | ScannerError::EndOfFile(info)
+            | ScannerError::UnrecognizedChar(info) => &info.loc,
+        }
+    }
+
+    pub fn name(&self) -> &'static str {
+        match self {
+            ScannerError::UnterminatedCharLiteral(_) => "UnterminatedCharLiteral",
+            ScannerError::CharLiteralTooLong { .. } => "CharLiteralTooLong",
+            ScannerError::InvalidEscapeSequence { .. } => "InvalidEscapeSequence",
+            ScannerError::InvalidCharacterRange { .. } => "InvalidCharacterRange",
+            ScannerError::UnescapedCharacter { .. } => "UnescapedCharacter",
+            ScannerError::UnterminatedStringLiteral(_) => "UnterminatedStringLiteral",
+            ScannerError::InvalidHexLiteral(_) => "InvalidHexLiteral",
+            ScannerError::IncompleteLogicalOperator(_) => "IncompleteLogicalOperator",
+            ScannerError::EndOfFile(_) => "EndOfFile",
+            ScannerError::UnrecognizedChar(_) => "UnrecognizedChar",
+        }
+    }
+}
+
+impl std::fmt::Display for ScannerError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        fn escape_string(s: &str) -> String {
+            s.chars()
+                .map(|c| match c {
+                    '\n' => "\\n".to_string(),
+                    '\r' => "\\r".to_string(),
+                    '\t' => "\\t".to_string(),
+                    c => c.to_string(),
+                })
+                .collect()
+        }
+
+        match self {
+            ScannerError::UnterminatedCharLiteral(info) => {
+                write!(
+                    f,
+                    "Unterminated character literal, '{}'",
+                    escape_string(&info.offender)
+                )
+            }
+            ScannerError::CharLiteralTooLong(info) => {
+                write!(
+                    f,
+                    "Character literal was too long; expected ''' but got '{}'",
+                    escape_string(&info.offender)
+                )
+            }
+            ScannerError::InvalidEscapeSequence(info) => {
+                write!(
+                    f,
+                    "Invalid escape sequence '{}'",
+                    escape_string(&info.offender)
+                )
+            }
+            ScannerError::InvalidCharacterRange(info) => {
+                write!(
+                    f,
+                    "Character '{}' out of valid ASCII range",
+                    escape_string(&info.offender)
+                )
+            }
+            ScannerError::UnescapedCharacter(info) => {
+                write!(
+                    f,
+                    "Character '{}' must be escaped",
+                    escape_string(&info.offender)
+                )
+            }
+            ScannerError::UnterminatedStringLiteral(info) => {
+                write!(
+                    f,
+                    "Unterminated string literal '{}'",
+                    escape_string(&info.offender)
+                )
+            }
+            ScannerError::InvalidHexLiteral(info) => {
+                write!(f, "Invalid hex literal '{}'", escape_string(&info.offender))
+            }
+            ScannerError::IncompleteLogicalOperator(info) => {
+                write!(
+                    f,
+                    "Expected '&&' or '||', but got '{}'",
+                    escape_string(&info.offender)
+                )
+            }
+            ScannerError::EndOfFile(_info) => {
+                write!(f, "Reached end of file")
+            }
+            ScannerError::UnrecognizedChar(info) => {
+                write!(
+                    f,
+                    "Unrecognized character '{}'",
+                    escape_string(&info.offender)
+                )
+            }
+        }
+    }
+}

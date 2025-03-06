@@ -1,0 +1,174 @@
+Program {
+    import_decl: [],
+    field_decl: [],
+    method_decl: [
+        MethodDecl {
+            return_type: Empty(
+                Token {
+                    token_type: Void,
+                    lexeme: "void",
+                    line: 1,
+                    column: 1,
+                },
+            ),
+            method_name: Identifier {
+                token: Token {
+                    token_type: Identifier,
+                    lexeme: "main",
+                    line: 1,
+                    column: 6,
+                },
+            },
+            parens: (
+                Token {
+                    token_type: LeftParen,
+                    lexeme: "(",
+                    line: 1,
+                    column: 11,
+                },
+                Token {
+                    token_type: RightParen,
+                    lexeme: ")",
+                    line: 1,
+                    column: 13,
+                },
+            ),
+            param_list: None,
+            body: Block {
+                braces: (
+                    Token {
+                        token_type: LeftCurlyBrace,
+                        lexeme: "{",
+                        line: 1,
+                        column: 15,
+                    },
+                    Token {
+                        token_type: RightCurlyBrace,
+                        lexeme: "}",
+                        line: 8,
+                        column: 1,
+                    },
+                ),
+                fields: [
+                    FieldDecl {
+                        field_type: Type {
+                            token: Token {
+                                token_type: Int,
+                                lexeme: "int",
+                                line: 2,
+                                column: 3,
+                            },
+                        },
+                        vars: [
+                            Singular(
+                                Identifier {
+                                    token: Token {
+                                        token_type: Identifier,
+                                        lexeme: "a",
+                                        line: 2,
+                                        column: 7,
+                                    },
+                                },
+                            ),
+                        ],
+                        commas: [],
+                        semicolon: Token {
+                            token_type: Semicolon,
+                            lexeme: ";",
+                            line: 2,
+                            column: 8,
+                        },
+                    },
+                    FieldDecl {
+                        field_type: Type {
+                            token: Token {
+                                token_type: Int,
+                                lexeme: "int",
+                                line: 3,
+                                column: 3,
+                            },
+                        },
+                        vars: [
+                            Singular(
+                                Identifier {
+                                    token: Token {
+                                        token_type: Identifier,
+                                        lexeme: "a",
+                                        line: 3,
+                                        column: 7,
+                                    },
+                                },
+                            ),
+                        ],
+                        commas: [],
+                        semicolon: Token {
+                            token_type: Semicolon,
+                            lexeme: ";",
+                            line: 3,
+                            column: 8,
+                        },
+                    },
+                    FieldDecl {
+                        field_type: Type {
+                            token: Token {
+                                token_type: Long,
+                                lexeme: "long",
+                                line: 5,
+                                column: 3,
+                            },
+                        },
+                        vars: [
+                            Singular(
+                                Identifier {
+                                    token: Token {
+                                        token_type: Identifier,
+                                        lexeme: "b",
+                                        line: 5,
+                                        column: 8,
+                                    },
+                                },
+                            ),
+                        ],
+                        commas: [],
+                        semicolon: Token {
+                            token_type: Semicolon,
+                            lexeme: ";",
+                            line: 5,
+                            column: 9,
+                        },
+                    },
+                    FieldDecl {
+                        field_type: Type {
+                            token: Token {
+                                token_type: Long,
+                                lexeme: "long",
+                                line: 6,
+                                column: 3,
+                            },
+                        },
+                        vars: [
+                            Singular(
+                                Identifier {
+                                    token: Token {
+                                        token_type: Identifier,
+                                        lexeme: "b",
+                                        line: 6,
+                                        column: 8,
+                                    },
+                                },
+                            ),
+                        ],
+                        commas: [],
+                        semicolon: Token {
+                            token_type: Semicolon,
+                            lexeme: ";",
+                            line: 6,
+                            column: 9,
+                        },
+                    },
+                ],
+                statements: [],
+            },
+        },
+    ],
+}

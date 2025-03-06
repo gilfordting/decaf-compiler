@@ -1,0 +1,1761 @@
+
+    // Parses out a single-character delimiter.
+    // Returns an EarlyEndOfFrame error if called when at end of frame.
+    // fn parse_delimiter(&mut self) -> ParseResult<Token> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let token = self.peek();
+    //     return match token.token_type {
+    //         TokenType::Semicolon
+    //         | TokenType::Comma
+    //         | TokenType::LeftParen
+    //         | TokenType::RightParen
+    //         | TokenType::LeftCurlyBrace
+    //         | TokenType::RightCurlyBrace
+    //         | TokenType::LeftSquareBrace
+    //         | TokenType::RightSquareBrace => Some(Ok(ParsedNode {
+    //             node: token.clone(),
+    //             length: 1,
+    //         })),
+    //         _ => None,
+    //     };
+    // }
+
+    // fn parse_string_literal(&self) -> ParseResult<Token> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let token = self.peek();
+    //     if token.token_type == TokenType::StringLiteral {
+    //         Some(Ok(ParsedNode {
+    //             node: token.clone(),
+    //             length: 1,
+    //         }))
+    //     } else {
+    //         None
+    //     }
+    // }
+
+    // fn parse_char_literal(&self) -> ParseResult<Token> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let token = self.peek();
+    //     if token.token_type == TokenType::CharLiteral {
+    //         Some(Ok(ParsedNode {
+    //             node: token.clone(),
+    //             length: 1,
+    //         }))
+    //     } else {
+    //         None
+    //     }
+    // }
+
+    // fn parse_bool_literal(&self) -> ParseResult<Token> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let token = self.peek();
+    //     match token.token_type {
+    //         TokenType::True | TokenType::False => Some(Ok(ParsedNode {
+    //             node: token.clone(),
+    //             length: 1,
+    //         })),
+    //         _ => None,
+    //     }
+    // }
+
+    // fn parse_int_literal(&self) -> ParseResult<Token> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let token = self.peek();
+    //     match token.token_type {
+    //         TokenType::DecimalLiteral | TokenType::HexLiteral => Some(Ok(ParsedNode {
+    //             node: token.clone(),
+    //             length: 1,
+    //         })),
+    //         _ => None,
+    //     }
+    // }
+
+    // fn parse_long_literal(&self) -> ParseResult<Token> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let token = self.peek();
+    //     match token.token_type {
+    //         TokenType::DecimalLongLiteral | TokenType::HexLongLiteral => Some(Ok(ParsedNode {
+    //             node: token.clone(),
+    //             length: 1,
+    //         })),
+    //         _ => None,
+    //     }
+    // }
+
+    // fn parse_identifier(&self) -> ParseResult<Token> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let token = self.peek();
+    //     match token.token_type {
+    //         TokenType::Identifier => Some(Ok(ParsedNode {
+    //             node: token.clone(),
+    //             length: 1,
+    //         })),
+    //         _ => None,
+    //     }
+    // }
+
+    // fn parse_literal(&self) -> ParseResult<Token> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     // try all literal types
+    //     if let Some(Ok(v)) = self.parse_int_literal() {
+    //         return Some(Ok(v));
+    //     }
+    //     if let Some(Ok(v)) = self.parse_long_literal() {
+    //         return Some(Ok(v));
+    //     }
+    //     if let Some(Ok(v)) = self.parse_char_literal() {
+    //         return Some(Ok(v));
+    //     }
+    //     if let Some(Ok(v)) = self.parse_bool_literal() {
+    //         return Some(Ok(v));
+    //     }
+
+    //     return None;
+    // }
+
+    // // TODO: finish
+    // fn parse_expression(&mut self) -> ParseResult<Expression> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Attempt 1: parenthesized expression
+    //     let first = self.peek();
+    //     if first.token_type == TokenType::LeftParen {
+    //         // We have a left paren
+    //         let left_paren = first.clone();
+    //         self.position += 1;
+
+    //         // Parse the inner expression
+    //         let inner_expr = match self.parse_expression() {
+    //             Some(Ok(ParsedNode { node: expr, length })) => {
+    //                 self.position += length;
+    //                 expr
+    //             }
+    //             Some(Err(e)) => return Some(Err(e)),
+    //             None => {
+    //                 return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                     index: self.position,
+    //                 })))
+    //             }
+    //         };
+
+    //         // Make sure we have the closing paren
+    //         if self.position >= self.source.len() {
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let right_paren = self.peek().clone();
+    //         if right_paren.token_type != TokenType::RightParen {
+    //             return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         self.position += 1;
+
+    //         // Build and return the parenthesized expression
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Expression {
+    //                 expression_type: ExpressionType::ParenthesizedExpr(Box::new(
+    //                     ParenthesizedExpr {
+    //                         parens: (left_paren, right_paren),
+    //                         val: Box::new(inner_expr),
+    //                     },
+    //                 )),
+    //             },
+    //             length: self.position - start_pos,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Attempt 2: negated expression (either numerical or logical)
+    //     let first = self.peek().clone();
+    //     if first.token_type == TokenType::Minus || first.token_type == TokenType::Exclamation {
+    //         let negation = first.clone();
+    //         self.position += 1;
+
+    //         // Parse the inner expression
+    //         let inner_expr = match self.parse_expression() {
+    //             Some(Ok(ParsedNode { node: expr, length })) => {
+    //                 self.position += length;
+    //                 expr
+    //             }
+    //             Some(Err(e)) => return Some(Err(e)),
+    //             None => {
+    //                 return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                     index: self.position,
+    //                 })))
+    //             }
+    //         };
+
+    //         // Build and return the negated expression
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Expression {
+    //                 expression_type: if first.token_type == TokenType::Minus {
+    //                     ExpressionType::NumericalNegate(Box::new(NumericalNegateExpr {
+    //                         negation,
+    //                         val: Box::new(inner_expr),
+    //                     }))
+    //                 } else {
+    //                     ExpressionType::LogicalNegate(Box::new(LogicalNegateExpr {
+    //                         negation,
+    //                         val: Box::new(inner_expr),
+    //                     }))
+    //                 },
+    //             },
+    //             length: self.position - start_pos,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Attempt 3: long(expr) or int(expr)
+    //     let first = self.peek().clone();
+    //     if first.token_type == TokenType::Long || first.token_type == TokenType::Int {
+    //         let keyword = first.clone();
+    //         self.position += 1;
+
+    //         // Parse opening paren
+    //         if self.is_at_end() || self.peek().token_type != TokenType::LeftParen {
+    //             return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         let left_paren = self.peek().clone();
+    //         self.position += 1;
+
+    //         // Parse inner expression
+    //         let inner_expr = match self.parse_expression() {
+    //             Some(Ok(ParsedNode { node: expr, length })) => {
+    //                 self.position += length;
+    //                 expr
+    //             }
+    //             Some(Err(e)) => return Some(Err(e)),
+    //             None => {
+    //                 return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                     index: self.position,
+    //                 })))
+    //             }
+    //         };
+
+    //         // Parse closing paren
+    //         if self.is_at_end() || self.peek().token_type != TokenType::RightParen {
+    //             return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         let right_paren = self.peek().clone();
+    //         self.position += 1;
+
+    //         // Build and return the appropriate expression
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Expression {
+    //                 expression_type: match first.token_type {
+    //                     TokenType::Long => ExpressionType::LongCast(Box::new(LongCastExpr {
+    //                         long_keyword: keyword,
+    //                         parens: (left_paren, right_paren),
+    //                         value: Box::new(inner_expr),
+    //                     })),
+    //                     TokenType::Int => ExpressionType::IntCast(Box::new(IntCastExpr {
+    //                         int_keyword: keyword,
+    //                         parens: (left_paren, right_paren),
+    //                         value: Box::new(inner_expr),
+    //                     })),
+    //                     _ => unreachable!(),
+    //                 },
+    //             },
+    //             length: self.position - start_pos,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Attempt 4: len(identifier)
+    //     if first.token_type == TokenType::Len {
+    //         let keyword = first.clone();
+    //         self.position += 1;
+
+    //         // Parse opening paren
+    //         if self.is_at_end() || self.peek().token_type != TokenType::LeftParen {
+    //             return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         let left_paren = self.peek().clone();
+    //         self.position += 1;
+
+    //         // Parse identifier
+    //         if self.is_at_end() || self.peek().token_type != TokenType::Identifier {
+    //             return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         let id = self.peek().clone();
+    //         self.position += 1;
+
+    //         // Parse closing paren
+    //         if self.is_at_end() || self.peek().token_type != TokenType::RightParen {
+    //             return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         let right_paren = self.peek().clone();
+    //         self.position += 1;
+
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Expression {
+    //                 expression_type: ExpressionType::Length(LengthExpr {
+    //                     len_keyword: keyword,
+    //                     parens: (left_paren.clone(), right_paren.clone()),
+    //                     id,
+    //                 }),
+    //             },
+    //             length: self.position - start_pos,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Attempt 5: literal
+    //     if let Some(Ok(ParsedNode { node: lit, length })) = self.parse_literal() {
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Expression {
+    //                 expression_type: ExpressionType::Literal(lit),
+    //             },
+    //             length,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Attempt 6: method call
+    //     if let Some(Ok(ParsedNode {
+    //         node: method_call,
+    //         length,
+    //     })) = self.parse_method_call()
+    //     {
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Expression {
+    //                 expression_type: ExpressionType::MethodCall(method_call),
+    //             },
+    //             length,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Attempt 7: location
+    //     if let Some(Ok(ParsedNode {
+    //         node: location,
+    //         length,
+    //     })) = self.parse_location()
+    //     {
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Expression {
+    //                 expression_type: ExpressionType::Location(Box::new(location)),
+    //             },
+    //             length,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+    //     // Attempt 8: binary operation
+    //     if let Some(Ok(ParsedNode {
+    //         node: left,
+    //         length: left_len,
+    //     })) = self.parse_expression()
+    //     {
+    //         self.position += left_len;
+
+    //         // Check for operator
+    //         if self.position < self.source.len() {
+    //             let op = self.peek().clone();
+    //             match op.token_type {
+    //                 TokenType::Plus
+    //                 | TokenType::Minus
+    //                 | TokenType::Multiply
+    //                 | TokenType::Divide
+    //                 | TokenType::Modulo
+    //                 | TokenType::LessThan
+    //                 | TokenType::GreaterThan
+    //                 | TokenType::LessThanEqualTo
+    //                 | TokenType::GreaterThanEqualTo
+    //                 | TokenType::EqualCompare
+    //                 | TokenType::NotEqualCompare
+    //                 | TokenType::LogicalAnd
+    //                 | TokenType::LogicalOr => {
+    //                     self.position += 1;
+
+    //                     // Parse right side
+    //                     if let Some(Ok(ParsedNode {
+    //                         node: right,
+    //                         length: right_len,
+    //                     })) = self.parse_expression()
+    //                     {
+    //                         let ret = Some(Ok(ParsedNode {
+    //                             node: Expression {
+    //                                 expression_type: ExpressionType::BinOp(Box::new(BinOpExpr {
+    //                                     left: Box::new(left),
+    //                                     op,
+    //                                     right: Box::new(right),
+    //                                 })),
+    //                             },
+    //                             length: left_len + 1 + right_len,
+    //                         }));
+    //                         self.position = start_pos;
+    //                         return ret;
+    //                     }
+    //                 }
+    //                 _ => {}
+    //             }
+    //         }
+    //         self.position = start_pos;
+    //     }
+
+    //     // No valid expression found
+    //     self.position = start_pos;
+
+    //     None
+    // }
+
+    // fn parse_method_call(&mut self) -> ParseResult<MethodCall> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Parse identifier
+    //     if let Some(Ok(ParsedNode {
+    //         node: id,
+    //         length: id_len,
+    //     })) = self.parse_identifier()
+    //     {
+    //         self.position += id_len;
+
+    //         // Parse left paren
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let left_paren = self.peek().clone();
+    //         if left_paren.token_type != TokenType::LeftParen {
+    //             self.position = start_pos;
+    //             return None;
+    //         }
+    //         self.position += 1;
+
+    //         let mut commas = Vec::new();
+
+    //         // Try parsing as expression method call first
+    //         let mut expr_args = Vec::new();
+    //         let mut pos_after_first_arg = self.position;
+
+    //         // Parse first expression
+    //         if let Some(Ok(ParsedNode { node: expr, length })) = self.parse_expression() {
+    //             expr_args.push(expr);
+    //             self.position += length;
+    //             pos_after_first_arg = self.position;
+
+    //             // Parse additional comma-separated expressions
+    //             while self.position < self.source.len() {
+    //                 let next = self.peek();
+    //                 if next.token_type != TokenType::Comma {
+    //                     break;
+    //                 }
+    //                 commas.push(next.clone());
+    //                 self.position += 1;
+
+    //                 if let Some(Ok(ParsedNode { node: expr, length })) = self.parse_expression() {
+    //                     expr_args.push(expr);
+    //                     self.position += length;
+    //                 } else {
+    //                     self.position = start_pos;
+    //                     return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                         index: self.position,
+    //                     })));
+    //                 }
+    //             }
+
+    //             // Parse right paren
+    //             if self.position >= self.source.len() {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //             }
+    //             let right_paren = self.peek();
+    //             if right_paren.token_type != TokenType::RightParen {
+    //                 // Try extern args instead
+    //                 self.position = pos_after_first_arg;
+    //             } else {
+    //                 // Valid expression method call
+    //                 let ret = Some(Ok(ParsedNode {
+    //                     node: MethodCall {
+    //                         call_type: MethodCallType::Expressions(ExpressionMethodCall {
+    //                             func_name: id,
+    //                             parens: (left_paren.clone(), right_paren.clone()),
+    //                             args: expr_args,
+    //                             commas,
+    //                         }),
+    //                     },
+    //                     length: self.position - start_pos + 1,
+    //                 }));
+    //                 self.position = start_pos;
+    //                 return ret;
+    //             }
+    //         }
+
+    //         // Try parsing as extern arg method call
+    //         let mut extern_args = Vec::new();
+    //         commas.clear();
+
+    //         // Parse first arg
+    //         if let Some(Ok(ParsedNode { node: expr, length })) = self.parse_expression() {
+    //             extern_args.push(ExternArg {
+    //                 extern_arg_type: ExternArgType::Expression(expr),
+    //             });
+    //             self.position += length;
+    //         } else {
+    //             // Try string literal
+    //             let str_lit = self.peek();
+    //             if str_lit.token_type == TokenType::StringLiteral {
+    //                 extern_args.push(ExternArg {
+    //                     extern_arg_type: ExternArgType::StrLiteral(str_lit.clone()),
+    //                 });
+    //                 self.position += 1;
+    //             } else {
+    //                 self.position = start_pos;
+    //                 return None;
+    //             }
+    //         }
+
+    //         // Parse additional comma-separated args
+    //         while self.position < self.source.len() {
+    //             let next = self.peek();
+    //             if next.token_type != TokenType::Comma {
+    //                 break;
+    //             }
+    //             commas.push(next.clone());
+    //             self.position += 1;
+
+    //             if let Some(Ok(ParsedNode { node: expr, length })) = self.parse_expression() {
+    //                 extern_args.push(ExternArg {
+    //                     extern_arg_type: ExternArgType::Expression(expr),
+    //                 });
+    //                 self.position += length;
+    //             } else {
+    //                 let str_lit = self.peek();
+    //                 if str_lit.token_type == TokenType::StringLiteral {
+    //                     extern_args.push(ExternArg {
+    //                         extern_arg_type: ExternArgType::StrLiteral(str_lit.clone()),
+    //                     });
+    //                     self.position += 1;
+    //                 } else {
+    //                     self.position = start_pos;
+    //                     return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                         index: self.position,
+    //                     })));
+    //                 }
+    //             }
+    //         }
+
+    //         // Parse right paren
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let right_paren = self.peek();
+    //         if right_paren.token_type != TokenType::RightParen {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: MethodCall {
+    //                 call_type: MethodCallType::ExternArgs(ExternArgMethodCall {
+    //                     func_name: id,
+    //                     parens: (left_paren.clone(), right_paren.clone()),
+    //                     args: extern_args,
+    //                     commas,
+    //                 }),
+    //             },
+    //             length: self.position - start_pos + 1,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     self.position = start_pos;
+    //     return None;
+    // }
+
+    // fn parse_location(&mut self) -> ParseResult<Location> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Try to parse identifier
+    //     if let Some(Ok(ParsedNode {
+    //         node: id,
+    //         length: id_len,
+    //     })) = self.parse_identifier()
+    //     {
+    //         // Look ahead to see if this is an array access
+    //         if self.position + id_len < self.source.len() {
+    //             let next = self.peek_nth(id_len);
+    //             if next.token_type == TokenType::LeftSquareBrace {
+    //                 // Array access case
+    //                 let left_bracket = next.clone();
+    //                 self.position += id_len + 1;
+
+    //                 // Parse the index expression
+    //                 if let Some(Ok(ParsedNode {
+    //                     node: index_expr,
+    //                     length: expr_len,
+    //                 })) = self.parse_expression()
+    //                 {
+    //                     if self.position + expr_len >= self.source.len() {
+    //                         self.position = start_pos;
+    //                         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //                     }
+
+    //                     let right_brace = self.peek_nth(expr_len);
+    //                     if right_brace.token_type != TokenType::RightSquareBrace {
+    //                         self.position = start_pos;
+    //                         return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                             index: self.position + expr_len,
+    //                         })));
+    //                     }
+
+    //                     let ret = Some(Ok(ParsedNode {
+    //                         node: Location {
+    //                             location_type: LocationType::Array(Box::new(ArrLocation {
+    //                                 arr_name: id,
+    //                                 square_braces: (left_bracket.clone(), right_brace.clone()),
+    //                                 index: Box::new(index_expr),
+    //                             })),
+    //                         },
+    //                         length: id_len + expr_len + 2,
+    //                     }));
+    //                     self.position = start_pos;
+    //                     return ret;
+    //                 }
+
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                     index: self.position + id_len + 1,
+    //                 })));
+    //             }
+    //         }
+
+    //         // Regular variable case
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Location {
+    //                 location_type: LocationType::RegVar(VarLocation { name: id }),
+    //             },
+    //             length: id_len,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     return None;
+    // }
+
+    // fn parse_array_field_decl(&mut self) -> ParseResult<ArrayFieldDecl> {
+    //     if self.position + 3 >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Parse identifier
+    //     let id = self.peek().clone();
+    //     if id.token_type != TokenType::Identifier {
+    //         return Some(Err(SyntaxError::InvalidArrayFieldDecl(ErrorInfo {
+    //             index: self.position,
+    //         })));
+    //     }
+    //     self.position += 1;
+
+    //     // Parse left square brace
+    //     let left_brace = self.peek().clone();
+    //     if left_brace.token_type != TokenType::LeftSquareBrace {
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidArrayFieldDecl(ErrorInfo {
+    //             index: self.position,
+    //         })));
+    //     }
+    //     self.position += 1;
+
+    //     // Parse int literal
+    //     let size = self.peek().clone();
+    //     if size.token_type != TokenType::DecimalLiteral && size.token_type != TokenType::HexLiteral
+    //     {
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidArrayFieldDecl(ErrorInfo {
+    //             index: self.position,
+    //         })));
+    //     }
+    //     self.position += 1;
+
+    //     // Parse right square brace
+    //     let right_brace = self.peek();
+    //     if right_brace.token_type != TokenType::RightSquareBrace {
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidArrayFieldDecl(ErrorInfo {
+    //             index: self.position,
+    //         })));
+    //     }
+
+    //     let ret = Some(Ok(ParsedNode {
+    //         node: ArrayFieldDecl {
+    //             id: id.clone(),
+    //             size: size.clone(),
+    //             square_braces: (left_brace.clone(), right_brace.clone()),
+    //         },
+    //         length: 4,
+    //     }));
+
+    //     self.position = start_pos;
+    //     ret
+    // }
+
+    // fn parse_field_decl(&mut self) -> ParseResult<FieldDecl> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Parse type
+    //     let type_token = self.peek().clone();
+    //     match type_token.token_type {
+    //         TokenType::Int | TokenType::Long | TokenType::Bool => {
+    //             self.position += 1;
+    //         }
+    //         _ => return None,
+    //     }
+
+    //     // Peek ahead - if we see identifier followed by left paren, this is a method decl
+    //     if self.position + 1 < self.source.len() {
+    //         let id = self.peek();
+    //         let next = self.peek_nth(1);
+    //         if id.token_type == TokenType::Identifier && next.token_type == TokenType::LeftParen {
+    //             self.position = start_pos;
+    //             return None;
+    //         }
+    //     }
+
+    //     let mut vars = Vec::new();
+    //     let mut commas = Vec::new();
+
+    //     // Parse first variable
+    //     match self.parse_variable() {
+    //         Some(Ok(ParsedNode { node: var, length })) => {
+    //             self.position += length;
+    //             vars.push(var);
+    //         }
+    //         _ => {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::InvalidFieldDecl(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //     }
+
+    //     // Parse additional comma-separated variables
+    //     while self.position < self.source.len() {
+    //         let next = self.peek();
+    //         if next.token_type != TokenType::Comma {
+    //             break;
+    //         }
+    //         commas.push(next.clone());
+    //         self.position += 1;
+
+    //         match self.parse_variable() {
+    //             Some(Ok(ParsedNode { node: var, length })) => {
+    //                 self.position += length;
+    //                 vars.push(var);
+    //             }
+    //             _ => {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::InvalidFieldDecl(ErrorInfo {
+    //                     index: self.position,
+    //                 })));
+    //             }
+    //         }
+    //     }
+
+    //     // Parse semicolon
+    //     if self.position >= self.source.len() {
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+    //     let semicolon = self.peek();
+    //     if semicolon.token_type != TokenType::Semicolon {
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidFieldDecl(ErrorInfo {
+    //             index: self.position,
+    //         })));
+    //     }
+
+    //     let ret = Some(Ok(ParsedNode {
+    //         node: FieldDecl {
+    //             field_type: Type {
+    //                 token: type_token.clone(),
+    //             },
+    //             vars,
+    //             commas,
+    //             semicolon: semicolon.clone(),
+    //         },
+    //         length: self.position - start_pos + 1,
+    //     }));
+
+    //     self.position = start_pos;
+    //     ret
+    // }
+
+    // fn parse_assign_expr(&mut self) -> ParseResult<AssignExpr> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Try increment/decrement first
+    //     let first = self.peek();
+    //     if first.token_type == TokenType::Increment || first.token_type == TokenType::Decrement {
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: AssignExpr {
+    //                 assign_type: AssignExprType::Increment(IncrAssignment { op: first.clone() }),
+    //             },
+    //             length: 1,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Try assign op + expression
+    //     if first.token_type == TokenType::Assign
+    //         || first.token_type == TokenType::PlusAssign
+    //         || first.token_type == TokenType::MinusAssign
+    //         || first.token_type == TokenType::MultiplyAssign
+    //         || first.token_type == TokenType::DivideAssign
+    //         || first.token_type == TokenType::ModuloAssign
+    //     {
+    //         let assign_op = first.clone();
+    //         self.position += 1;
+
+    //         // Parse the expression
+    //         if let Some(Ok(ParsedNode { node: expr, length })) = self.parse_expression() {
+    //             let ret = Some(Ok(ParsedNode {
+    //                 node: AssignExpr {
+    //                     assign_type: AssignExprType::Assignment(RegAssignment {
+    //                         assign_type: assign_op,
+    //                         value: expr,
+    //                     }),
+    //                 },
+    //                 length: length + 1,
+    //             }));
+    //             self.position = start_pos;
+    //             return ret;
+    //         }
+
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //             index: self.position + 1,
+    //         })));
+    //     }
+
+    //     None
+    // }
+
+    // fn parse_for_update(&mut self) -> ParseResult<ForUpdate> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Parse location
+    //     if let Some(Ok(ParsedNode {
+    //         node: location,
+    //         length: loc_len,
+    //     })) = self.parse_location()
+    //     {
+    //         self.position += loc_len;
+
+    //         // Parse assign expression
+    //         if let Some(Ok(ParsedNode {
+    //             node: assign_expr,
+    //             length: expr_len,
+    //         })) = self.parse_assign_expr()
+    //         {
+    //             let ret = Some(Ok(ParsedNode {
+    //                 node: ForUpdate {
+    //                     var: location,
+    //                     assignment: assign_expr,
+    //                 },
+    //                 length: loc_len + expr_len,
+    //             }));
+    //             self.position = start_pos;
+    //             return ret;
+    //         }
+
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //             index: self.position + loc_len,
+    //         })));
+    //     }
+
+    //     self.position = start_pos;
+    //     None
+    // }
+
+    // fn parse_statement(&mut self) -> ParseResult<Statement> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Try parsing as location assignment
+    //     if let Some(Ok(ParsedNode {
+    //         node: location,
+    //         length: loc_len,
+    //     })) = self.parse_location()
+    //     {
+    //         self.position += loc_len;
+    //         if let Some(Ok(ParsedNode {
+    //             node: assign_expr,
+    //             length: expr_len,
+    //         })) = self.parse_assign_expr()
+    //         {
+    //             self.position += expr_len;
+    //             if self.position >= self.source.len() {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //             }
+    //             let semicolon = self.peek();
+    //             if semicolon.token_type != TokenType::Semicolon {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                     index: self.position,
+    //                 })));
+    //             }
+    //             let ret = Some(Ok(ParsedNode {
+    //                 node: Statement {
+    //                     statement_type: StatementType::Assign(AssignStatement {
+    //                         var: location,
+    //                         assign_expr,
+    //                         semicolon: semicolon.clone(),
+    //                     }),
+    //                 },
+    //                 length: loc_len + expr_len + 1,
+    //             }));
+    //             self.position = start_pos;
+    //             return ret;
+    //         }
+    //         self.position = start_pos;
+    //     }
+
+    //     // Try parsing as method call
+    //     if let Some(Ok(ParsedNode {
+    //         node: method_call,
+    //         length: call_len,
+    //     })) = self.parse_method_call()
+    //     {
+    //         self.position += call_len;
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let semicolon = self.peek();
+    //         if semicolon.token_type != TokenType::Semicolon {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Statement {
+    //                 statement_type: StatementType::MethodCall(MethodCallStatement {
+    //                     call: method_call,
+    //                     semicolon: semicolon.clone(),
+    //                 }),
+    //             },
+    //             length: call_len + 1,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Try parsing as if statement
+    //     let next = self.peek().clone();
+    //     if next.token_type == TokenType::If {
+    //         self.position += 1;
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let left_paren = self.peek().clone();
+    //         if left_paren.token_type != TokenType::LeftParen {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         self.position += 1;
+
+    //         if let Some(Ok(ParsedNode {
+    //             node: expr,
+    //             length: expr_len,
+    //         })) = self.parse_expression()
+    //         {
+    //             self.position += expr_len;
+    //             if self.position >= self.source.len() {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //             }
+    //             let right_paren = self.peek().clone();
+    //             if right_paren.token_type != TokenType::RightParen {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                     index: self.position,
+    //                 })));
+    //             }
+    //             self.position += 1;
+
+    //             if let Some(Ok(ParsedNode {
+    //                 node: if_block,
+    //                 length: block_len,
+    //             })) = self.parse_block()
+    //             {
+    //                 self.position += block_len;
+
+    //                 let mut else_block = None;
+    //                 let mut else_len = 0;
+    //                 if self.position < self.source.len() {
+    //                     let else_keyword = self.peek().clone();
+    //                     if else_keyword.token_type == TokenType::Else {
+    //                         self.position += 1;
+    //                         if let Some(Ok(ParsedNode {
+    //                             node: else_body,
+    //                             length: else_body_len,
+    //                         })) = self.parse_block()
+    //                         {
+    //                             else_block = Some(ElseStatement {
+    //                                 else_keyword: else_keyword.clone(),
+    //                                 else_body,
+    //                             });
+    //                             else_len = else_body_len + 1;
+    //                         }
+    //                     }
+    //                 }
+
+    //                 let ret = Some(Ok(ParsedNode {
+    //                     node: Statement {
+    //                         statement_type: StatementType::IfElse(IfElseStatement {
+    //                             if_keyword: next.clone(),
+    //                             parens: (left_paren.clone(), right_paren.clone()),
+    //                             if_expr: expr,
+    //                             if_body: if_block,
+    //                             else_block,
+    //                         }),
+    //                     },
+    //                     length: block_len + expr_len + 3 + else_len,
+    //                 }));
+    //                 self.position = start_pos;
+    //                 return ret;
+    //             }
+    //         }
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //             index: self.position + 2,
+    //         })));
+    //     }
+
+    //     // Try parsing as for loop
+    //     if next.token_type == TokenType::For {
+    //         self.position += 1;
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let left_paren = self.peek().clone();
+    //         if left_paren.token_type != TokenType::LeftParen {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         self.position += 1;
+
+    //         if let Some(Ok(ParsedNode {
+    //             node: id,
+    //             length: id_len,
+    //         })) = self.parse_identifier()
+    //         {
+    //             self.position += id_len;
+    //             let assign = self.peek();
+    //             if assign.token_type != TokenType::Assign {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //                     index: self.position,
+    //                 })));
+    //             }
+    //             self.position += 1;
+
+    //             if let Some(Ok(ParsedNode {
+    //                 node: init_expr,
+    //                 length: init_len,
+    //             })) = self.parse_expression()
+    //             {
+    //                 self.position += init_len;
+    //                 let first_semi = self.peek().clone();
+    //                 if first_semi.token_type != TokenType::Semicolon {
+    //                     self.position = start_pos;
+    //                     return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                         index: self.position,
+    //                     })));
+    //                 }
+    //                 self.position += 1;
+
+    //                 if let Some(Ok(ParsedNode {
+    //                     node: check_expr,
+    //                     length: check_len,
+    //                 })) = self.parse_expression()
+    //                 {
+    //                     self.position += check_len;
+    //                     let second_semi = self.peek().clone();
+    //                     if second_semi.token_type != TokenType::Semicolon {
+    //                         self.position = start_pos;
+    //                         return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                             index: self.position,
+    //                         })));
+    //                     }
+    //                     self.position += 1;
+
+    //                     if let Some(Ok(ParsedNode {
+    //                         node: update,
+    //                         length: update_len,
+    //                     })) = self.parse_for_update()
+    //                     {
+    //                         self.position += update_len;
+    //                         let right_paren = self.peek().clone();
+    //                         if right_paren.token_type != TokenType::RightParen {
+    //                             self.position = start_pos;
+    //                             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                                 index: self.position,
+    //                             })));
+    //                         }
+    //                         self.position += 1;
+
+    //                         if let Some(Ok(ParsedNode {
+    //                             node: body,
+    //                             length: body_len,
+    //                         })) = self.parse_block()
+    //                         {
+    //                             let ret = Some(Ok(ParsedNode {
+    //                                 node: Statement {
+    //                                     statement_type: StatementType::ForLoop(ForLoopStatement {
+    //                                         for_keyword: next.clone(),
+    //                                         parens: (left_paren.clone(), right_paren.clone()),
+    //                                         semis: (first_semi.clone(), second_semi.clone()),
+    //                                         loop_var: id,
+    //                                         initial_val: init_expr,
+    //                                         loop_check: check_expr,
+    //                                         loop_update: update,
+    //                                         loop_body: body,
+    //                                     }),
+    //                                 },
+    //                                 length: id_len
+    //                                     + init_len
+    //                                     + check_len
+    //                                     + update_len
+    //                                     + body_len
+    //                                     + 7,
+    //                             }));
+    //                             self.position = start_pos;
+    //                             return ret;
+    //                         }
+    //                     }
+    //                 }
+    //             }
+    //         }
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //             index: self.position + 2,
+    //         })));
+    //     }
+
+    //     // Try parsing as while loop
+    //     if next.token_type == TokenType::While {
+    //         self.position += 1;
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let left_paren = self.peek().clone();
+    //         if left_paren.token_type != TokenType::LeftParen {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         self.position += 1;
+
+    //         if let Some(Ok(ParsedNode {
+    //             node: expr,
+    //             length: expr_len,
+    //         })) = self.parse_expression()
+    //         {
+    //             self.position += expr_len;
+    //             if self.position >= self.source.len() {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //             }
+    //             let right_paren = self.peek().clone();
+    //             if right_paren.token_type != TokenType::RightParen {
+    //                 self.position = start_pos;
+    //                 return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                     index: self.position,
+    //                 })));
+    //             }
+    //             self.position += 1;
+
+    //             if let Some(Ok(ParsedNode {
+    //                 node: body,
+    //                 length: body_len,
+    //             })) = self.parse_block()
+    //             {
+    //                 let ret = Some(Ok(ParsedNode {
+    //                     node: Statement {
+    //                         statement_type: StatementType::WhileLoop(WhileLoopStatement {
+    //                             while_keyword: next.clone(),
+    //                             parens: (left_paren.clone(), right_paren.clone()),
+    //                             loop_check: expr,
+    //                             loop_body: body,
+    //                         }),
+    //                     },
+    //                     length: expr_len + body_len + 3,
+    //                 }));
+    //                 self.position = start_pos;
+    //                 return ret;
+    //             }
+    //         }
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::InvalidExpression(ErrorInfo {
+    //             index: self.position + 2,
+    //         })));
+    //     }
+
+    //     // Try parsing as return statement
+    //     if next.token_type == TokenType::Return {
+    //         self.position += 1;
+    //         let mut return_val = None;
+    //         let mut expr_len = 0;
+
+    //         if let Some(Ok(ParsedNode { node: expr, length })) = self.parse_expression() {
+    //             return_val = Some(expr);
+    //             expr_len = length;
+    //             self.position += length;
+    //         }
+
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let semicolon = self.peek();
+    //         if semicolon.token_type != TokenType::Semicolon {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Statement {
+    //                 statement_type: StatementType::Return(ReturnStatement {
+    //                     return_keyword: next.clone(),
+    //                     return_val,
+    //                     semicolon: semicolon.clone(),
+    //                 }),
+    //             },
+    //             length: expr_len + 2,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Try parsing as break statement
+    //     if next.token_type == TokenType::Break {
+    //         self.position += 1;
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let semicolon = self.peek();
+    //         if semicolon.token_type != TokenType::Semicolon {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Statement {
+    //                 statement_type: StatementType::Break(BreakStatement {
+    //                     break_keyword: next.clone(),
+    //                     semicolon: semicolon.clone(),
+    //                 }),
+    //             },
+    //             length: 2,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Try parsing as continue statement
+    //     if next.token_type == TokenType::Continue {
+    //         self.position += 1;
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let semicolon = self.peek();
+    //         if semicolon.token_type != TokenType::Semicolon {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Statement {
+    //                 statement_type: StatementType::Continue(ContinueStatement {
+    //                     continue_keyword: next.clone(),
+    //                     semicolon: semicolon.clone(),
+    //                 }),
+    //             },
+    //             length: 2,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     None
+    // }
+
+    // fn parse_block(&mut self) -> ParseResult<Block> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Parse left brace
+    //     let left_brace = self.peek().clone();
+    //     if left_brace.token_type != TokenType::LeftCurlyBrace {
+    //         self.position = start_pos;
+    //         return None;
+    //     }
+    //     self.position += 1;
+
+    //     let mut field_decls = Vec::new();
+    //     let mut statements = Vec::new();
+
+    //     // Parse field declarations
+    //     while let Some(Ok(ParsedNode {
+    //         node: field_decl,
+    //         length,
+    //     })) = self.parse_field_decl()
+    //     {
+    //         field_decls.push(field_decl);
+    //         self.position += length;
+    //     }
+
+    //     // Parse statements
+    //     while let Some(Ok(ParsedNode {
+    //         node: statement,
+    //         length,
+    //     })) = self.parse_statement()
+    //     {
+    //         statements.push(statement);
+    //         self.position += length;
+    //     }
+
+    //     // Parse right brace
+    //     if self.position >= self.source.len() {
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+    //     let right_brace = self.peek();
+    //     if right_brace.token_type != TokenType::RightCurlyBrace {
+    //         self.position = start_pos;
+    //         return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //             index: self.position,
+    //         })));
+    //     }
+
+    //     let ret = Some(Ok(ParsedNode {
+    //         node: Block {
+    //             braces: (left_brace.clone(), right_brace.clone()),
+    //             fields: field_decls,
+    //             statements,
+    //         },
+    //         length: self.position - start_pos + 1,
+    //     }));
+    //     self.position = start_pos;
+    //     return ret;
+    // }
+
+    // fn parse_method_decl(&mut self) -> ParseResult<MethodDecl> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+    //     // Parse return type or void
+    //     let return_type = if self.peek().token_type == TokenType::Void {
+    //         ReturnType::Empty(self.peek().clone())
+    //     } else if let Some(Ok(ParsedNode { node: typ, length })) = self.parse_type() {
+    //         ReturnType::Value(typ)
+    //     } else {
+    //         self.position = start_pos;
+    //         return None;
+    //     };
+    //     self.position += 1;
+
+    //     // Parse method name
+    //     if let Some(Ok(ParsedNode {
+    //         node: method_name,
+    //         length: name_len,
+    //     })) = self.parse_identifier()
+    //     {
+    //         self.position += name_len;
+
+    //         // Parse left paren
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         let left_paren = self.peek().clone();
+    //         if left_paren.token_type != TokenType::LeftParen {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         self.position += 1;
+
+    //         let mut param_types = Vec::new();
+    //         let mut param_ids = Vec::new();
+    //         let mut commas = Vec::new();
+
+    //         // Parse first parameter if it exists
+    //         if let Some(Ok(ParsedNode {
+    //             node: param_type,
+    //             length: _,
+    //         })) = self.parse_type()
+    //         {
+    //             self.position += 1;
+    //             if let Some(Ok(ParsedNode {
+    //                 node: param_name,
+    //                 length: param_len,
+    //             })) = self.parse_identifier()
+    //             {
+    //                 param_types.push(param_type);
+    //                 param_ids.push(param_name);
+    //                 self.position += param_len;
+
+    //                 // Parse additional parameters
+    //                 while self.position < self.source.len() {
+    //                     let next = self.peek();
+    //                     if next.token_type != TokenType::Comma {
+    //                         break;
+    //                     }
+    //                     commas.push(next.clone());
+    //                     self.position += 1;
+
+    //                     if let Some(Ok(ParsedNode {
+    //                         node: param_type,
+    //                         length: _,
+    //                     })) = self.parse_type()
+    //                     {
+    //                         self.position += 1;
+    //                         if let Some(Ok(ParsedNode {
+    //                             node: param_name,
+    //                             length: param_len,
+    //                         })) = self.parse_identifier()
+    //                         {
+    //                             param_types.push(param_type);
+    //                             param_ids.push(param_name);
+    //                             self.position += param_len;
+    //                         } else {
+    //                             self.position = start_pos;
+    //                             return Some(Err(SyntaxError::InvalidMethodDecl(ErrorInfo {
+    //                                 index: self.position,
+    //                             })));
+    //                         }
+    //                     } else {
+    //                         self.position = start_pos;
+    //                         return Some(Err(SyntaxError::InvalidMethodDecl(ErrorInfo {
+    //                             index: self.position,
+    //                         })));
+    //                     }
+    //                 }
+    //             }
+    //         }
+
+    //         // Parse right paren
+    //         if self.position >= self.source.len() {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //         }
+    //         let right_paren = self.peek().clone();
+    //         if right_paren.token_type != TokenType::RightParen {
+    //             self.position = start_pos;
+    //             return Some(Err(SyntaxError::MissingDelimiter(ErrorInfo {
+    //                 index: self.position,
+    //             })));
+    //         }
+    //         self.position += 1;
+
+    //         // Parse method body
+    //         if let Some(Ok(ParsedNode {
+    //             node: body,
+    //             length: body_len,
+    //         })) = self.parse_block()
+    //         {
+    //             let ret = Some(Ok(ParsedNode {
+    //                 node: MethodDecl {
+    //                     return_type,
+    //                     method_name,
+    //                     parens: (left_paren.clone(), right_paren.clone()),
+    //                     param_types,
+    //                     param_ids,
+    //                     commas,
+    //                     body,
+    //                 },
+    //                 length: self.position - start_pos + body_len,
+    //             }));
+    //             self.position = start_pos;
+    //             return ret;
+    //         }
+    //     }
+
+    //     self.position = start_pos;
+    //     None
+    // }
+
+    // fn parse_variable(&mut self) -> ParseResult<Variable> {
+    //     if self.position >= self.source.len() {
+    //         return Some(Err(SyntaxError::EarlyEndOfFrame));
+    //     }
+
+    //     let start_pos = self.position;
+
+    //     // Try parsing as array field declaration first
+    //     if let Some(Ok(ParsedNode {
+    //         node: array_field,
+    //         length,
+    //     })) = self.parse_array_field_decl()
+    //     {
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Variable::Array(array_field),
+    //             length,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     // Try parsing as identifier
+    //     if let Some(Ok(ParsedNode { node: id, length })) = self.parse_identifier() {
+    //         let ret = Some(Ok(ParsedNode {
+    //             node: Variable::Singular(id),
+    //             length,
+    //         }));
+    //         self.position = start_pos;
+    //         return ret;
+    //     }
+
+    //     self.position = start_pos;
+    //     None
+    // }
+
+    // // Parses out a type declaration.
+    // // Returns None if no more tokens or there is no type keyword available
+    // fn parse_type(&mut self) -> ParseResult<Type> {
+    //     if self.position >= self.source.len() {
+    //         return None;
+    //     }
+
+    //     let first = self.peek();
+    //     match first.token_type {
+    //         TokenType::Int | TokenType::Long | TokenType::Bool => Some(Ok(ParsedNode {
+    //             node: Type {
+    //                 token: first.clone(),
+    //             },
+    //             length: 1,
+    //         })),
+    //         _ => None,
+    //     }
+    // }
+
+    // // Parses 0 or more import declarations
+    // fn parse_import_decls(&mut self) -> ParseResult<Vec<ImportDecl>> {
+    //     let start_pos = self.position;
+    //     let mut import_decls = Vec::new();
+    //     let mut total_length = 0;
+
+    //     while let Some(result) = self.parse_import_decl() {
+    //         match result {
+    //             Ok(ParsedNode { node, length }) => {
+    //                 import_decls.push(node);
+    //                 self.position += length;
+    //                 total_length += length;
+    //             }
+    //             Err(e) => {
+    //                 self.position = start_pos;
+    //                 return Some(Err(e));
+    //             }
+    //         }
+    //     }
+
+    //     self.position = start_pos;
+    //     Some(Ok(ParsedNode {
+    //         node: import_decls,
+    //         length: total_length,
+    //     }))
+    // }
+
+    // // Parses 0 or more field declarations
+    // fn parse_field_decls(&mut self) -> ParseResult<Vec<FieldDecl>> {
+    //     let start_pos = self.position;
+    //     let mut field_decls = Vec::new();
+    //     let mut total_length = 0;
+
+    //     while let Some(result) = self.parse_field_decl() {
+    //         match result {
+    //             Ok(ParsedNode { node, length }) => {
+    //                 field_decls.push(node);
+    //                 self.position += length;
+    //                 total_length += length;
+    //             }
+    //             Err(e) => {
+    //                 self.position = start_pos;
+    //                 return Some(Err(e));
+    //             }
+    //         }
+    //     }
+
+    //     self.position = start_pos;
+    //     Some(Ok(ParsedNode {
+    //         node: field_decls,
+    //         length: total_length,
+    //     }))
+    // }
+
+    // // Parses 0 or more method declarations
+    // fn parse_method_decls(&mut self) -> ParseResult<Vec<MethodDecl>> {
+    //     let start_pos = self.position;
+    //     let mut method_decls = Vec::new();
+    //     let mut total_length = 0;
+
+    //     while let Some(result) = self.parse_method_decl() {
+    //         match result {
+    //             Ok(ParsedNode { node, length }) => {
+    //                 method_decls.push(node);
+    //                 self.position += length;
+    //                 total_length += length;
+    //             }
+    //             Err(e) => {
+    //                 self.position = start_pos;
+    //                 return Some(Err(e));
+    //             }
+    //         }
+    //     }
+
+    //     self.position = start_pos;
+    //     Some(Ok(ParsedNode {
+    //         node: method_decls,
+    //         length: total_length,
+    //     }))
+    // }
+
+    // pub fn parse_program(&mut self) -> Result<Program, SyntaxError> {
+    //     let start_pos = self.position;
+
+    //     let imports = match self.parse_import_decls() {
+    //         Some(Ok(ParsedNode { node, length })) => {
+    //             self.position += length;
+    //             node
+    //         }
+    //         Some(Err(e)) => return Err(e),
+    //         None => Vec::new(),
+    //     };
+
+    //     let field_decls = match self.parse_field_decls() {
+    //         Some(Ok(ParsedNode { node, length })) => {
+    //             self.position += length;
+    //             node
+    //         }
+    //         Some(Err(e)) => return Err(e),
+    //         None => Vec::new(),
+    //     };
+
+    //     let method_decls = match self.parse_method_decls() {
+    //         Some(Ok(ParsedNode { node, length })) => {
+    //             self.position += length;
+    //             node
+    //         }
+    //         Some(Err(e)) => return Err(e),
+    //         None => Vec::new(),
+    //     };
+
+    //     // If there are still tokens left over, we should raise an error
+    //     if !self.is_at_end() {
+    //         self.position = start_pos;
+    //         return Err(SyntaxError::TooManyTokens);
+    //     }
+
+    //     Ok(Program {
+    //         import_decl: imports,
+    //         field_decl: field_decls,
+    //         method_decl: method_decls,
+    //     })
+    // }
+}

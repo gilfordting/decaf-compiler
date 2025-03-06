@@ -1,0 +1,420 @@
+Program {
+    import_decl: [],
+    field_decl: [
+        FieldDecl {
+            field_type: Type {
+                token: Token {
+                    token_type: Int,
+                    lexeme: "int",
+                    line: 1,
+                    column: 1,
+                },
+            },
+            vars: [
+                Singular(
+                    Identifier {
+                        token: Token {
+                            token_type: Identifier,
+                            lexeme: "a",
+                            line: 1,
+                            column: 5,
+                        },
+                    },
+                ),
+            ],
+            commas: [],
+            semicolon: Token {
+                token_type: Semicolon,
+                lexeme: ";",
+                line: 1,
+                column: 6,
+            },
+        },
+    ],
+    method_decl: [
+        MethodDecl {
+            return_type: Empty(
+                Token {
+                    token_type: Void,
+                    lexeme: "void",
+                    line: 2,
+                    column: 1,
+                },
+            ),
+            method_name: Identifier {
+                token: Token {
+                    token_type: Identifier,
+                    lexeme: "main",
+                    line: 2,
+                    column: 6,
+                },
+            },
+            parens: (
+                Token {
+                    token_type: LeftParen,
+                    lexeme: "(",
+                    line: 2,
+                    column: 11,
+                },
+                Token {
+                    token_type: RightParen,
+                    lexeme: ")",
+                    line: 2,
+                    column: 13,
+                },
+            ),
+            param_list: None,
+            body: Block {
+                braces: (
+                    Token {
+                        token_type: LeftCurlyBrace,
+                        lexeme: "{",
+                        line: 2,
+                        column: 15,
+                    },
+                    Token {
+                        token_type: RightCurlyBrace,
+                        lexeme: "}",
+                        line: 6,
+                        column: 1,
+                    },
+                ),
+                fields: [],
+                statements: [
+                    Assignment(
+                        AssignStatement {
+                            var_assign: VarAssignment {
+                                var: RegVar(
+                                    Identifier {
+                                        token: Token {
+                                            token_type: Identifier,
+                                            lexeme: "a",
+                                            line: 3,
+                                            column: 3,
+                                        },
+                                    },
+                                ),
+                                assignment: Assignment(
+                                    RegAssignment {
+                                        assign_type: Token {
+                                            token_type: Assign,
+                                            lexeme: "=",
+                                            line: 3,
+                                            column: 5,
+                                        },
+                                        value: OrExpression(
+                                            AndExpression(
+                                                EqExpression(
+                                                    RelExpression(
+                                                        AddExpression(
+                                                            MulExpression(
+                                                                CastExpression(
+                                                                    UnaryExpression(
+                                                                        ConcreteNegation(
+                                                                            Numerical(
+                                                                                NumericalNegateExpr {
+                                                                                    negation: Token {
+                                                                                        token_type: Minus,
+                                                                                        lexeme: "-",
+                                                                                        line: 3,
+                                                                                        column: 7,
+                                                                                    },
+                                                                                    val: OrExpression(
+                                                                                        AndExpression(
+                                                                                            EqExpression(
+                                                                                                RelExpression(
+                                                                                                    AddExpression(
+                                                                                                        MulExpression(
+                                                                                                            CastExpression(
+                                                                                                                UnaryExpression(
+                                                                                                                    PrimaryExpression(
+                                                                                                                        Literal(
+                                                                                                                            Int(
+                                                                                                                                IntLiteral {
+                                                                                                                                    token: Token {
+                                                                                                                                        token_type: DecimalLiteral,
+                                                                                                                                        lexeme: "4",
+                                                                                                                                        line: 3,
+                                                                                                                                        column: 8,
+                                                                                                                                    },
+                                                                                                                                },
+                                                                                                                            ),
+                                                                                                                        ),
+                                                                                                                    ),
+                                                                                                                ),
+                                                                                                            ),
+                                                                                                        ),
+                                                                                                    ),
+                                                                                                ),
+                                                                                            ),
+                                                                                        ),
+                                                                                    ),
+                                                                                },
+                                                                            ),
+                                                                        ),
+                                                                    ),
+                                                                ),
+                                                            ),
+                                                        ),
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            semicolon: Token {
+                                token_type: Semicolon,
+                                lexeme: ";",
+                                line: 3,
+                                column: 9,
+                            },
+                        },
+                    ),
+                    Assignment(
+                        AssignStatement {
+                            var_assign: VarAssignment {
+                                var: RegVar(
+                                    Identifier {
+                                        token: Token {
+                                            token_type: Identifier,
+                                            lexeme: "b",
+                                            line: 4,
+                                            column: 3,
+                                        },
+                                    },
+                                ),
+                                assignment: Assignment(
+                                    RegAssignment {
+                                        assign_type: Token {
+                                            token_type: PlusAssign,
+                                            lexeme: "+=",
+                                            line: 4,
+                                            column: 5,
+                                        },
+                                        value: OrExpression(
+                                            AndExpression(
+                                                EqExpression(
+                                                    RelExpression(
+                                                        AddExpression(
+                                                            MulExpression(
+                                                                CastExpression(
+                                                                    UnaryExpression(
+                                                                        ConcreteNegation(
+                                                                            Numerical(
+                                                                                NumericalNegateExpr {
+                                                                                    negation: Token {
+                                                                                        token_type: Minus,
+                                                                                        lexeme: "-",
+                                                                                        line: 4,
+                                                                                        column: 8,
+                                                                                    },
+                                                                                    val: OrExpression(
+                                                                                        AndExpression(
+                                                                                            EqExpression(
+                                                                                                RelExpression(
+                                                                                                    AddExpression(
+                                                                                                        MulExpression(
+                                                                                                            CastExpression(
+                                                                                                                UnaryExpression(
+                                                                                                                    PrimaryExpression(
+                                                                                                                        ParenthesizedExpr(
+                                                                                                                            ParenthesizedExpr {
+                                                                                                                                parens: (
+                                                                                                                                    Token {
+                                                                                                                                        token_type: LeftParen,
+                                                                                                                                        lexeme: "(",
+                                                                                                                                        line: 4,
+                                                                                                                                        column: 10,
+                                                                                                                                    },
+                                                                                                                                    Token {
+                                                                                                                                        token_type: RightParen,
+                                                                                                                                        lexeme: ")",
+                                                                                                                                        line: 4,
+                                                                                                                                        column: 17,
+                                                                                                                                    },
+                                                                                                                                ),
+                                                                                                                                val: OrExpression(
+                                                                                                                                    AndExpression(
+                                                                                                                                        EqExpression(
+                                                                                                                                            RelExpression(
+                                                                                                                                                AddExpression(
+                                                                                                                                                    MulExpression(
+                                                                                                                                                        ConcreteMul(
+                                                                                                                                                            ConcreteMulExpression {
+                                                                                                                                                                left: UnaryExpression(
+                                                                                                                                                                    PrimaryExpression(
+                                                                                                                                                                        Literal(
+                                                                                                                                                                            Int(
+                                                                                                                                                                                IntLiteral {
+                                                                                                                                                                                    token: Token {
+                                                                                                                                                                                        token_type: DecimalLiteral,
+                                                                                                                                                                                        lexeme: "45",
+                                                                                                                                                                                        line: 4,
+                                                                                                                                                                                        column: 12,
+                                                                                                                                                                                    },
+                                                                                                                                                                                },
+                                                                                                                                                                            ),
+                                                                                                                                                                        ),
+                                                                                                                                                                    ),
+                                                                                                                                                                ),
+                                                                                                                                                                op: Token {
+                                                                                                                                                                    token_type: Multiply,
+                                                                                                                                                                    lexeme: "*",
+                                                                                                                                                                    line: 4,
+                                                                                                                                                                    column: 14,
+                                                                                                                                                                },
+                                                                                                                                                                right: CastExpression(
+                                                                                                                                                                    UnaryExpression(
+                                                                                                                                                                        PrimaryExpression(
+                                                                                                                                                                            Literal(
+                                                                                                                                                                                Int(
+                                                                                                                                                                                    IntLiteral {
+                                                                                                                                                                                        token: Token {
+                                                                                                                                                                                            token_type: DecimalLiteral,
+                                                                                                                                                                                            lexeme: "5",
+                                                                                                                                                                                            line: 4,
+                                                                                                                                                                                            column: 15,
+                                                                                                                                                                                        },
+                                                                                                                                                                                    },
+                                                                                                                                                                                ),
+                                                                                                                                                                            ),
+                                                                                                                                                                        ),
+                                                                                                                                                                    ),
+                                                                                                                                                                ),
+                                                                                                                                                            },
+                                                                                                                                                        ),
+                                                                                                                                                    ),
+                                                                                                                                                ),
+                                                                                                                                            ),
+                                                                                                                                        ),
+                                                                                                                                    ),
+                                                                                                                                ),
+                                                                                                                            },
+                                                                                                                        ),
+                                                                                                                    ),
+                                                                                                                ),
+                                                                                                            ),
+                                                                                                        ),
+                                                                                                    ),
+                                                                                                ),
+                                                                                            ),
+                                                                                        ),
+                                                                                    ),
+                                                                                },
+                                                                            ),
+                                                                        ),
+                                                                    ),
+                                                                ),
+                                                            ),
+                                                        ),
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            semicolon: Token {
+                                token_type: Semicolon,
+                                lexeme: ";",
+                                line: 4,
+                                column: 18,
+                            },
+                        },
+                    ),
+                    Assignment(
+                        AssignStatement {
+                            var_assign: VarAssignment {
+                                var: RegVar(
+                                    Identifier {
+                                        token: Token {
+                                            token_type: Identifier,
+                                            lexeme: "a",
+                                            line: 5,
+                                            column: 3,
+                                        },
+                                    },
+                                ),
+                                assignment: Assignment(
+                                    RegAssignment {
+                                        assign_type: Token {
+                                            token_type: Assign,
+                                            lexeme: "=",
+                                            line: 5,
+                                            column: 5,
+                                        },
+                                        value: OrExpression(
+                                            AndExpression(
+                                                EqExpression(
+                                                    RelExpression(
+                                                        AddExpression(
+                                                            MulExpression(
+                                                                CastExpression(
+                                                                    UnaryExpression(
+                                                                        ConcreteNegation(
+                                                                            Numerical(
+                                                                                NumericalNegateExpr {
+                                                                                    negation: Token {
+                                                                                        token_type: Minus,
+                                                                                        lexeme: "-",
+                                                                                        line: 5,
+                                                                                        column: 7,
+                                                                                    },
+                                                                                    val: OrExpression(
+                                                                                        AndExpression(
+                                                                                            EqExpression(
+                                                                                                RelExpression(
+                                                                                                    AddExpression(
+                                                                                                        MulExpression(
+                                                                                                            CastExpression(
+                                                                                                                UnaryExpression(
+                                                                                                                    PrimaryExpression(
+                                                                                                                        Literal(
+                                                                                                                            Long(
+                                                                                                                                LongLiteral {
+                                                                                                                                    token: Token {
+                                                                                                                                        token_type: DecimalLongLiteral,
+                                                                                                                                        lexeme: "4L",
+                                                                                                                                        line: 5,
+                                                                                                                                        column: 8,
+                                                                                                                                    },
+                                                                                                                                },
+                                                                                                                            ),
+                                                                                                                        ),
+                                                                                                                    ),
+                                                                                                                ),
+                                                                                                            ),
+                                                                                                        ),
+                                                                                                    ),
+                                                                                                ),
+                                                                                            ),
+                                                                                        ),
+                                                                                    ),
+                                                                                },
+                                                                            ),
+                                                                        ),
+                                                                    ),
+                                                                ),
+                                                            ),
+                                                        ),
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            semicolon: Token {
+                                token_type: Semicolon,
+                                lexeme: ";",
+                                line: 5,
+                                column: 10,
+                            },
+                        },
+                    ),
+                ],
+            },
+        },
+    ],
+}
