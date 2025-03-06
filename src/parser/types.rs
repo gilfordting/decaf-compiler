@@ -391,14 +391,14 @@ pub enum CastExpr {
 pub struct IntCastExpr {
     pub int_keyword: Token,
     pub parens: (Token, Token),
-    pub value: Box<Expression>,
+    pub value: Box<CastExpression>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LongCastExpr {
     pub long_keyword: Token,
     pub parens: (Token, Token),
-    pub value: Box<Expression>,
+    pub value: Box<CastExpression>,
 }
 
 // Length operation
@@ -426,13 +426,13 @@ pub enum NegationExpr {
 #[derive(Debug, Clone, PartialEq)]
 pub struct NumericalNegateExpr {
     pub negation: Token,
-    pub val: Box<Expression>,
+    pub val: Box<UnaryExpression>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LogicalNegateExpr {
     pub negation: Token,
-    pub val: Box<Expression>,
+    pub val: Box<UnaryExpression>,
 }
 
 // Nested expression

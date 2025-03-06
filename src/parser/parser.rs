@@ -1391,8 +1391,8 @@ impl Parser {
             return self.handle_cast_error(self.position, start_pos);
         }
         self.position += 1;
-        let (expr_type, num_tokens) = self.has_expression()?;
-        if expr_type == ExpressionType::Invalid {
+        let (expr_type, num_tokens) = self.has_cast_expression()?;
+        if expr_type == CastExpressionType::Invalid {
             // int( followed by non-expression
             return self.handle_cast_error(self.position, start_pos);
         }
@@ -1415,7 +1415,7 @@ impl Parser {
         assert!(contained);
         let keyword = self.parse_token().unwrap();
         let left = self.parse_token().unwrap();
-        let value = self.parse_expression();
+        let value = self.parse_cast_expression();
         let right = self.parse_token().unwrap();
         return match cast_type {
             CastType::Int => CastExpr::Int(IntCastExpr {
@@ -1564,8 +1564,8 @@ impl Parser {
         }
         let start_pos = self.position;
         self.position += 1;
-        let (expr_type, num_tokens) = self.has_expression()?;
-        if expr_type == ExpressionType::Invalid {
+        let (expr_type, num_tokens) = self.has_unary_expression()?;
+        if expr_type == UnaryExpressionType::Invalid {
             return self.handle_negation_error(self.position, start_pos);
         }
 
@@ -1579,7 +1579,7 @@ impl Parser {
             .expect("should have called has_negation previously");
         assert!(contained);
         let negation = self.parse_token().unwrap();
-        let val = self.parse_expression();
+        let val = self.parse_unary_expression();
 
         return match negation_type {
             NegationType::Logical => NegationExpr::Logical(LogicalNegateExpr {
