@@ -1326,7 +1326,7 @@ impl Parser {
 
     fn parse_cast_expr(&mut self, cast_type: CastType) -> CastExpr {
         let (contained, _) = self
-            .has_cast_expr(cast_type)
+            .has_cast_expr(cast_type.clone())
             .expect("should have called has_cast_expr previously");
         assert!(contained);
         let keyword = self.parse_token().unwrap();
@@ -1491,7 +1491,7 @@ impl Parser {
 
     fn parse_negation(&mut self, negation_type: NegationType) -> NegationExpr {
         let (contained, _) = self
-            .has_negation(negation_type)
+            .has_negation(negation_type.clone())
             .expect("should have called has_negation previously");
         assert!(contained);
         let negation = self.parse_token().unwrap();

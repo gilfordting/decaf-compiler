@@ -1,5 +1,3 @@
-use crate::parser::types::*;
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct SourceLocation {
     pub line: usize,
@@ -59,7 +57,7 @@ pub struct AstMethodDef {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AstParam {
-    pub type_name: String,
+    pub typ: AstVarType,
     pub name: String,
     pub location: SourceLocation,
 }
@@ -84,7 +82,7 @@ pub enum AstStatement {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum EqualAssignType {
+pub enum AstEqualAssignType {
     Equal,
     PlusEqual,
     MinusEqual,
@@ -94,7 +92,7 @@ pub enum EqualAssignType {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum IncrementType {
+pub enum AstIncrementType {
     Increment,
     Decrement,
 }
@@ -103,18 +101,21 @@ pub enum IncrementType {
 pub enum AstAssignment {
     EqualAssign {
         var: AstLocation,
-        op: EqualAssignType,
+        op: AstEqualAssignType,
         value: Box<AstExpression>,
     },
     Increment {
         var: AstLocation,
-        op: IncrementType,
+        op: AstIncrementType,
     },
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum AstLocation {
-    Variable(String, SourceLocation),
+    Variable {
+        name: String,
+        location: SourceLocation,
+    },
     Array {
         name: String,
         index: Box<AstExpression>,
@@ -123,7 +124,7 @@ pub enum AstLocation {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum BinaryOperator {
+pub enum AstBinaryOperator {
     Plus,
     Minus,
     Multiply,
@@ -140,15 +141,27 @@ pub enum BinaryOperator {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum AstCastType {
+    Int,
+    Long,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum AstNegationType {
+    Numerical,
+    Logical,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum AstExpression {
     BinaryOp {
-        op: BinaryOperator,
+        op: AstBinaryOperator,
         left: Box<AstExpression>,
         right: Box<AstExpression>,
         location: SourceLocation,
     },
     Negation {
-        op: NegationType,
+        op: AstNegationType,
         expr: Box<AstExpression>,
         location: SourceLocation,
     },
@@ -160,18 +173,36 @@ pub enum AstExpression {
         location: SourceLocation,
     },
     Cast {
-        type_name: CastType,
+        type_name: AstCastType,
         expr: Box<AstExpression>,
         location: SourceLocation,
     },
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum AstBoolValue {
+    True,
+    False,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum AstLiteral {
-    Int(String, SourceLocation),
-    Long(String, SourceLocation),
-    Char(String, SourceLocation),
-    Bool(String, SourceLocation),
+    Int {
+        raw_str: String,
+        location: SourceLocation,
+    },
+    Long {
+        raw_str: String,
+        location: SourceLocation,
+    },
+    Char {
+        raw_str: String,
+        location: SourceLocation,
+    },
+    Bool {
+        value: AstBoolValue,
+        location: SourceLocation,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -184,7 +215,10 @@ pub struct AstMethodCall {
 #[derive(Debug, Clone, PartialEq)]
 pub enum AstArg {
     Expression(AstExpression),
-    ExternArg(String),
+    StringLiteral {
+        raw_str: String,
+        location: SourceLocation,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]

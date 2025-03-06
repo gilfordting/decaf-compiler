@@ -327,7 +327,7 @@ pub struct ExternArgMethodCall {
 }
 
 // Casting expressions
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum CastType {
     Int,
     Long,
@@ -362,7 +362,7 @@ pub struct LengthExpr {
 }
 
 // Negation expressions
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum NegationType {
     Numerical,
     Logical,
