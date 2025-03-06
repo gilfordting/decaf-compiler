@@ -1,0 +1,5 @@
+new terms:
+<variable> for {id | array_field_decl} in field_decl
+ReturnType for {type | void} in method_decl
+VarAssignment for <location> <assign_expr> in statement
+RegAssign and IncrAssign in assign_expr
