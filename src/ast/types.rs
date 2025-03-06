@@ -34,7 +34,7 @@ pub struct AstFieldDecl {
 #[derive(Debug, Clone, PartialEq)]
 pub struct AstVariable {
     pub name: String,
-    pub array_size: Option<i32>,
+    pub array_size: Option<AstLiteral>,
     pub location: SourceLocation,
 }
 
@@ -165,10 +165,10 @@ pub enum AstExpression {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum AstLiteral {
-    Int(i32, SourceLocation),
-    Long(i64, SourceLocation),
-    Char(char, SourceLocation),
-    Bool(bool, SourceLocation),
+    Int(String, SourceLocation),
+    Long(String, SourceLocation),
+    Char(String, SourceLocation),
+    Bool(String, SourceLocation),
 }
 
 #[derive(Debug, Clone, PartialEq)]
