@@ -15,6 +15,7 @@ pub trait AstSemanticCheck {
 
 // Semantic rules 21 and 22: int and long bounds
 // TODO: this does not handle negative numbers, because literals are not negated (negated literals are expressions)
+// see @126 on piazza
 impl AstSemanticCheck for AstLiteral {
     fn check_semantics(&self, _env: Environment) -> Vec<SemanticError> {
         match self {
