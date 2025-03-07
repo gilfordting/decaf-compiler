@@ -247,16 +247,15 @@ impl IrBuilder {
 
     pub fn build_program(&mut self, ast: &AstProgram) -> Result<IrProgram, IrBuilderError> {
         // Build global symbol table first
-        let mut global_symbols = SymbolTable {
-            variables: HashMap::new(),
-            methods: HashMap::new(),
-            imports: HashMap::new(),
-            parent: None,  // Global scope has no parent
-        };
+        let mut global_symbols = SymbolTable::new();
+        println!("Building global symbol table");
 
-        // Add imports to symbol table
+        // Add imports
         for import in &ast.imports {
-            if global_symbols.imports.insert(import.name.clone(), import.location.clone()).is_some() {
+            if global_symbols.symbols.insert(
+                import.name.clone(), 
+                Symbol::Import(import.location.clone())
+            ).is_some() {
                 return Err(IrBuilderError::DuplicateImport(
                     import.name.clone(),
                     import.location.clone(),
@@ -266,31 +265,43 @@ impl IrBuilder {
 
         // Add global variables
         for field in &ast.fields {
-            self.add_variables_to_symbol_table(&mut global_symbols.variables, field)?;
+            self.add_variables_to_symbol_table(&mut global_symbols.symbols, field)?;
         }
 
         // Add method declarations
+        // First add all method descriptors to symbol table
+        // First add all method descriptors to symbol table
         let mut ir_methods = Vec::new();
+        println!("Adding method descriptors to symbol table");
         for method in &ast.methods {
             let descriptor = self.build_method_descriptor(method)?;
-            if global_symbols.methods.insert(method.name.clone(), descriptor).is_some() {
+            let mut local_symbols = SymbolTable::new();
+            if global_symbols.symbols.insert(
+                method.name.clone(),
+                Symbol::Method(descriptor)
+            ).is_some() {
                 return Err(IrBuilderError::DuplicateMethod(
-                    method.name.clone(),
+                    method.name.clone(), 
                     method.location.clone(),
                 ));
             }
             self.current_method = Some(method.name.clone());
             ir_methods.push(self.build_method_def(method, &global_symbols)?);
+
         }
 
         // Check for main method with correct signature
-        match global_symbols.methods.get("main") {
+        match global_symbols.symbols.get("main") {
             None => {
                 return Err(IrBuilderError::MissingMainMethod);
             }
-            Some(descriptor) => {
-                if descriptor.return_type != IrReturnType::Void || !descriptor.params.is_empty() {
-                    return Err(IrBuilderError::InvalidMainMethodSignature(descriptor.location.clone()));
+            Some(symbol) => {
+                if let Symbol::Method(descriptor) = symbol {
+                    if descriptor.return_type != IrReturnType::Void || !descriptor.params.is_empty() {
+                        return Err(IrBuilderError::InvalidMainMethodSignature(descriptor.location.clone()));
+                    }
+                } else {
+                    return Err(IrBuilderError::MissingMainMethod);
                 }
             }
         }
@@ -302,6 +313,7 @@ impl IrBuilder {
     }
 
     fn build_method_descriptor(&self, method: &AstMethodDef) -> Result<MethodDescriptor, IrBuilderError> {
+        println!("Building method descriptor for '{}'", method.name);
         let params = method.params
             .iter()
             .map(|param| (param.name.clone(), self.convert_var_type(&param.typ)))
@@ -319,26 +331,31 @@ impl IrBuilder {
         method: &AstMethodDef,
         global_symbols: &SymbolTable,
     ) -> Result<IrMethodDef, IrBuilderError> {
-        let descriptor = global_symbols.methods
+        println!("Building method definition for '{}'", method.name);
+        let descriptor = global_symbols.symbols
             .get(&method.name)
             .cloned()
             .ok_or_else(|| IrBuilderError::UndefinedMethod(
                 method.name.clone(),
                 method.location.clone(),
             ))?;
-
-        // Create local symbol table with parameters
-        let mut local_symbols = SymbolTable {
-            variables: HashMap::new(),
-            methods: global_symbols.methods.clone(),
-            imports: global_symbols.imports.clone(),
-            parent: Some(Box::new(global_symbols.clone())),
+        
+        let descriptor = match global_symbols.symbols.get(&method.name) {
+            Some(Symbol::Method(description)) => description,
+            _ => return Err(IrBuilderError::UndefinedMethod(
+                method.name.clone(),
+                method.location.clone(),
+            )),
         };
 
+        // Create local symbol table with parameters and method descriptor variables
+        let mut local_symbols = SymbolTable::new();
+        local_symbols.parent = Some(Box::new(global_symbols.clone()));
+        
         // Add parameters to local symbol table
         for param in &method.params {
             // Check for duplicate parameters in the current scope
-            if local_symbols.variables.contains_key(&param.name) {
+            if local_symbols.symbols.contains_key(&param.name) {
                 return Err(IrBuilderError::DuplicateVariable(
                     param.name.clone(),
                     param.location.clone(),
@@ -352,14 +369,14 @@ impl IrBuilder {
                 location: param.location.clone(),
             };
             
-            local_symbols.variables.insert(param.name.clone(), var_desc);
+            local_symbols.symbols.insert(param.name.clone(), Symbol::Variable(var_desc));
         }
 
-        let body = self.build_block(&method.body, global_symbols, &local_symbols)?;
+        let body = self.build_block(&method.body, &global_symbols, Some(local_symbols.clone()))?;
 
         Ok(IrMethodDef {
             name: method.name.clone(),
-            descriptor,
+            descriptor: descriptor.clone(),
             local_symbols,
             body: Box::new(body),
         })
@@ -368,26 +385,27 @@ impl IrBuilder {
     fn build_block(
         &mut self,
         block: &AstBlock,
-        global_symbols: &SymbolTable,
         parent_symbols: &SymbolTable,
+        // Make clone_symbols optional with a default value of None
+        clone_symbols: Option<SymbolTable>,
     ) -> Result<IrBlock, IrBuilderError> {
         // Create a new symbol table for this block
-        let mut local_symbols = SymbolTable {
-            variables: HashMap::new(),  // Start with empty variables
-            methods: parent_symbols.methods.clone(),
-            imports: parent_symbols.imports.clone(),
-            parent: Some(Box::new(parent_symbols.clone())),  // Link to parent scope
-        };
+        let mut local_symbols = SymbolTable::new();
+        local_symbols.parent = Some(Box::new(parent_symbols.clone()));
+
+        if let Some(clone_symbols) = clone_symbols {
+            local_symbols.symbols.extend(clone_symbols.symbols);
+        }
 
         // Add local variables to symbol table
         for field in &block.fields {
-            self.add_variables_to_symbol_table(&mut local_symbols.variables, field)?;
+            self.add_variables_to_symbol_table(&mut local_symbols.symbols, field)?;
         }
 
         // Convert statements
         let mut statements = Vec::new();
         for stmt in &block.statements {
-            statements.push(self.build_statement(stmt, global_symbols, &local_symbols)?);
+            statements.push(self.build_statement(stmt, &local_symbols)?);
         }
 
         Ok(IrBlock {
@@ -398,12 +416,11 @@ impl IrBuilder {
 
     fn add_variables_to_symbol_table(
         &self,
-        variables: &mut HashMap<String, VariableDescriptor>,
+        symbols: &mut HashMap<String, Symbol>,
         field: &AstFieldDecl,
     ) -> Result<(), IrBuilderError> {
         for var in &field.vars {
-            // Check if variable already exists in the current scope
-            if variables.contains_key(&var.name) {
+            if symbols.contains_key(&var.name) {
                 return Err(IrBuilderError::DuplicateVariable(
                     var.name.clone(),
                     var.location.clone(),
@@ -447,8 +464,7 @@ impl IrBuilder {
                 location: var.location.clone(),
             };
 
-            // Insert the variable - we've already checked for duplicates in current scope
-            variables.insert(var.name.clone(), descriptor);
+            symbols.insert(var.name.clone(), Symbol::Variable(descriptor));
         }
         Ok(())
     }
@@ -456,12 +472,11 @@ impl IrBuilder {
     fn build_statement(
         &mut self,
         stmt: &AstStatement,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrStatement, IrBuilderError> {
         match stmt {
             AstStatement::Assignment(assign) => {
-                Ok(IrStatement::Assignment(self.build_assignment(assign, global_symbols, local_symbols)?))
+                Ok(IrStatement::Assignment(self.build_assignment(assign, local_symbols)?))
             }
             AstStatement::MethodCall(call) => {
                 // Debug print for method calls
@@ -471,22 +486,14 @@ impl IrBuilder {
                 for (i, arg) in call.args.iter().enumerate() {
                     if let AstArg::Expression(AstExpression::Location(AstLocation::Variable { name, location })) = arg {
                         println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
-                        
-                        // Check if variable exists in local or global scope
-                        if local_symbols.lookup_variable(name).is_some() {
-                            println!("    Found in local scope");
-                        } else if global_symbols.variables.get(name).is_some() {
-                            println!("    Found in global scope");
-                        } else {
-                            println!("    NOT FOUND in any scope");
-                        }
                     }
                 }
                 
-                Ok(IrStatement::MethodCall(self.build_method_call(call, global_symbols, local_symbols)?))
+                Ok(IrStatement::MethodCall(self.build_method_call(call, local_symbols)?))
             }
             AstStatement::Return(ret) => {
-                Ok(IrStatement::Return(self.build_return(ret, global_symbols, local_symbols)?))
+                println!("Building return for method: {}", self.current_method.clone().unwrap());
+                Ok(IrStatement::Return(self.build_return(ret, local_symbols)?))
             }
             AstStatement::Break(location) => {
                 if self.loop_depth == 0 {
@@ -502,13 +509,13 @@ impl IrBuilder {
             }
             AstStatement::ForLoop(for_loop) => {
                 self.enter_loop();
-                let result = self.build_for_loop(for_loop, global_symbols, local_symbols)?;
+                let result = self.build_for_loop(for_loop, local_symbols)?;
                 self.exit_loop();
                 Ok(IrStatement::ForLoop(result))
             }
             AstStatement::WhileLoop(while_loop) => {
                 self.enter_loop();
-                let result = self.build_while_loop(while_loop, global_symbols, local_symbols)?;
+                let result = self.build_while_loop(while_loop, local_symbols)?;
                 self.exit_loop();
                 Ok(IrStatement::WhileLoop(result))
             }
@@ -517,9 +524,9 @@ impl IrBuilder {
                 println!("  Condition: {:?}", if_else.condition);
                 
                 // Check variables in condition
-                self.debug_check_variables_in_expression(&if_else.condition, global_symbols, local_symbols);
+                self.debug_check_variables_in_expression(&if_else.condition, local_symbols);
                 
-                Ok(IrStatement::IfElse(self.build_if_else(if_else, global_symbols, local_symbols)?))
+                Ok(IrStatement::IfElse(self.build_if_else(if_else, local_symbols)?))
             }
             // Implement other statement conversions...
             _ => todo!("Implement other statement types"),
@@ -527,36 +534,27 @@ impl IrBuilder {
     }
     
     // Helper method to debug variable lookups in expressions
+    
     fn debug_check_variables_in_expression(
         &self,
         expr: &AstExpression,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) {
         match expr {
             AstExpression::Location(AstLocation::Variable { name, location }) => {
                 println!("    Variable '{}' at {:?}", name, location);
-                
-                // Check if variable exists in local or global scope
-                if local_symbols.lookup_variable(name).is_some() {
-                    println!("      Found in local scope");
-                } else if global_symbols.variables.get(name).is_some() {
-                    println!("      Found in global scope");
-                } else {
-                    println!("      NOT FOUND in any scope");
-                }
             }
             AstExpression::BinaryOp { left, right, .. } => {
                 println!("    Binary op");
-                self.debug_check_variables_in_expression(left, global_symbols, local_symbols);
-                self.debug_check_variables_in_expression(right, global_symbols, local_symbols);
+                self.debug_check_variables_in_expression(left, local_symbols);
+                self.debug_check_variables_in_expression(right, local_symbols);
             }
             AstExpression::MethodCall(call) => {
                 println!("    Method call: {}", call.name);
                 for (i, arg) in call.args.iter().enumerate() {
                     if let AstArg::Expression(expr) = arg {
                         println!("      Arg {}", i);
-                        self.debug_check_variables_in_expression(expr, global_symbols, local_symbols);
+                        self.debug_check_variables_in_expression(expr, local_symbols);
                     }
                 }
             }
@@ -565,6 +563,7 @@ impl IrBuilder {
             }
         }
     }
+    
 
     fn convert_var_type(&self, ast_type: &AstVarType) -> IrVarType {
         match ast_type {
@@ -586,13 +585,12 @@ impl IrBuilder {
     fn build_assignment(
         &self,
         assign: &AstAssignment,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrAssignment, IrBuilderError> {
         match assign {
             AstAssignment::EqualAssign { var, op, value } => {
                 // Build the target location
-                let target = self.build_location(var, global_symbols, local_symbols)?;
+                let target = self.build_location(var, local_symbols)?;
                 
                 // Check if we're trying to assign to an array variable without an index
                 if let IrLocation::Variable { name, descriptor } = &target {
@@ -605,7 +603,7 @@ impl IrBuilder {
                 }
                 
                 // Build and type check the value expression
-                let value = self.build_expression(value, global_symbols, local_symbols)?;
+                let value = self.build_expression(value, local_symbols)?;
                 
                 // Get the target type from the location descriptor
                 let target_type = match &target {
@@ -694,7 +692,7 @@ impl IrBuilder {
             }
             AstAssignment::Increment { var, op } => {
                 // Build the target location
-                let target = self.build_location(var, global_symbols, local_symbols)?;
+                let target = self.build_location(var, local_symbols)?;
                 
                 // Get the target type
                 let target_type = match &target {
@@ -770,7 +768,7 @@ impl IrBuilder {
 
     // Add helper method to check if an import exists
     fn check_import(&self, name: &str, symbols: &SymbolTable, location: &SourceLocation) -> Result<(), IrBuilderError> {
-        if !symbols.imports.contains_key(name) {
+        if !symbols.symbols.contains_key(name) {
             return Err(IrBuilderError::UndefinedImport(
                 name.to_string(),
                 location.clone(),
@@ -783,12 +781,11 @@ impl IrBuilder {
     fn build_method_call(
         &self,
         call: &AstMethodCall,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
         println!("In build_method_call: {} at {:?}", call.name, call.location);
 
-        if local_symbols.variables.contains_key(&call.name) {
+        if local_symbols.symbols.contains_key(&call.name) {
             return Err(IrBuilderError::VariableNotFunction {
                 variable_name: call.name.clone(),
                 location: call.location.clone(),
@@ -796,19 +793,25 @@ impl IrBuilder {
         }
         
         // First check if it's a local/global method
-        if let Some(descriptor) = local_symbols.methods.get(&call.name) {
+        if let Some(symbol) = local_symbols.lookup_symbol(&call.name) {
             println!("  Found as local method");
             // Build method call with local method
-            return self.build_local_method_call(call, descriptor.clone(), global_symbols, local_symbols);
+            match symbol {
+                Symbol::Method(method) => {
+                    return self.build_local_method_call(call, method.clone(), local_symbols);
+                }
+                Symbol::Import(location) => {
+                    return self.build_imported_method_call(call, local_symbols);
+                }
+                Symbol::Variable(_) => {
+                    return Err(IrBuilderError::VariableNotFunction {
+                        variable_name: call.name.clone(),
+                        location: call.location.clone(),
+                    });
+                }
+            }
         }
         
-        // If not found locally, check if it's imported
-        if local_symbols.imports.contains_key(&call.name) {
-            println!("  Found as imported method");
-            // Build imported method call - no need to check arguments
-            return self.build_imported_method_call(call, global_symbols, local_symbols);
-        }
-
         println!("  Method not found: {}", call.name);
         Err(IrBuilderError::UndefinedMethod(
             call.name.clone(),
@@ -820,7 +823,6 @@ impl IrBuilder {
         &self,
         call: &AstMethodCall,
         descriptor: MethodDescriptor,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
         // Check that the number of arguments matches the number of parameters
@@ -847,7 +849,7 @@ impl IrBuilder {
                     // Check if the expression is a direct reference to an array variable
                     if let AstExpression::Location(AstLocation::Variable { name, location }) = expr {
                         // Only check simple variable references, not array indexing
-                        let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                        let ir_expr = self.build_expression(expr, local_symbols)?;
                         if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) = &*ir_expr {
                             if descriptor.is_array {
                                 return Err(IrBuilderError::ArrayParamNotSupported {
@@ -861,7 +863,7 @@ impl IrBuilder {
                         ir_args.push(*ir_expr);
                     } else {
                         // For all other expressions (including array indexing), just do normal type checking
-                        let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                        let ir_expr = self.build_expression(expr, local_symbols)?;
                     let arg_type = ir_expr.get_type();
                     if arg_type != *expected_type {
                         return Err(IrBuilderError::ArgumentTypeMismatch {
@@ -890,7 +892,6 @@ impl IrBuilder {
     fn build_imported_method_call(
         &self,
         call: &AstMethodCall,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
         // Create a basic method descriptor for the imported method
@@ -918,30 +919,33 @@ impl IrBuilder {
                             match loc {
                                 AstLocation::Variable { name, location } => {
                                     // Use lookup_variable to check in all parent scopes
-                                    if local_symbols.lookup_variable(name).is_none() && 
-                                       global_symbols.variables.get(name).is_none() {
+                                    if let Some(Symbol::Variable(descriptor)) = local_symbols.lookup_symbol(name) {
+                                        continue;
+                                    } else {
                                         return Err(IrBuilderError::UndefinedVariable(
                                             name.clone(),
                                             location.clone(),
                                         ));
                                     }
+
                                     // Variable exists, build the expression
-                                    let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                                    let ir_expr = self.build_expression(expr, local_symbols)?;
                                     ir_args.push(*ir_expr);
                                 }
                                 AstLocation::Array { name, index, location } => {
                                     // Use lookup_variable to check in all parent scopes
-                                    if local_symbols.lookup_variable(name).is_none() && 
-                                       global_symbols.variables.get(name).is_none() {
+                                    if let Some(Symbol::Variable(descriptor)) = local_symbols.lookup_symbol(name) {
+                                        continue;
+                                    } else {
                                         return Err(IrBuilderError::UndefinedVariable(
                                             name.clone(),
                                             location.clone(),
                                         ));
                                     }
                                     // Check that the index is valid
-                                    let _ = self.build_expression(index, global_symbols, local_symbols)?;
+                                    let _ = self.build_expression(index, local_symbols)?;
                                     // Array and index are valid, build the expression
-                                    let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                                    let ir_expr = self.build_expression(expr, local_symbols)?;
                                     ir_args.push(*ir_expr);
                                 }
                             }
@@ -953,7 +957,7 @@ impl IrBuilder {
                         }
                         // For other expression types, just build and validate them
                         _ => {
-                            let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                            let ir_expr = self.build_expression(expr, local_symbols)?;
                             ir_args.push(*ir_expr);
                         }
                     }
@@ -972,25 +976,26 @@ impl IrBuilder {
     fn build_location(
         &self,
         location: &AstLocation,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrLocation, IrBuilderError> {
         match location {
             AstLocation::Variable { name, location } => {
                 // First check local symbols with shadowing
-                if let Some(descriptor) = local_symbols.lookup_variable(name) {
-                    return Ok(IrLocation::Variable {
-                        name: name.clone(),
-                        descriptor: descriptor.clone(),
-                    });
-                }
-                
-                // Then check global symbols
-                if let Some(descriptor) = global_symbols.variables.get(name) {
-                    return Ok(IrLocation::Variable {
-                        name: name.clone(),
-                        descriptor: descriptor.clone(),
-                    });
+                if let Some(symbol) = local_symbols.lookup_symbol(name) {
+                    match symbol {
+                        Symbol::Variable(descriptor) => {
+                            return Ok(IrLocation::Variable {
+                                name: name.clone(),
+                                descriptor: descriptor.clone(),
+                            });
+                        }
+                        _ => {
+                            return Err(IrBuilderError::UndefinedVariable(
+                                name.clone(),
+                                location.clone(),
+                            ));
+                        }
+                    }
                 }
 
                 // Variable not found in either scope
@@ -1001,9 +1006,7 @@ impl IrBuilder {
             }
             AstLocation::Array { name, index, location } => {
                 // First look up the variable with shadowing
-                let descriptor = if let Some(descriptor) = local_symbols.lookup_variable(name) {
-                    descriptor
-                } else if let Some(descriptor) = global_symbols.variables.get(name) {
+                let descriptor = if let Some(Symbol::Variable(descriptor)) = local_symbols.lookup_symbol(name) {
                     descriptor
                 } else {
                     return Err(IrBuilderError::UndefinedVariable(
@@ -1021,7 +1024,7 @@ impl IrBuilder {
                 }
 
                 // Build and check (b): verify index expression is int type
-                let index_expr = self.build_expression(index, global_symbols, local_symbols)?;
+                let index_expr = self.build_expression(index, local_symbols)?;
                 if index_expr.get_type() != IrVarType::Int {
                     return Err(IrBuilderError::ArrayIndexNotInteger(
                         location.clone(),
@@ -1040,13 +1043,12 @@ impl IrBuilder {
     fn build_expression(
         &self,
         expr: &AstExpression,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<Box<IrExpression>, IrBuilderError> {
         match expr {
             AstExpression::BinaryOp { op, left, right, location } => {
-                let left_expr = self.build_expression(left, global_symbols, local_symbols)?;
-                let right_expr = self.build_expression(right, global_symbols, local_symbols)?;
+                let left_expr = self.build_expression(left, local_symbols)?;
+                let right_expr = self.build_expression(right, local_symbols)?; 
                 
                 let left_type = left_expr.get_type();
                 let right_type = right_expr.get_type();
@@ -1326,7 +1328,7 @@ impl IrBuilder {
                 }
                 
                 // For non-literal expressions or non-numeric literals, use the existing logic
-                let inner_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                let inner_expr = self.build_expression(expr, local_symbols)?;
                 let inner_type = inner_expr.get_type();
 
                 match op {
@@ -1380,44 +1382,32 @@ impl IrBuilder {
             },
 
             AstExpression::Location(loc) => {
-                let ir_loc = self.build_location(loc, global_symbols, local_symbols)?;
+                let ir_loc = self.build_location(loc, local_symbols)?;
                 Ok(Box::new(IrExpression::Location(ir_loc)))
             }
 
             AstExpression::MethodCall(call) => {
                 println!("Building method call expression: {} at {:?}", call.name, call.location);
-                
+                // what the fuck is this code doing lmao
                 // Check if any arguments are variables
                 for (i, arg) in call.args.iter().enumerate() {
                     if let AstArg::Expression(AstExpression::Location(AstLocation::Variable { name, location })) = arg {
                         println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
-                        
-                        // Check if variable exists in local or global scope
-                        if local_symbols.lookup_variable(name).is_some() {
-                            println!("    Found in local scope");
-                        } else if global_symbols.variables.get(name).is_some() {
-                            println!("    Found in global scope");
-                        } else {
-                            println!("    NOT FOUND in any scope");
-                        }
                     }
                 }
                 
-                let ir_call = self.build_method_call(call, global_symbols, local_symbols)?;
+                let ir_call = self.build_method_call(call, local_symbols)?;
                 Ok(Box::new(IrExpression::MethodCall(ir_call)))
             }
 
             AstExpression::Length { id, location } => {
                 // First look up the variable
-                let descriptor = if let Some(desc) = local_symbols.variables.get(id) {
-                    desc
-                } else if let Some(desc) = global_symbols.variables.get(id) {
-                    desc
-                } else {
-                    return Err(IrBuilderError::UndefinedVariable(
+                let descriptor = match local_symbols.lookup_symbol(id) {
+                    Some(Symbol::Variable(descriptor)) => descriptor,
+                    _ => return Err(IrBuilderError::UndefinedVariable(
                         id.clone(),
                         location.clone(),
-                    ));
+                    )),
                 };
 
                 // Check that it's an array
@@ -1435,7 +1425,7 @@ impl IrBuilder {
             }
 
             AstExpression::Cast { type_name, expr, location } => {
-                let inner_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                let inner_expr = self.build_expression(expr, local_symbols)?;
                 let from_type = inner_expr.get_type();
                 let to_type = match type_name {
                     AstCastType::Int => IrVarType::Int,
@@ -1538,12 +1528,23 @@ impl IrBuilder {
     fn build_return(
         &self,
         ret: &AstReturn,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrReturn, IrBuilderError> {
         // Get current method name and descriptor
+        // TODO change this panic to an error
+        println!("Building return for method: {}", self.current_method.clone().unwrap());
         let method_name = self.current_method.as_ref().expect("building return outside method");
-        let method_desc = global_symbols.methods.get(method_name).expect("method not in symbol table");
+        let method_desc = match local_symbols.lookup_symbol(method_name) {
+            Some(Symbol::Method(descriptor)) => descriptor,
+            Some(Symbol::Variable(_)) => return Err(IrBuilderError::VariableNotFunction {
+                variable_name: method_name.clone(),
+                location: ret.location.clone(),
+            }),
+            _ => return Err(IrBuilderError::UndefinedMethod(
+                method_name.clone(),
+                ret.location.clone(),
+            )),
+        };
         
         match (&method_desc.return_type, &ret.value) {
             // Method returns void but return has value
@@ -1566,14 +1567,14 @@ impl IrBuilder {
             (IrReturnType::ImportReturn, _) => {
                 // For imported methods, we don't validate return types
                 return Ok(IrReturn {
-                    value: ret.value.as_ref().map(|expr| self.build_expression(expr, global_symbols, local_symbols).unwrap()),
+                    value: ret.value.as_ref().map(|expr| self.build_expression(expr, local_symbols).unwrap()),
                     resolved_type: method_desc.return_type.clone(),
                 });
             }
             
             // Method returns non-void and return has value
             (return_type @ (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool), Some(expr)) => {
-                let value = self.build_expression(expr, global_symbols, local_symbols)?;
+                let value = self.build_expression(expr, local_symbols)?;
                 
                 // Check that the return value type matches the method return type
                 let expected_type = match return_type {
@@ -1619,7 +1620,6 @@ impl IrBuilder {
     fn build_for_loop(
         &mut self,
         for_loop: &AstForLoop,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrForLoop, IrBuilderError> {
         // Build the loop variable location
@@ -1628,7 +1628,6 @@ impl IrBuilder {
                 name: for_loop.loop_var.clone(),
                 location: for_loop.location.clone(),
             },
-            global_symbols,
             local_symbols,
         )?;
 
@@ -1643,10 +1642,10 @@ impl IrBuilder {
         }
 
         // Build and check initial value
-        let initial_val = self.build_expression(&for_loop.initial_val, global_symbols, local_symbols)?;
+        let initial_val = self.build_expression(&for_loop.initial_val, local_symbols)?;
 
         // Build and check condition
-        let condition = self.build_expression(&for_loop.loop_check, global_symbols, local_symbols)?;
+        let condition = self.build_expression(&for_loop.loop_check, local_symbols)?;
         if condition.get_type() != IrVarType::Bool {
             return Err(IrBuilderError::TypeMismatch {
                 expected: IrVarType::Bool,
@@ -1656,10 +1655,10 @@ impl IrBuilder {
         }
 
         // Build update assignment
-        let update = self.build_assignment(&for_loop.loop_update, global_symbols, local_symbols)?;
+        let update = self.build_assignment(&for_loop.loop_update, local_symbols)?;
 
         // Build loop body
-        let body = self.build_block(&for_loop.loop_body, global_symbols, local_symbols)?;
+        let body = self.build_block(&for_loop.loop_body, local_symbols, None)?;
 
         Ok(IrForLoop {
             loop_var,
@@ -1673,11 +1672,10 @@ impl IrBuilder {
     fn build_while_loop(
         &mut self,
         while_loop: &AstWhileLoop,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrWhileLoop, IrBuilderError> {
         // Build and check condition
-        let condition = self.build_expression(&while_loop.condition, global_symbols, local_symbols)?;
+        let condition = self.build_expression(&while_loop.condition, local_symbols)?;
         if condition.get_type() != IrVarType::Bool {
             return Err(IrBuilderError::TypeMismatch {
                 expected: IrVarType::Bool,
@@ -1687,7 +1685,7 @@ impl IrBuilder {
         }
 
         // Build loop body
-        let body = self.build_block(&while_loop.body, global_symbols, local_symbols)?;
+        let body = self.build_block(&while_loop.body, local_symbols, None)?;
 
         Ok(IrWhileLoop {
             condition,
@@ -1698,13 +1696,12 @@ impl IrBuilder {
     fn build_if_else(
         &mut self,
         if_else: &AstIfElse,
-        global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrIfElse, IrBuilderError> {
         println!("Building if-else at {:?}", if_else.location);
         
         // Build and check condition
-        let condition = self.build_expression(&if_else.condition, global_symbols, local_symbols)?;
+        let condition = self.build_expression(&if_else.condition, local_symbols)?;
         
         // Verify condition is boolean
         if condition.get_type() != IrVarType::Bool {
@@ -1717,12 +1714,12 @@ impl IrBuilder {
         
         println!("  Building if block");
         // Build if block
-        let if_block = self.build_block(&if_else.if_body, global_symbols, local_symbols)?;
+        let if_block = self.build_block(&if_else.if_body, local_symbols, None)?;
         
         // Build else block if it exists
         let else_block = if let Some(else_body) = &if_else.else_body {
             println!("  Building else block");
-            Some(Box::new(self.build_block(else_body, global_symbols, local_symbols)?))
+            Some(Box::new(self.build_block(else_body, local_symbols, None)?))
         } else {
             None
         };
@@ -1766,9 +1763,7 @@ impl TypedExpression for Box<IrExpression> {
 impl Default for SymbolTable {
     fn default() -> Self {
         Self {
-            variables: HashMap::new(),
-            methods: HashMap::new(),
-            imports: HashMap::new(),
+            symbols: HashMap::new(),
             parent: None,
         }
     }
@@ -1786,27 +1781,28 @@ impl AstLocation {
 
 // Add this implementation to SymbolTable to properly handle variable lookups
 impl SymbolTable {
-    pub fn lookup_variable(&self, name: &str) -> Option<&VariableDescriptor> {
+    pub fn lookup_symbol(&self, name: &str) -> Option<&Symbol> {
         // First check in current scope
-        if let Some(descriptor) = self.variables.get(name) {
-            return Some(descriptor);
-        }
-        
-        // If not found, manually traverse the parent chain
-        let mut current_parent = &self.parent;
-        while let Some(parent_box) = current_parent {
-            let parent = &**parent_box;
-            
-            // Check if variable exists in this parent scope
-            if let Some(descriptor) = parent.variables.get(name) {
-                return Some(descriptor);
+        println!("Looking up symbol '{}' in current scope", name);
+        if let Some(symbol) = self.symbols.get(name) {
+            Some(symbol)
+        } else {
+            // If not found, manually traverse the parent chain
+            let mut current_parent = &self.parent;
+            while let Some(parent_box) = current_parent {
+                let parent = &**parent_box;
+                
+                // Check if variable exists in this parent scope
+                if let Some(symbol) = parent.symbols.get(name) {
+                    return Some(symbol);
+                }
+                
+                // Move to next parent
+                current_parent = &parent.parent;
             }
             
-            // Move to next parent
-            current_parent = &parent.parent;
+            // Not found in any scope
+            None
         }
-        
-        // Not found in any scope
-        None
     }
 }
