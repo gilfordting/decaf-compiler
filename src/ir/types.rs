@@ -16,7 +16,6 @@ pub enum IrReturnType {
     Long,
     Bool,
     Void,
-    ImportReturn,
 }
 
 #[derive(Debug, Clone)]

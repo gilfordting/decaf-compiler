@@ -221,7 +221,6 @@ impl fmt::Display for IrReturnType {
             IrReturnType::Long => write!(f, "long"),
             IrReturnType::Bool => write!(f, "boolean"),
             IrReturnType::Void => write!(f, "void"),
-            IrReturnType::ImportReturn => write!(f, "import"),
         }
     }
 }
@@ -615,7 +614,7 @@ impl IrBuilder {
                 match op {
                     AstEqualAssignType::Equal => {
                         // For simple assignment, just check that types match
-                        if target_type != value.get_type() {
+                        if target_type != value.get_type() || matches!(*value.clone(), IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
                             return Err(IrBuilderError::TypeMismatch {
                                 expected: target_type,
                                 found: value.get_type(),
@@ -896,7 +895,7 @@ impl IrBuilder {
     ) -> Result<IrMethodCall, IrBuilderError> {
         // Create a basic method descriptor for the imported method
         let descriptor = MethodDescriptor {
-            return_type: IrReturnType::ImportReturn,
+            return_type: IrReturnType::Int,
             params: Vec::new(),
             location: call.location.clone(),
         };
@@ -969,7 +968,7 @@ impl IrBuilder {
             name: call.name.clone(),
             args: ir_args,
             descriptor,
-            resolved_type: IrReturnType::ImportReturn,
+            resolved_type: IrReturnType::Int,
         })
     }
 
@@ -1435,14 +1434,6 @@ impl IrBuilder {
                 // First check that we're only casting int/long
                 match from_type {
                     IrVarType::Int | IrVarType::Long => {
-                        // Then prevent unnecessary casts (same type)
-                        if from_type == to_type {
-                            return Err(IrBuilderError::InvalidCast {
-                                from: from_type,
-                                to: to_type,
-                                location: location.clone(),
-                            });
-                        }
                         Ok(Box::new(IrExpression::Cast {
                             expr: inner_expr,
                             from_type,
@@ -1562,16 +1553,7 @@ impl IrBuilder {
                     location: ret.location.clone(),
                 });
             }
-            
-            // ImportReturn can handle any return value (or none)
-            (IrReturnType::ImportReturn, _) => {
-                // For imported methods, we don't validate return types
-                return Ok(IrReturn {
-                    value: ret.value.as_ref().map(|expr| self.build_expression(expr, local_symbols).unwrap()),
-                    resolved_type: method_desc.return_type.clone(),
-                });
-            }
-            
+                        
             // Method returns non-void and return has value
             (return_type @ (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool), Some(expr)) => {
                 let value = self.build_expression(expr, local_symbols)?;
@@ -1643,6 +1625,22 @@ impl IrBuilder {
 
         // Build and check initial value
         let initial_val = self.build_expression(&for_loop.initial_val, local_symbols)?;
+
+        // Get the target type from the loop variable
+        let target_type = match &loop_var {
+            IrLocation::Variable { descriptor, .. } => descriptor.var_type.clone(),
+            IrLocation::Array { descriptor, .. } => descriptor.var_type.clone(),
+        };
+
+        // Check for type mismatch in the initial value
+        if target_type != initial_val.get_type() || 
+        matches!(&*initial_val, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
+            return Err(IrBuilderError::TypeMismatch {
+                expected: target_type,
+                found: initial_val.get_type(),
+                location: for_loop.location.clone(),
+            });
+        }
 
         // Build and check condition
         let condition = self.build_expression(&for_loop.loop_check, local_symbols)?;
@@ -1751,7 +1749,6 @@ impl TypedExpression for Box<IrExpression> {
                 IrReturnType::Long => IrVarType::Long,
                 IrReturnType::Bool => IrVarType::Bool,
                 IrReturnType::Void => IrVarType::None,
-                IrReturnType::ImportReturn => IrVarType::Int, // Assume imported methods return Int for type checking
             },
             IrExpression::Length { .. } => IrVarType::Int,
             IrExpression::Cast { to_type, .. } => to_type.clone(),
