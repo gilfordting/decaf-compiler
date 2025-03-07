@@ -1,0 +1,9 @@
+// Loop index variables must be int/long
+
+void main() {
+    bool i;
+    int count;
+    for (i = true; i; i = !i) {
+        count = 5;
+    }
+}
