@@ -1,0 +1,6 @@
+int a, b, c;
+long a[10]; // repeated from other global field
+
+void main() {
+
+}

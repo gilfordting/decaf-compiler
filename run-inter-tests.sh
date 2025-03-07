@@ -6,7 +6,7 @@ RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 # Directory containing test files
-TEST_DIR="/Users/akshayattaluri/Downloads/tests"
+TEST_DIR="tests/ir"
 LEGAL_DIR="$TEST_DIR/legal"
 ILLEGAL_DIR="$TEST_DIR/illegal"
 

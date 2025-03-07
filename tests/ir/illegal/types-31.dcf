@@ -1,0 +1,80 @@
+// Rule 14: rel ops must be int or long, can be diff type
+
+void main() {
+    int a, b[];
+    long x, y[];
+    bool m, n, o[];
+    bool res;
+    // int-int[] comparison
+    res = a < b;
+    res = a <= b;
+    res = a > b;
+    res = a >= b;
+    // int-long[] comparison
+    res = a < y;
+    res = a <= y;
+    res = a > y;
+    res = a >= y;
+    // int-bool comparison
+    res = a < m;
+    res = a <= m;
+    res = a > m;
+    res = a >= m;
+    // int-bool[] comparison
+    res = a < o;
+    res = a <= o;
+    res = a > o;
+    res = a >= o;
+
+    // long-int[] comparison
+    res = x < b;
+    res = x <= b;
+    res = x > b;
+    res = x >= b;
+    // long-long[] comparison
+    res = x < y;
+    res = x <= y;
+    res = x > y;
+    res = x >= y;
+    // long-bool comparison
+    res = x < m;
+    res = x <= m;
+    res = x > m;
+    res = x >= m;
+    // long-bool[] comparison
+    res = x < o;
+    res = x <= o;
+    res = x > o;
+    res = x >= o;
+
+    // bool-int comparison
+    res = m < a;
+    res = m <= a;
+    res = m > a;
+    res = m >= a;
+    // bool-long comparison
+    res = m < x;
+    res = m <= x;
+    res = m > x;
+    res = m >= x;
+    // bool-int[] comparison
+    res = m < b;
+    res = m <= b;
+    res = m > b;
+    res = m >= b;
+    // bool-long[] comparison
+    res = m < y;
+    res = m <= y;
+    res = m > y;
+    res = m >= y;
+    // bool-bool comparison
+    res = m < n;
+    res = m <= n;
+    res = m > n;
+    res = m >= n;
+    // bool-bool[] comparison
+    res = m < o;
+    res = m <= o;
+    res = m > o;
+    res = m >= o;
+}

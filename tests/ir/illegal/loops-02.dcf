@@ -1,0 +1,12 @@
+// Rule 19: All breaks and continues must be contained within the body of a for or while loop
+
+void main() {
+    int i;
+    if (i > 0) {
+        break;
+    } else {
+        if (i < 100) {
+            continue;
+        }
+    }
+}

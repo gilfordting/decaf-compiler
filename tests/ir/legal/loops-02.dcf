@@ -1,0 +1,25 @@
+// Rule 19: All breaks and continues must be contained within the body of a for or while loop
+
+// Multiple layers of nesting
+
+void main() {
+    int i;
+    for (i = 0; i < 100; i++) {
+        if (i > 0) {
+            break;
+        } else {
+            if (i < 50) {
+                continue;
+            }
+        }
+    }
+    while (true) {
+        if (i > 2) {
+            if (i < 30) {
+                break;
+            }
+            continue;
+        }
+        break;
+    }
+}

@@ -1,0 +1,10 @@
+import print;
+
+// Method name conflicts with import
+void print(int i) {
+    
+}
+
+void main() {
+
+}

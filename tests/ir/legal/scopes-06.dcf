@@ -1,0 +1,9 @@
+// method locals do not conflict with method names
+void time() {
+    int time;
+    time = 0;
+}
+
+void main() {
+
+}

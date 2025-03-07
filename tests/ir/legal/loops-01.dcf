@@ -1,0 +1,20 @@
+// Rule 19: All breaks and continues must be contained within the body of a for or while loop
+
+// No nesting case
+
+void main() {
+    int i;
+    for (i = 0; i < 100; i++) {
+        break;
+    }
+    for (i = 0; i < 100; i++) {
+        continue;
+    }
+    while (true) {
+        break;
+    }
+
+    while (true) {
+        continue;
+    }
+}

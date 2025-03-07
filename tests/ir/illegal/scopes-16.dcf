@@ -1,0 +1,8 @@
+// Cannot retain values from deeper nested scopes.
+
+void main() {
+    while (true) {
+        int i;
+    }
+    i = 0;
+}

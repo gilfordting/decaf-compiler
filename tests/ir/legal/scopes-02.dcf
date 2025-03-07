@@ -1,0 +1,6 @@
+import time;
+
+void main() {
+    int time;  // local var shadows global
+    time = 1;
+}

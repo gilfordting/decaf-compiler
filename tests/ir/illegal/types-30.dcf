@@ -1,0 +1,12 @@
+// Rule 14: arith ops must have same type, either int or long
+
+void main() {
+    bool a, b, c;
+
+    // Arithmetic operations should not work on bools
+    c = a + b;
+    c = a - b;
+    c = a * b;
+    c = a / b;
+    c = a % b;
+}

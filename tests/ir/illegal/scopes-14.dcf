@@ -1,0 +1,6 @@
+void main() {
+    // i is not defined yet
+    for (i = 0; i < 100; i++) {
+        print("nah");
+    }
+}

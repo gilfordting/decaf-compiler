@@ -1,0 +1,13 @@
+// mutual recursion is not possible, because funcTwo is not defined yet
+
+int funcOne(int i) {
+    return funcTwo(100-i);
+}
+
+int funcTwo(int i) {
+    return funcOne(2*i);
+}
+
+void main() {
+    
+}

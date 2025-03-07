@@ -1,0 +1,27 @@
+// Rule 14: rel ops must be int or long, can be diff type
+
+void main() {
+    int a, b;
+    long x, y;
+    bool res;
+    // int-int comparison
+    res = a < b;
+    res = a <= b;
+    res = a > b;
+    res = a >= b;
+    // long-long comparison
+    res = x < y;
+    res = x <= y;
+    res = x > y;
+    res = x >= y;
+    // int-long comparison
+    res = a < x;
+    res = a <= x;
+    res = a > x;
+    res = a >= x;
+    // long-int comparison
+    res = y < b;
+    res = y <= b;
+    res = y > b;
+    res = y >= b;
+}

@@ -1,0 +1,9 @@
+void func(int i) {
+    for (i = 0; i < 100; i++) {
+        int i;  // should shadow scope a level above
+    }
+}
+
+void main() {
+    
+}

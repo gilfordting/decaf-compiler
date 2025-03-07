@@ -29,7 +29,7 @@ void main() {
     b[5] = len(b);
     b[6] = -(4 + 5);
 
-    c = 0;
+    c = 24L;
     d[0] = c;
     d[1] = longNum();
     d[2] = long(a);

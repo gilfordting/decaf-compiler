@@ -1,0 +1,19 @@
+// Rule 14: arith ops must have same type, either int or long
+
+void main() {
+    int a, b, c;
+    long x, y, z;
+
+    // Arithmetic operations should not work with mismatched types
+    c = a + x;
+    c = a - x;
+    c = a * x;
+    c = a / x;
+    c = a % x;
+
+    z = y + b;
+    z = y - b;
+    z = y * b;
+    z = y / b;
+    z = y % b;
+}

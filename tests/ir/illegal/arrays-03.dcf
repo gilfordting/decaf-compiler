@@ -1,0 +1,7 @@
+// Arrays should be of constant length.
+
+void main() {
+    int i;
+    i = 100;
+    int a[i];
+}

@@ -1,0 +1,11 @@
+long time;
+
+// method locals do not conflict with globals
+void calc(int i) {
+    int time;
+    time = i;
+}
+
+void main() {
+
+}

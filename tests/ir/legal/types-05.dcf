@@ -17,7 +17,7 @@ void main() {
     b = a[0];
     b = a[len(x)];
     y = x[int(z)];
-    y = x[a+b];
+    y = x[b+c];
     n = m[-100];
     n = m[(b - 3)];
 
@@ -28,7 +28,7 @@ void main() {
     a[0] = b;
     a[len(x)] = b;
     x[int(z)] = y;
-    x[a+b] = y;
+    x[b+c] = y;
     m[-100] = n;
     m[(b - 3)] = n;
 }
