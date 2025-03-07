@@ -6,24 +6,54 @@ RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 # Directory containing test files
-TEST_DIR="../public-tests/phase2-semantics/public"
+TEST_DIR="/Users/akshayattaluri/Downloads/tests"
 LEGAL_DIR="$TEST_DIR/legal"
 ILLEGAL_DIR="$TEST_DIR/illegal"
+
+# Debug information
+echo "Looking for tests in:"
+echo "Legal tests: $LEGAL_DIR"
+echo "Illegal tests: $ILLEGAL_DIR"
+
+# Check if directories exist
+if [ ! -d "$LEGAL_DIR" ]; then
+    echo -e "${RED}Legal tests directory not found: $LEGAL_DIR${NC}"
+fi
+
+if [ ! -d "$ILLEGAL_DIR" ]; then
+    echo -e "${RED}Illegal tests directory not found: $ILLEGAL_DIR${NC}"
+fi
+
+# List files in directories
+echo "Legal test files:"
+# ls -la "$LEGAL_DIR" 2>/dev/null || echo "No files found or directory doesn't exist"
+
+echo "Illegal test files:"
+# ls -la "$ILLEGAL_DIR" 2>/dev/null || echo "No files found or directory doesn't exist"
 
 # Count total and failed tests
 TOTAL=0
 FAILED=0
 PASSED=0
 
+# Function to run test and filter out warnings
+run_test() {
+    local test_file=$1
+    # Run cargo with warnings suppressed
+    RUSTFLAGS="-A warnings" cargo run --quiet -- -t inter "$test_file" > "output.txt" 2> "errors.txt"
+    return $?
+}
+
 # Process legal test files (should pass)
-echo "Testing legal programs..."
+echo -e "\nTesting legal programs..."
 for test_file in "$LEGAL_DIR"/*.dcf; do
     if [ -f "$test_file" ]; then
         TOTAL=$((TOTAL + 1))
         base_name=$(basename "$test_file" .dcf)
         
-        # Run the test with the inter flag using cargo run
-        cargo run -- -t inter "$test_file" > "output.txt" 2>&1
+        echo "Running test: $base_name"
+        # Run the test with warnings suppressed
+        run_test "$test_file"
         
         # This test should pass
         if [ $? -eq 0 ]; then
@@ -34,6 +64,8 @@ for test_file in "$LEGAL_DIR"/*.dcf; do
             FAILED=$((FAILED + 1))
             echo "Output:"
             cat "output.txt"
+            echo "Errors:"
+            grep -v "warning:" "errors.txt" || true
         fi
     fi
 done
@@ -45,8 +77,9 @@ for test_file in "$ILLEGAL_DIR"/*.dcf; do
         TOTAL=$((TOTAL + 1))
         base_name=$(basename "$test_file" .dcf)
         
-        # Run the test with the inter flag using cargo run
-        cargo run -- -t inter "$test_file" > "output.txt" 2>&1
+        echo "Running test: $base_name"
+        # Run the test with warnings suppressed
+        run_test "$test_file"
         
         # This test should fail
         if [ $? -ne 0 ]; then
@@ -60,7 +93,7 @@ for test_file in "$ILLEGAL_DIR"/*.dcf; do
 done
 
 # Clean up
-rm -f "output.txt"
+rm -f "output.txt" "errors.txt"
 
 # Print summary
 echo -e "\n-----------------------------"

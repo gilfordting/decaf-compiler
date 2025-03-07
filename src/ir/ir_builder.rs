@@ -243,6 +243,7 @@ impl IrBuilder {
             variables: HashMap::new(),
             methods: HashMap::new(),
             imports: HashMap::new(),
+            parent: None,  // Global scope has no parent
         };
 
         // Add imports to symbol table
@@ -323,22 +324,27 @@ impl IrBuilder {
             variables: HashMap::new(),
             methods: global_symbols.methods.clone(),
             imports: global_symbols.imports.clone(),
+            parent: Some(Box::new(global_symbols.clone())),
         };
 
         // Add parameters to local symbol table
         for param in &method.params {
+            // Check for duplicate parameters in the current scope
+            if local_symbols.variables.contains_key(&param.name) {
+                return Err(IrBuilderError::DuplicateVariable(
+                    param.name.clone(),
+                    param.location.clone(),
+                ));
+            }
+
             let var_desc = VariableDescriptor {
                 var_type: self.convert_var_type(&param.typ),
                 is_array: false,
                 array_size: None,
                 location: param.location.clone(),
             };
-            if local_symbols.variables.insert(param.name.clone(), var_desc).is_some() {
-                return Err(IrBuilderError::DuplicateVariable(
-                    param.name.clone(),
-                    param.location.clone(),
-                ));
-            }
+            
+            local_symbols.variables.insert(param.name.clone(), var_desc);
         }
 
         let body = self.build_block(&method.body, global_symbols, &local_symbols)?;
@@ -357,10 +363,12 @@ impl IrBuilder {
         global_symbols: &SymbolTable,
         parent_symbols: &SymbolTable,
     ) -> Result<IrBlock, IrBuilderError> {
+        // Create a new symbol table for this block
         let mut local_symbols = SymbolTable {
-            variables: parent_symbols.variables.clone(),
+            variables: HashMap::new(),  // Start with empty variables
             methods: parent_symbols.methods.clone(),
             imports: parent_symbols.imports.clone(),
+            parent: Some(Box::new(parent_symbols.clone())),  // Link to parent scope
         };
 
         // Add local variables to symbol table
@@ -386,6 +394,14 @@ impl IrBuilder {
         field: &AstFieldDecl,
     ) -> Result<(), IrBuilderError> {
         for var in &field.vars {
+            // Check if variable already exists in the current scope
+            if variables.contains_key(&var.name) {
+                return Err(IrBuilderError::DuplicateVariable(
+                    var.name.clone(),
+                    var.location.clone(),
+                ));
+            }
+
             let array_size = if let Some(size_literal) = &var.array_size {
                 match size_literal {
                     AstLiteral::Int { raw_str, location } => {
@@ -423,12 +439,8 @@ impl IrBuilder {
                 location: var.location.clone(),
             };
 
-            if variables.insert(var.name.clone(), descriptor).is_some() {
-                return Err(IrBuilderError::DuplicateVariable(
-                    var.name.clone(),
-                    var.location.clone(),
-                ));
-            }
+            // Insert the variable - we've already checked for duplicates in current scope
+            variables.insert(var.name.clone(), descriptor);
         }
         Ok(())
     }
@@ -575,15 +587,15 @@ impl IrBuilder {
                     })
                 } else {
                     // Compound assignment
-                    let op = match op {
-                        AstEqualAssignType::PlusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Add),
-                        AstEqualAssignType::MinusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract),
-                        AstEqualAssignType::TimesEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply),
-                        AstEqualAssignType::DivideEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide),
-                        AstEqualAssignType::ModuloEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo),
-                        AstEqualAssignType::Equal => unreachable!(),
-                    };
-                    
+                        let op = match op {
+                            AstEqualAssignType::PlusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Add),
+                            AstEqualAssignType::MinusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract),
+                            AstEqualAssignType::TimesEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply),
+                            AstEqualAssignType::DivideEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide),
+                            AstEqualAssignType::ModuloEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo),
+                            AstEqualAssignType::Equal => unreachable!(),
+                        };
+                        
                     let target_clone = target.clone();
                     Ok(IrAssignment {
                         target,
@@ -593,8 +605,8 @@ impl IrBuilder {
                             right: value,
                             resolved_type: target_type.clone(),
                         }),
-                        resolved_type: target_type,
-                    })
+                    resolved_type: target_type,
+                })
                 }
             }
             AstAssignment::Increment { var, op } => {
@@ -755,19 +767,19 @@ impl IrBuilder {
                     } else {
                         // For all other expressions (including array indexing), just do normal type checking
                         let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
-                        let arg_type = ir_expr.get_type();
-                        if arg_type != *expected_type {
-                            return Err(IrBuilderError::ArgumentTypeMismatch {
-                                method_name: call.name.clone(),
-                                param_name: param_name.clone(),
-                                expected: expected_type.clone(),
-                                found: arg_type,
-                                location: call.location.clone(),
-                            });
-                        }
+                    let arg_type = ir_expr.get_type();
+                    if arg_type != *expected_type {
+                        return Err(IrBuilderError::ArgumentTypeMismatch {
+                            method_name: call.name.clone(),
+                            param_name: param_name.clone(),
+                            expected: expected_type.clone(),
+                            found: arg_type,
+                            location: call.location.clone(),
+                        });
+                    }
                         // Unbox the expression before adding to ir_args
                         ir_args.push(*ir_expr);
-                    }
+                }
                 }
             }
         }
@@ -869,8 +881,8 @@ impl IrBuilder {
     ) -> Result<IrLocation, IrBuilderError> {
         match location {
             AstLocation::Variable { name, location } => {
-                // First check local symbols
-                if let Some(descriptor) = local_symbols.variables.get(name) {
+                // First check local symbols with shadowing
+                if let Some(descriptor) = local_symbols.lookup_variable(name) {
                     return Ok(IrLocation::Variable {
                         name: name.clone(),
                         descriptor: descriptor.clone(),
@@ -892,8 +904,8 @@ impl IrBuilder {
                 ))
             }
             AstLocation::Array { name, index, location } => {
-                // First look up the variable
-                let descriptor = if let Some(descriptor) = local_symbols.variables.get(name) {
+                // First look up the variable with shadowing
+                let descriptor = if let Some(descriptor) = local_symbols.lookup_variable(name) {
                     descriptor
                 } else if let Some(descriptor) = global_symbols.variables.get(name) {
                     descriptor
@@ -1350,7 +1362,7 @@ impl IrBuilder {
                 match raw_str.parse::<i32>() {
                     Ok(value) => Ok(IrLiteral {
                         value: IrValue::Int(value),
-                        resolved_type: IrVarType::Int,
+                resolved_type: IrVarType::Int,
                     }),
                     Err(_) => {
                         // Integer is out of bounds for i32
@@ -1368,7 +1380,7 @@ impl IrBuilder {
                 match num_str.parse::<i64>() {
                     Ok(value) => Ok(IrLiteral {
                         value: IrValue::Long(value),
-                        resolved_type: IrVarType::Long,
+                resolved_type: IrVarType::Long,
                     }),
                     Err(_) => {
                         // Integer is out of bounds for i64
@@ -1629,6 +1641,7 @@ impl Default for SymbolTable {
             variables: HashMap::new(),
             methods: HashMap::new(),
             imports: HashMap::new(),
+            parent: None,
         }
     }
 }

@@ -40,6 +40,24 @@ pub struct SymbolTable {
     pub variables: HashMap<String, VariableDescriptor>,
     pub methods: HashMap<String, MethodDescriptor>,
     pub imports: HashMap<String, SourceLocation>,  // Add imports to symbol table
+    pub parent: Option<Box<SymbolTable>>,  // Reference to parent scope
+}
+
+impl SymbolTable {
+    // Add a method to look up variables with shadowing
+    pub fn lookup_variable(&self, name: &str) -> Option<&VariableDescriptor> {
+        // First check current scope
+        if let Some(descriptor) = self.variables.get(name) {
+            return Some(descriptor);
+        }
+        
+        // Then check parent scopes
+        if let Some(parent) = &self.parent {
+            return parent.lookup_variable(name);
+        }
+        
+        None
+    }
 }
 
 // IR nodes that correspond to AST nodes but with additional semantic information
