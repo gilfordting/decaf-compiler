@@ -1,0 +1,8 @@
+// Imported methods should return int.
+import rand;
+
+void main() {
+    int a;
+    a = rand();
+    a = rand("surprise me!");
+}

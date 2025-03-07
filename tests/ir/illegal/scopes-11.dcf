@@ -1,0 +1,10 @@
+// method params do not conflict with method names
+void time(int time) {
+    int i;
+    i = 0;
+    time(i);  // fails, time is bound to int var here
+}
+
+void main() {
+
+}

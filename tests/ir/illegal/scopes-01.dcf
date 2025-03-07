@@ -1,0 +1,6 @@
+import print;
+import print;  // Already used
+
+void main() {
+
+}

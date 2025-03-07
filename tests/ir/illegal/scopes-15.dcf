@@ -1,0 +1,6 @@
+import print;
+
+void main() {
+    int print;
+    print("hello");  // function got shadowed, cannot call
+}

@@ -1,0 +1,10 @@
+long time;
+
+// method params do not conflict with global fields
+void trigger(int time) {
+    time = 0;
+}
+
+void main() {
+    
+}

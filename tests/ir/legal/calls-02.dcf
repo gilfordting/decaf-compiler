@@ -19,5 +19,5 @@ void main() {
     torch(a, b, c);  // and arrays
     seed = random(a, b);
     a = func();
-    condition = isZero;
+    condition = isZero(a);
 }

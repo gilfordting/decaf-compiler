@@ -1,0 +1,10 @@
+int time;
+
+// repeated from global field
+void time() {
+
+}
+
+void main() {
+
+}

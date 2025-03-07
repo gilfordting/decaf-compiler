@@ -1,0 +1,7 @@
+int calc(int a, int b) {
+    int a; // cannot have same var name as param for topmost block
+}
+
+void main() {
+
+}

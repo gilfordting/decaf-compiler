@@ -1,0 +1,7 @@
+import values;
+
+int values[10];  // repeated from import statement
+
+void main() {
+
+}

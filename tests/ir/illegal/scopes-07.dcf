@@ -1,0 +1,12 @@
+int func() {
+    return 1;
+}
+
+// same function name as above
+long func() {
+    return 1L;
+}
+
+void main() {
+
+}

@@ -1,0 +1,7 @@
+// Arrays should be of positive length.
+
+int a[-1];
+
+void main() {
+
+}

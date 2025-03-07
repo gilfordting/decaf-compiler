@@ -1,0 +1,9 @@
+// method locals do not conflict with method names
+void time() {
+    int time;
+    time();  // error, time is bound to variable here
+}
+
+void main() {
+
+}

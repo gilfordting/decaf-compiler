@@ -1,0 +1,8 @@
+// no repeated param names
+int calc(int first, long first) {
+    return 1;
+}
+
+void main() {
+
+}
