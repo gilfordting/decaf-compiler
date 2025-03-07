@@ -1,7 +1,7 @@
 // Rule 5: Method calls used as expressions must return results
 
 void integer() {
-    return 1;
+    return;
 }
 
 long longNum() {

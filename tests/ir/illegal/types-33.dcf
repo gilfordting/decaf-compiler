@@ -1,0 +1,10 @@
+// Rule 14: operand of unary minus must be int or long
+
+void main() {
+    int a, b[10];
+    long x, y[10];
+    bool m, n[10];
+    
+    m = -m;
+    m = -n;
+}

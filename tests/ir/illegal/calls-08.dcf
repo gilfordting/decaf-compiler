@@ -19,7 +19,7 @@ void three(int a, int b, int c) {
 void main() {
     int a, b, c;
     zero();
-    one(a, b);
-    two(a);
+    one(a, b);  // expected 1 arg, got 2
+    two(a);  // expected 2 args, got 1
     three(a, b, c, a, b, c);  // expected 3 args, got 6
 }

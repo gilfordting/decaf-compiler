@@ -1,5 +1,5 @@
 // no repeated method fields
 void main() {
     int a;
-    long a[];
+    long a[10];
 }
