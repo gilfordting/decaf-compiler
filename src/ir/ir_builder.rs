@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fmt;
 use crate::ast::types::*;
 use crate::ir::types::*;
 
@@ -73,6 +74,148 @@ pub enum IrBuilderError {
         method_name: String,
         location: SourceLocation,
     },
+}
+
+impl fmt::Display for IrBuilderError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            IrBuilderError::DuplicateVariable(name, loc) => {
+                write!(f, "Error at {}: Duplicate variable declaration '{}'", loc, name)
+            }
+            IrBuilderError::DuplicateMethod(name, loc) => {
+                write!(f, "Error at {}: Duplicate method declaration '{}'", loc, name)
+            }
+            IrBuilderError::UndefinedVariable(name, loc) => {
+                write!(f, "Error at {}: Undefined variable '{}'", loc, name)
+            }
+            IrBuilderError::UndefinedMethod(name, loc) => {
+                write!(f, "Error at {}: Undefined method '{}'", loc, name)
+            }
+            IrBuilderError::TypeMismatch { expected, found, location } => {
+                write!(f, "Error at {}: Type mismatch, expected '{}' but found '{}'", 
+                       location, expected, found)
+            }
+            IrBuilderError::ArrayIndexNotInteger(loc) => {
+                write!(f, "Error at {}: Array index must be an integer", loc)
+            }
+            IrBuilderError::NonArrayLength(name, loc) => {
+                write!(f, "Error at {}: Cannot get length of non-array variable '{}'", loc, name)
+            }
+            IrBuilderError::InvalidReturnType { expected, found, location } => {
+                let found_str = match found {
+                    Some(typ) => format!("{}", typ),
+                    None => "void".to_string(),
+                };
+                write!(f, "Error at {}: Invalid return type, expected '{}' but found '{}'", 
+                       location, expected, found_str)
+            }
+            IrBuilderError::DuplicateImport(name, loc) => {
+                write!(f, "Error at {}: Duplicate import '{}'", loc, name)
+            }
+            IrBuilderError::UndefinedImport(name, loc) => {
+                write!(f, "Error at {}: Undefined import '{}'", loc, name)
+            }
+            IrBuilderError::InvalidOperation { op_type, type_name, location } => {
+                write!(f, "Error at {}: Invalid operation '{}' for type '{}'", 
+                       location, op_type, type_name)
+            }
+            IrBuilderError::NonArrayAccess(name, loc) => {
+                write!(f, "Error at {}: Cannot access non-array variable '{}' with index", loc, name)
+            }
+            IrBuilderError::InvalidCast { from, to, location } => {
+                write!(f, "Error at {}: Invalid cast from '{}' to '{}'", location, from, to)
+            }
+            IrBuilderError::ArgumentCountMismatch { method_name, expected, found, location } => {
+                write!(f, "Error at {}: Method '{}' expects {} arguments but found {}", 
+                       location, method_name, expected, found)
+            }
+            IrBuilderError::ArgumentTypeMismatch { method_name, param_name, expected, found, location } => {
+                write!(f, "Error at {}: Method '{}' parameter '{}' expects type '{}' but found '{}'", 
+                       location, method_name, param_name, expected, found)
+            }
+            IrBuilderError::StringLiteralNotSupported(loc) => {
+                write!(f, "Error at {}: String literals are not supported in this context", loc)
+            }
+            IrBuilderError::MissingMainMethod => {
+                write!(f, "Error: Missing 'main' method")
+            }
+            IrBuilderError::InvalidMainMethodSignature(loc) => {
+                write!(f, "Error at {}: 'main' method must have void return type and no parameters", loc)
+            }
+            IrBuilderError::UnexpectedReturnValue { method_name, location } => {
+                write!(f, "Error at {}: Void method '{}' cannot return a value", location, method_name)
+            }
+            IrBuilderError::MissingReturnValue { method_name, location } => {
+                write!(f, "Error at {}: Method '{}' must return a value", location, method_name)
+            }
+            IrBuilderError::BreakOutsideLoop(loc) => {
+                write!(f, "Error at {}: 'break' statement outside of loop", loc)
+            }
+            IrBuilderError::ContinueOutsideLoop(loc) => {
+                write!(f, "Error at {}: 'continue' statement outside of loop", loc)
+            }
+            IrBuilderError::IntegerOutOfRange { value, typ, location } => {
+                write!(f, "Error at {}: Integer value '{}' is out of range for type '{}'", 
+                       location, value, typ)
+            }
+            IrBuilderError::ArrayParamNotSupported { method_name, param_name, location } => {
+                write!(f, "Error at {}: Method '{}' parameter '{}' cannot be an array", 
+                       location, method_name, param_name)
+            }
+            IrBuilderError::VoidMethodInExpression { method_name, location } => {
+                write!(f, "Error at {}: Void method '{}' cannot be used in an expression", 
+                       location, method_name)
+            }
+        }
+    }
+}
+
+// We also need to implement Display for InvalidOperationType
+impl fmt::Display for InvalidOperationType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            InvalidOperationType::EqualAssign(op) => {
+                match op {
+                    AstEqualAssignType::Equal => write!(f, "="),
+                    AstEqualAssignType::PlusEqual => write!(f, "+="),
+                    AstEqualAssignType::MinusEqual => write!(f, "-="),
+                    AstEqualAssignType::TimesEqual => write!(f, "*="),
+                    AstEqualAssignType::DivideEqual => write!(f, "/="),
+                    AstEqualAssignType::ModuloEqual => write!(f, "%="),
+                }
+            }
+            InvalidOperationType::Increment(op) => {
+                match op {
+                    AstIncrementType::Increment => write!(f, "++"),
+                    AstIncrementType::Decrement => write!(f, "--"),
+                }
+            }
+        }
+    }
+}
+
+// We also need to implement Display for IrVarType and IrReturnType
+impl fmt::Display for IrVarType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            IrVarType::Int => write!(f, "int"),
+            IrVarType::Long => write!(f, "long"),
+            IrVarType::Bool => write!(f, "boolean"),
+            IrVarType::None => write!(f, "void"),
+        }
+    }
+}
+
+impl fmt::Display for IrReturnType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            IrReturnType::Int => write!(f, "int"),
+            IrReturnType::Long => write!(f, "long"),
+            IrReturnType::Bool => write!(f, "boolean"),
+            IrReturnType::Void => write!(f, "void"),
+            IrReturnType::ImportReturn => write!(f, "import"),
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -920,6 +1063,159 @@ impl IrBuilder {
             }
 
             AstExpression::Negation { op, expr, location } => {
+                // Special case for integer literals to optimize and do bounds checking
+                if let AstExpression::Literal(lit) = &**expr {
+                    match (op, lit) {
+                        (AstNegationType::Numerical, AstLiteral::Int { raw_str, location }) => {
+                            // Special handling for minimum value: "2147483648"
+                            // This is a special case because 2147483648 is outside i32 positive range
+                            if raw_str == "2147483648" {
+                                return Ok(Box::new(IrExpression::Literal(IrLiteral {
+                                    value: IrValue::Int(i32::MIN),
+                                    resolved_type: IrVarType::Int,
+                                })));
+                            }
+                            
+                            // For hex literals, we need to parse them differently
+                            if raw_str.starts_with("0x") || raw_str.starts_with("0X") {
+                                match i32::from_str_radix(&raw_str[2..], 16) {
+                                    Ok(value) => {
+                                        // Check for overflow on negation
+                                        if value == i32::MIN {
+                                            return Err(IrBuilderError::IntegerOutOfRange {
+                                                value: format!("-{}", raw_str),
+                                                typ: IrVarType::Int,
+                                                location: location.clone(),
+                                            });
+                                        }
+                                        
+                                        // Safe to negate
+                                        let negated = -value;
+                                        return Ok(Box::new(IrExpression::Literal(IrLiteral {
+                                            value: IrValue::Int(negated),
+                                            resolved_type: IrVarType::Int,
+                                        })));
+                                    }
+                                    Err(_) => {
+                                        // The integer is out of bounds for i32
+                                        return Err(IrBuilderError::IntegerOutOfRange {
+                                            value: raw_str.clone(),
+                                            typ: IrVarType::Int,
+                                            location: location.clone(),
+                                        });
+                                    }
+                                }
+                            } else {
+                                // For decimal literals, parse first, then negate
+                                match raw_str.parse::<i32>() {
+                                    Ok(value) => {
+                                        // Check for overflow on negation
+                                        if value == i32::MIN {
+                                            return Err(IrBuilderError::IntegerOutOfRange {
+                                                value: format!("-{}", raw_str),
+                                                typ: IrVarType::Int,
+                                                location: location.clone(),
+                                            });
+                                        }
+                                        
+                                        // Safe to negate
+                                        let negated = -value;
+                                        return Ok(Box::new(IrExpression::Literal(IrLiteral {
+                                            value: IrValue::Int(negated),
+                                            resolved_type: IrVarType::Int,
+                                        })));
+                                    }
+                                    Err(_) => {
+                                        // The integer is out of bounds for i32
+                                        return Err(IrBuilderError::IntegerOutOfRange {
+                                            value: raw_str.clone(),
+                                            typ: IrVarType::Int,
+                                            location: location.clone(),
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                        (AstNegationType::Numerical, AstLiteral::Long { raw_str, location }) => {
+                            // Remove the 'L' suffix
+                            let num_str = raw_str.trim_end_matches('L');
+                            
+                            // Special handling for minimum value: "9223372036854775808"
+                            // This is a special case because 9223372036854775808 is outside i64 positive range
+                            if num_str == "9223372036854775808" {
+                                return Ok(Box::new(IrExpression::Literal(IrLiteral {
+                                    value: IrValue::Long(i64::MIN),
+                                    resolved_type: IrVarType::Long,
+                                })));
+                            }
+                            
+                            // For hex literals, we need to parse them differently
+                            if num_str.starts_with("0x") || num_str.starts_with("0X") {
+                                match i64::from_str_radix(&num_str[2..], 16) {
+                                    Ok(value) => {
+                                        // Check for overflow on negation
+                                        if value == i64::MIN {
+                                            return Err(IrBuilderError::IntegerOutOfRange {
+                                                value: format!("-{}", raw_str),
+                                                typ: IrVarType::Long,
+                                                location: location.clone(),
+                                            });
+                                        }
+                                        
+                                        // Safe to negate
+                                        let negated = -value;
+                                        return Ok(Box::new(IrExpression::Literal(IrLiteral {
+                                            value: IrValue::Long(negated),
+                                            resolved_type: IrVarType::Long,
+                                        })));
+                                    }
+                                    Err(_) => {
+                                        // The integer is out of bounds for i64
+                                        return Err(IrBuilderError::IntegerOutOfRange {
+                                            value: raw_str.clone(),
+                                            typ: IrVarType::Long,
+                                            location: location.clone(),
+                                        });
+                                    }
+                                }
+                            } else {
+                                // For decimal literals, parse first, then negate
+                                match num_str.parse::<i64>() {
+                                    Ok(value) => {
+                                        // Check for overflow on negation
+                                        if value == i64::MIN {
+                                            return Err(IrBuilderError::IntegerOutOfRange {
+                                                value: format!("-{}", raw_str),
+                                                typ: IrVarType::Long,
+                                                location: location.clone(),
+                                            });
+                                        }
+                                        
+                                        // Safe to negate
+                                        let negated = -value;
+                                        return Ok(Box::new(IrExpression::Literal(IrLiteral {
+                                            value: IrValue::Long(negated),
+                                            resolved_type: IrVarType::Long,
+                                        })));
+                                    }
+                                    Err(_) => {
+                                        // The integer is out of bounds for i64
+                                        return Err(IrBuilderError::IntegerOutOfRange {
+                                            value: raw_str.clone(),
+                                            typ: IrVarType::Long,
+                                            location: location.clone(),
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                        _ => {
+                            // Not a numeric literal or not a numerical negation, proceed with normal handling
+                        }
+                    }
+                }
+                
+                // For non-literal expressions or non-numeric literals, use the existing logic
                 let inner_expr = self.build_expression(expr, global_symbols, local_symbols)?;
                 let inner_type = inner_expr.get_type();
 

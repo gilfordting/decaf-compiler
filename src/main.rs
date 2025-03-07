@@ -64,7 +64,13 @@ fn main() {
             let ast = parse_tree.to_ast();
             writeln!(writer, "{:#?}", ast).unwrap();
             let mut ir_builder = ir::ir_builder::IrBuilder::new();
-            let ir = ir_builder.build_program(&ast);
+            let ir = match ir_builder.build_program(&ast) {
+                Ok(ir) => ir,
+                Err(e) => {
+                    writeln!(writer, "IR builder error: {}", e).unwrap();
+                    std::process::exit(1);
+                }
+            };
             writeln!(writer, "{:#?}", ir).unwrap();
         }
         utils::cli::CompilerAction::Assembly => {
