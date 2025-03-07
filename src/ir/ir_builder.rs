@@ -74,6 +74,10 @@ pub enum IrBuilderError {
         method_name: String,
         location: SourceLocation,
     },
+    VariableNotFunction {
+        variable_name: String,
+        location: SourceLocation,
+    },
 }
 
 impl fmt::Display for IrBuilderError {
@@ -165,6 +169,10 @@ impl fmt::Display for IrBuilderError {
             IrBuilderError::VoidMethodInExpression { method_name, location } => {
                 write!(f, "Error at {}: Void method '{}' cannot be used in an expression", 
                        location, method_name)
+            }
+            IrBuilderError::VariableNotFunction { variable_name, location } => {
+                write!(f, "Error at {}: Variable '{}' is not a function", 
+                       location, variable_name)
             }
         }
     }
@@ -769,6 +777,13 @@ impl IrBuilder {
         local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
         println!("In build_method_call: {} at {:?}", call.name, call.location);
+
+        if local_symbols.variables.contains_key(&call.name) {
+            return Err(IrBuilderError::VariableNotFunction {
+                variable_name: call.name.clone(),
+                location: call.location.clone(),
+            });
+        }
         
         // First check if it's a local/global method
         if let Some(descriptor) = local_symbols.methods.get(&call.name) {
