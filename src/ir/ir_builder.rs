@@ -47,16 +47,40 @@ pub enum IrBuilderError {
         location: SourceLocation,
     },
     StringLiteralNotSupported(SourceLocation),
+    MissingMainMethod,
+    InvalidMainMethodSignature(SourceLocation),
+    UnexpectedReturnValue {
+        method_name: String,
+        location: SourceLocation,
+    },
+    MissingReturnValue {
+        method_name: String,
+        location: SourceLocation,
+    },
+    BreakOutsideLoop(SourceLocation),
+    ContinueOutsideLoop(SourceLocation),
+    IntegerOutOfRange {
+        value: String,
+        typ: IrVarType,
+        location: SourceLocation,
+    },
+    ArrayParamNotSupported {
+        method_name: String,
+        param_name: String,
+        location: SourceLocation,
+    },
 }
 
 pub struct IrBuilder {
     current_method: Option<String>,
+    loop_depth: usize,  // Track how many nested loops we're in
 }
 
 impl IrBuilder {
     pub fn new() -> Self {
         Self {
             current_method: None,
+            loop_depth: 0,
         }
     }
 
@@ -84,6 +108,7 @@ impl IrBuilder {
         }
 
         // Add method declarations
+        let mut ir_methods = Vec::new();
         for method in &ast.methods {
             let descriptor = self.build_method_descriptor(method)?;
             if global_symbols.methods.insert(method.name.clone(), descriptor).is_some() {
@@ -92,13 +117,20 @@ impl IrBuilder {
                     method.location.clone(),
                 ));
             }
-        }
-
-        // Convert method definitions
-        let mut ir_methods = Vec::new();
-        for method in &ast.methods {
             self.current_method = Some(method.name.clone());
             ir_methods.push(self.build_method_def(method, &global_symbols)?);
+        }
+
+        // Check for main method with correct signature
+        match global_symbols.methods.get("main") {
+            None => {
+                return Err(IrBuilderError::MissingMainMethod);
+            }
+            Some(descriptor) => {
+                if descriptor.return_type != IrReturnType::Void || !descriptor.params.is_empty() {
+                    return Err(IrBuilderError::InvalidMainMethodSignature(descriptor.location.clone()));
+                }
+            }
         }
 
         Ok(IrProgram {
@@ -242,6 +274,30 @@ impl IrBuilder {
             }
             AstStatement::Return(ret) => {
                 Ok(IrStatement::Return(self.build_return(ret, global_symbols, local_symbols)?))
+            }
+            AstStatement::Break(location) => {
+                if self.loop_depth == 0 {
+                    return Err(IrBuilderError::BreakOutsideLoop(location.clone()));
+                }
+                Ok(IrStatement::Break)
+            }
+            AstStatement::Continue(location) => {
+                if self.loop_depth == 0 {
+                    return Err(IrBuilderError::ContinueOutsideLoop(location.clone()));
+                }
+                Ok(IrStatement::Continue)
+            }
+            AstStatement::ForLoop(for_loop) => {
+                self.enter_loop();
+                let result = self.build_for_loop(for_loop, global_symbols, local_symbols)?;
+                self.exit_loop();
+                Ok(IrStatement::ForLoop(result))
+            }
+            AstStatement::WhileLoop(while_loop) => {
+                self.enter_loop();
+                let result = self.build_while_loop(while_loop, global_symbols, local_symbols)?;
+                self.exit_loop();
+                Ok(IrStatement::WhileLoop(result))
             }
             // Implement other statement conversions...
             _ => todo!("Implement other statement types"),
@@ -434,7 +490,7 @@ impl IrBuilder {
         // TODO: i dont think we need this code lmao
         // If not found locally, check if it's imported
         if local_symbols.imports.contains_key(&call.name) {
-            // Build imported method call
+            // Build imported method call - no need to check arguments
             return self.build_imported_method_call(call);
         }
 
@@ -463,24 +519,39 @@ impl IrBuilder {
         let mut ir_args = Vec::new();
         for (arg, (param_name, expected_type)) in call.args.iter().zip(&descriptor.params) {
             match arg {
-                AstArg::Expression(expr) => {
-                    let ir_expr = self.build_expression(expr, &SymbolTable::default(), &SymbolTable::default())?;
-                    let arg_type = ir_expr.get_type();
-
-                    // Check that argument type matches parameter type exactly (no implicit casting)
-                    if arg_type != *expected_type {
-                        return Err(IrBuilderError::ArgumentTypeMismatch {
-                            method_name: call.name.clone(),
-                            param_name: param_name.clone(),
-                            expected: expected_type.clone(),
-                            found: arg_type,
-                            location: call.location.clone(),
-                        });
-                    }
-                    ir_args.push(ir_expr);
+                AstArg::StringLiteral { location, .. } => {
+                    return Err(IrBuilderError::StringLiteralNotSupported(location.clone()));
                 }
-                AstArg::StringLiteral { .. } => {
-                    return Err(IrBuilderError::StringLiteralNotSupported(call.location.clone()));
+                AstArg::Expression(expr) => {
+                    // Check if the expression is a direct reference to an array variable
+                    if let AstExpression::Location(AstLocation::Variable { name, location }) = expr {
+                        // Only check simple variable references, not array indexing
+                        let ir_expr = self.build_expression(expr, &SymbolTable::default(), &SymbolTable::default())?;
+                        if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) = &*ir_expr {
+                            if descriptor.is_array {
+                                return Err(IrBuilderError::ArrayParamNotSupported {
+                                    method_name: call.name.clone(),
+                                    param_name: param_name.clone(),
+                                    location: location.clone(),
+                                });
+                            }
+                        }
+                        ir_args.push(ir_expr);
+                    } else {
+                        // For all other expressions (including array indexing), just do normal type checking
+                        let ir_expr = self.build_expression(expr, &SymbolTable::default(), &SymbolTable::default())?;
+                        let arg_type = ir_expr.get_type();
+                        if arg_type != *expected_type {
+                            return Err(IrBuilderError::ArgumentTypeMismatch {
+                                method_name: call.name.clone(),
+                                param_name: param_name.clone(),
+                                expected: expected_type.clone(),
+                                found: arg_type,
+                                location: call.location.clone(),
+                            });
+                        }
+                        ir_args.push(ir_expr);
+                    }
                 }
             }
         }
@@ -534,7 +605,7 @@ impl IrBuilder {
                 ))
             }
             AstLocation::Array { name, index, location } => {
-                // First check local symbols
+                // First look up the variable
                 let descriptor = if let Some(descriptor) = local_symbols.variables.get(name) {
                     descriptor
                 } else if let Some(descriptor) = global_symbols.variables.get(name) {
@@ -546,7 +617,7 @@ impl IrBuilder {
                     ));
                 };
 
-                // Verify that this is actually an array
+                // Check (a): verify that this is an array variable
                 if !descriptor.is_array {
                     return Err(IrBuilderError::NonArrayAccess(
                         name.clone(),
@@ -554,13 +625,12 @@ impl IrBuilder {
                     ));
                 }
 
-                // Build and type check the index expression
+                // Build and check (b): verify index expression is int type
                 let index_expr = self.build_expression(index, global_symbols, local_symbols)?;
-                
-                // Verify that the index is an integer type
-                match index_expr.get_type() {
-                    IrVarType::Int => (),
-                    _ => return Err(IrBuilderError::ArrayIndexNotInteger(location.clone())),
+                if index_expr.get_type() != IrVarType::Int {
+                    return Err(IrBuilderError::ArrayIndexNotInteger(
+                        location.clone(),
+                    ));
                 }
 
                 Ok(IrLocation::Array {
@@ -743,7 +813,7 @@ impl IrBuilder {
             }
 
             AstExpression::Length { id, location } => {
-                // Check that the identifier refers to an array
+                // First look up the variable
                 let descriptor = if let Some(desc) = local_symbols.variables.get(id) {
                     desc
                 } else if let Some(desc) = global_symbols.variables.get(id) {
@@ -755,6 +825,7 @@ impl IrBuilder {
                     ));
                 };
 
+                // Check that it's an array
                 if !descriptor.is_array {
                     return Err(IrBuilderError::NonArrayLength(
                         id.clone(),
@@ -776,10 +847,17 @@ impl IrBuilder {
                     AstCastType::Long => IrVarType::Long,
                 };
 
-                // Validate cast
-                match (from_type, to_type) {
-                    (IrVarType::Int, IrVarType::Long) |
-                    (IrVarType::Long, IrVarType::Int) => {
+                // First check that we're only casting int/long
+                match from_type {
+                    IrVarType::Int | IrVarType::Long => {
+                        // Then prevent unnecessary casts (same type)
+                        if from_type == to_type {
+                            return Err(IrBuilderError::InvalidCast {
+                                from: from_type,
+                                to: to_type,
+                                location: location.clone(),
+                            });
+                        }
                         Ok(Box::new(IrExpression::Cast {
                             expr: inner_expr,
                             from_type,
@@ -798,14 +876,36 @@ impl IrBuilder {
 
     fn build_literal(&self, lit: &AstLiteral) -> Result<Box<IrExpression>, IrBuilderError> {
         let ir_literal = match lit {
-            AstLiteral::Int { raw_str, .. } => IrLiteral {
-                value: IrValue::Int(raw_str.parse().unwrap()),
-                resolved_type: IrVarType::Int,
-            },
-            AstLiteral::Long { raw_str, .. } => IrLiteral {
-                value: IrValue::Long(raw_str.parse().unwrap()),
-                resolved_type: IrVarType::Long,
-            },
+            AstLiteral::Int { raw_str, location } => {
+                match raw_str.parse::<i32>() {
+                    Ok(value) => IrLiteral {
+                        value: IrValue::Int(value),
+                        resolved_type: IrVarType::Int,
+                    },
+                    Err(_) => {
+                        return Err(IrBuilderError::IntegerOutOfRange {
+                            value: raw_str.clone(),
+                            typ: IrVarType::Int,
+                            location: location.clone(),
+                        });
+                    }
+                }
+            }
+            AstLiteral::Long { raw_str, location } => {
+                match raw_str.parse::<i64>() {
+                    Ok(value) => IrLiteral {
+                        value: IrValue::Long(value),
+                        resolved_type: IrVarType::Long,
+                    },
+                    Err(_) => {
+                        return Err(IrBuilderError::IntegerOutOfRange {
+                            value: raw_str.clone(),
+                            typ: IrVarType::Long,
+                            location: location.clone(),
+                        });
+                    }
+                }
+            }
             AstLiteral::Bool { value, .. } => IrLiteral {
                 value: IrValue::Bool(matches!(value, AstBoolValue::True)),
                 resolved_type: IrVarType::Bool,
@@ -814,6 +914,148 @@ impl IrBuilder {
         };
 
         Ok(Box::new(IrExpression::Literal(ir_literal)))
+    }
+
+    fn build_return(
+        &self,
+        ret: &AstReturn,
+        global_symbols: &SymbolTable,
+        local_symbols: &SymbolTable,
+    ) -> Result<IrReturn, IrBuilderError> {
+        // Get current method name and descriptor
+        let method_name = self.current_method.as_ref().expect("building return outside method");
+        let method_desc = global_symbols.methods.get(method_name).expect("method not in symbol table");
+        
+        match (&method_desc.return_type, &ret.value) {
+            // Method returns void but return has value
+            (IrReturnType::Void, Some(_)) => {
+                return Err(IrBuilderError::UnexpectedReturnValue {
+                    method_name: method_name.clone(),
+                    location: ret.location.clone(),
+                });
+            }
+            
+            // Method returns value but return is empty
+            (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool, None) => {
+                return Err(IrBuilderError::MissingReturnValue {
+                    method_name: method_name.clone(),
+                    location: ret.location.clone(),
+                });
+            }
+            
+            // Method returns value and return has value - check types match
+            (return_type @ (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool), Some(expr)) => {
+                let value = self.build_expression(expr, global_symbols, local_symbols)?;
+                let expr_type = value.get_type();
+                
+                // Convert IrReturnType to IrVarType for comparison
+                let expected_type = match return_type {
+                    IrReturnType::Int => IrVarType::Int,
+                    IrReturnType::Long => IrVarType::Long,
+                    IrReturnType::Bool => IrVarType::Bool,
+                    IrReturnType::Void => unreachable!(),
+                };
+                
+                if expr_type != expected_type {
+                    return Err(IrBuilderError::TypeMismatch {
+                        expected: expected_type,
+                        found: expr_type,
+                        location: ret.location.clone(),
+                    });
+                }
+                
+                Ok(IrReturn {
+                    value: Some(value),
+                    resolved_type: return_type.clone(),
+                })
+            }
+            
+            // Method returns void and return is empty - OK
+            (IrReturnType::Void, None) => {
+                Ok(IrReturn {
+                    value: None,
+                    resolved_type: IrReturnType::Void,
+                })
+            }
+        }
+    }
+
+    // Add helper methods to track loop depth
+    fn enter_loop(&mut self) {
+        self.loop_depth += 1;
+    }
+
+    fn exit_loop(&mut self) {
+        self.loop_depth -= 1;
+    }
+
+    fn build_for_loop(
+        &mut self,
+        for_loop: &AstForLoop,
+        global_symbols: &SymbolTable,
+        local_symbols: &SymbolTable,
+    ) -> Result<IrForLoop, IrBuilderError> {
+        // Build the loop variable location
+        let loop_var = self.build_location(
+            &AstLocation::Variable {
+                name: for_loop.loop_var.clone(),
+                location: for_loop.location.clone(),
+            },
+            global_symbols,
+            local_symbols,
+        )?;
+
+        // Build and check initial value
+        let initial_val = self.build_expression(&for_loop.initial_val, global_symbols, local_symbols)?;
+
+        // Build and check condition
+        let condition = self.build_expression(&for_loop.loop_check, global_symbols, local_symbols)?;
+        if condition.get_type() != IrVarType::Bool {
+            return Err(IrBuilderError::TypeMismatch {
+                expected: IrVarType::Bool,
+                found: condition.get_type(),
+                location: for_loop.location.clone(),
+            });
+        }
+
+        // Build update assignment
+        let update = self.build_assignment(&for_loop.loop_update, global_symbols, local_symbols)?;
+
+        // Build loop body
+        let body = self.build_block(&for_loop.loop_body, global_symbols, local_symbols)?;
+
+        Ok(IrForLoop {
+            loop_var,
+            initial_val,
+            condition,
+            update,
+            body: Box::new(body),
+        })
+    }
+
+    fn build_while_loop(
+        &mut self,
+        while_loop: &AstWhileLoop,
+        global_symbols: &SymbolTable,
+        local_symbols: &SymbolTable,
+    ) -> Result<IrWhileLoop, IrBuilderError> {
+        // Build and check condition
+        let condition = self.build_expression(&while_loop.condition, global_symbols, local_symbols)?;
+        if condition.get_type() != IrVarType::Bool {
+            return Err(IrBuilderError::TypeMismatch {
+                expected: IrVarType::Bool,
+                found: condition.get_type(),
+                location: while_loop.location.clone(),
+            });
+        }
+
+        // Build loop body
+        let body = self.build_block(&while_loop.body, global_symbols, local_symbols)?;
+
+        Ok(IrWhileLoop {
+            condition,
+            body: Box::new(body),
+        })
     }
 }
 
