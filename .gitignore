@@ -1,2 +1,5 @@
 target/
 outputs/
+test.dcf
+test.out
+**/.DS_Store
