@@ -594,6 +594,16 @@ impl IrBuilder {
                 // Build the target location
                 let target = self.build_location(var, global_symbols, local_symbols)?;
                 
+                // Check if we're trying to assign to an array variable without an index
+                if let IrLocation::Variable { name, descriptor } = &target {
+                    if descriptor.is_array {
+                        return Err(IrBuilderError::NonArrayAccess(
+                            name.clone(),
+                            var.get_location().clone(),
+                        ));
+                    }
+                }
+                
                 // Build and type check the value expression
                 let value = self.build_expression(value, global_symbols, local_symbols)?;
                 
@@ -1621,6 +1631,16 @@ impl IrBuilder {
             global_symbols,
             local_symbols,
         )?;
+
+        // Check if the loop variable is an array
+        if let IrLocation::Variable { name, descriptor } = &loop_var {
+            if descriptor.is_array {
+                return Err(IrBuilderError::NonArrayAccess(
+                    name.clone(),
+                    for_loop.location.clone(),
+                ));
+            }
+        }
 
         // Build and check initial value
         let initial_val = self.build_expression(&for_loop.initial_val, global_symbols, local_symbols)?;
