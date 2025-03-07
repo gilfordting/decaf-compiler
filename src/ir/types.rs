@@ -16,6 +16,7 @@ pub enum IrReturnType {
     Long,
     Bool,
     Void,
+    ImportReturn,
 }
 
 #[derive(Debug, Clone)]
@@ -167,6 +168,7 @@ pub enum IrValue {
     Int(i32),
     Long(i64),
     Bool(bool),
+    String(String),
 }
 
 #[derive(Debug, Clone)]

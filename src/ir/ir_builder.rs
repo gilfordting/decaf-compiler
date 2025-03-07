@@ -557,7 +557,7 @@ impl IrBuilder {
         // If not found locally, check if it's imported
         if local_symbols.imports.contains_key(&call.name) {
             // Build imported method call - no need to check arguments
-            return self.build_imported_method_call(call);
+            return self.build_imported_method_call(call, global_symbols, local_symbols);
         }
 
         Err(IrBuilderError::UndefinedMethod(
@@ -638,11 +638,82 @@ impl IrBuilder {
     fn build_imported_method_call(
         &self,
         call: &AstMethodCall,
+        global_symbols: &SymbolTable,
+        local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
-        // For imported methods, we might want to handle them differently
-        // This could involve looking up external method signatures or
-        // handling them specially during code generation
-        todo!("Implement imported method call handling")
+        // Create a basic method descriptor for the imported method
+        let descriptor = MethodDescriptor {
+            return_type: IrReturnType::ImportReturn,
+            params: Vec::new(),
+            location: call.location.clone(),
+        };
+
+        // Process arguments - just check that variables exist and literals are valid
+        let mut ir_args = Vec::new();
+        for arg in &call.args {
+            match arg {
+                AstArg::StringLiteral { raw_str, location } => {
+                    // String literals are allowed for imported methods
+                    ir_args.push(IrExpression::Literal(IrLiteral {
+                        value: IrValue::String(raw_str.clone()),
+                        resolved_type: IrVarType::None, // String literals don't have a Decaf type
+                    }));
+                }
+                AstArg::Expression(expr) => {
+                    match expr {
+                        AstExpression::Location(loc) => {
+                            // Check that the variable exists
+                            match loc {
+                                AstLocation::Variable { name, location } => {
+                                    if !local_symbols.variables.contains_key(name) && 
+                                       !global_symbols.variables.contains_key(name) {
+                                        return Err(IrBuilderError::UndefinedVariable(
+                                            name.clone(),
+                                            location.clone(),
+                                        ));
+                                    }
+                                    // Variable exists, build the expression
+                                    let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                                    ir_args.push(*ir_expr);
+                                }
+                                AstLocation::Array { name, index, location } => {
+                                    // Check that the array variable exists
+                                    if !local_symbols.variables.contains_key(name) && 
+                                       !global_symbols.variables.contains_key(name) {
+                                        return Err(IrBuilderError::UndefinedVariable(
+                                            name.clone(),
+                                            location.clone(),
+                                        ));
+                                    }
+                                    // Check that the index is valid
+                                    let _ = self.build_expression(index, global_symbols, local_symbols)?;
+                                    // Array and index are valid, build the expression
+                                    let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                                    ir_args.push(*ir_expr);
+                                }
+                            }
+                        }
+                        AstExpression::Literal(lit) => {
+                            // Just validate the literal
+                            let ir_literal = self.build_literal(lit)?;
+                            ir_args.push(IrExpression::Literal(ir_literal));
+                        }
+                        // For other expression types, just build and validate them
+                        _ => {
+                            let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
+                            ir_args.push(*ir_expr);
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(IrMethodCall {
+            name: call.name.clone(),
+            args: ir_args,
+            descriptor,
+            resolved_type: IrReturnType::ImportReturn,
+        })
     }
 
     fn build_location(
@@ -897,7 +968,10 @@ impl IrBuilder {
                 }
             }
 
-            AstExpression::Literal(lit) => self.build_literal(lit),
+            AstExpression::Literal(lit) => {
+                let ir_literal = self.build_literal(lit)?;
+                Ok(Box::new(IrExpression::Literal(ir_literal)))
+            },
 
             AstExpression::Location(loc) => {
                 let ir_loc = self.build_location(loc, global_symbols, local_symbols)?;
@@ -971,46 +1045,70 @@ impl IrBuilder {
         }
     }
 
-    fn build_literal(&self, lit: &AstLiteral) -> Result<Box<IrExpression>, IrBuilderError> {
-        let ir_literal = match lit {
+    fn build_literal(&self, literal: &AstLiteral) -> Result<IrLiteral, IrBuilderError> {
+        match literal {
             AstLiteral::Int { raw_str, location } => {
+                // Check if the integer is within the bounds of i32
                 match raw_str.parse::<i32>() {
-                    Ok(value) => IrLiteral {
+                    Ok(value) => Ok(IrLiteral {
                         value: IrValue::Int(value),
                         resolved_type: IrVarType::Int,
-                    },
+                    }),
                     Err(_) => {
-                        return Err(IrBuilderError::IntegerOutOfRange {
+                        // Integer is out of bounds for i32
+                        Err(IrBuilderError::IntegerOutOfRange {
                             value: raw_str.clone(),
                             typ: IrVarType::Int,
                             location: location.clone(),
-                        });
+                        })
                     }
                 }
-            }
+            },
             AstLiteral::Long { raw_str, location } => {
-                match raw_str.parse::<i64>() {
-                    Ok(value) => IrLiteral {
+                // Remove the 'L' suffix and check if the integer is within the bounds of i64
+                let num_str = raw_str.trim_end_matches('L');
+                match num_str.parse::<i64>() {
+                    Ok(value) => Ok(IrLiteral {
                         value: IrValue::Long(value),
                         resolved_type: IrVarType::Long,
-                    },
+                    }),
                     Err(_) => {
-                        return Err(IrBuilderError::IntegerOutOfRange {
+                        // Integer is out of bounds for i64
+                        Err(IrBuilderError::IntegerOutOfRange {
                             value: raw_str.clone(),
                             typ: IrVarType::Long,
                             location: location.clone(),
-                        });
+                        })
                     }
                 }
-            }
-            AstLiteral::Bool { value, .. } => IrLiteral {
+            },
+            AstLiteral::Bool { value, .. } => Ok(IrLiteral {
                 value: IrValue::Bool(matches!(value, AstBoolValue::True)),
                 resolved_type: IrVarType::Bool,
+            }),
+            AstLiteral::Char { raw_str, location } => {
+                // Convert the character to its ASCII value as an integer
+                // Assuming raw_str is a string like 'a'
+                if raw_str.len() >= 3 {
+                    // Extract the character between the quotes
+                    let ch = raw_str.chars().nth(1).unwrap_or('\0');
+                    let ascii_value = ch as i32;
+                    Ok(IrLiteral {
+                        value: IrValue::Int(ascii_value),
+                        resolved_type: IrVarType::Int,
+                    })
+                } else {
+                    // Handle invalid char literal
+                    Err(IrBuilderError::IntegerOutOfRange {
+                        value: raw_str.clone(),
+                        typ: IrVarType::Int,
+                        location: location.clone(),
+                    })
+                }
             },
-            AstLiteral::Char { .. } => todo!("Handle char literals"),
-        };
-
-        Ok(Box::new(IrExpression::Literal(ir_literal)))
+            // Handle other literal types as needed
+            _ => todo!("Implement other literal types"),
+        }
     }
 
     fn build_return(
@@ -1032,7 +1130,7 @@ impl IrBuilder {
                 });
             }
             
-            // Method returns value but return is empty
+            // Method returns non-void but return has no value
             (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool, None) => {
                 return Err(IrBuilderError::MissingReturnValue {
                     method_name: method_name.clone(),
@@ -1040,23 +1138,31 @@ impl IrBuilder {
                 });
             }
             
-            // Method returns value and return has value - check types match
+            // ImportReturn can handle any return value (or none)
+            (IrReturnType::ImportReturn, _) => {
+                // For imported methods, we don't validate return types
+                return Ok(IrReturn {
+                    value: ret.value.as_ref().map(|expr| self.build_expression(expr, global_symbols, local_symbols).unwrap()),
+                    resolved_type: method_desc.return_type.clone(),
+                });
+            }
+            
+            // Method returns non-void and return has value
             (return_type @ (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool), Some(expr)) => {
                 let value = self.build_expression(expr, global_symbols, local_symbols)?;
-                let expr_type = value.get_type();
                 
-                // Convert IrReturnType to IrVarType for comparison
+                // Check that the return value type matches the method return type
                 let expected_type = match return_type {
                     IrReturnType::Int => IrVarType::Int,
                     IrReturnType::Long => IrVarType::Long,
                     IrReturnType::Bool => IrVarType::Bool,
-                    IrReturnType::Void => unreachable!(),
+                    _ => unreachable!(),
                 };
                 
-                if expr_type != expected_type {
+                if value.get_type() != expected_type {
                     return Err(IrBuilderError::TypeMismatch {
                         expected: expected_type,
-                        found: expr_type,
+                        found: value.get_type(),
                         location: ret.location.clone(),
                     });
                 }
@@ -1067,7 +1173,7 @@ impl IrBuilder {
                 })
             }
             
-            // Method returns void and return is empty - OK
+            // Method returns void and return has no value
             (IrReturnType::Void, None) => {
                 Ok(IrReturn {
                     value: None,
@@ -1210,6 +1316,7 @@ impl TypedExpression for Box<IrExpression> {
                 IrReturnType::Long => IrVarType::Long,
                 IrReturnType::Bool => IrVarType::Bool,
                 IrReturnType::Void => IrVarType::None,
+                IrReturnType::ImportReturn => IrVarType::Int, // Assume imported methods return Int for type checking
             },
             IrExpression::Length { .. } => IrVarType::Int,
             IrExpression::Cast { to_type, .. } => to_type.clone(),

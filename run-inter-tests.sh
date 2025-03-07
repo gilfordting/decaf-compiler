@@ -5,17 +5,8 @@ GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
 
-# Build the project
-cargo build
-
-# Check if build was successful
-if [ $? -ne 0 ]; then
-    echo -e "${RED}Build failed. Exiting.${NC}"
-    exit 1
-fi
-
 # Directory containing test files
-TEST_DIR="tests"
+TEST_DIR="../public-tests/phase2-semantics/public"
 LEGAL_DIR="$TEST_DIR/legal"
 ILLEGAL_DIR="$TEST_DIR/illegal"
 
@@ -31,8 +22,8 @@ for test_file in "$LEGAL_DIR"/*.dcf; do
         TOTAL=$((TOTAL + 1))
         base_name=$(basename "$test_file" .dcf)
         
-        # Run the test with the inter flag
-        ./target/debug/decaf --inter "$test_file" > "output.txt" 2>&1
+        # Run the test with the inter flag using cargo run
+        cargo run -- -t inter "$test_file" > "output.txt" 2>&1
         
         # This test should pass
         if [ $? -eq 0 ]; then
@@ -54,8 +45,8 @@ for test_file in "$ILLEGAL_DIR"/*.dcf; do
         TOTAL=$((TOTAL + 1))
         base_name=$(basename "$test_file" .dcf)
         
-        # Run the test with the inter flag
-        ./target/debug/decaf --inter "$test_file" > "output.txt" 2>&1
+        # Run the test with the inter flag using cargo run
+        cargo run -- -t inter "$test_file" > "output.txt" 2>&1
         
         # This test should fail
         if [ $? -ne 0 ]; then
