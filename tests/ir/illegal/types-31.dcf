@@ -1,4 +1,4 @@
-// Rule 14: rel ops must be int or long, can be diff type
+// Rule 14: rel ops must be int or long, and same type
 
 void main() {
     int a, b[];
@@ -25,7 +25,6 @@ void main() {
     res = a <= o;
     res = a > o;
     res = a >= o;
-
     // long-int[] comparison
     res = x < b;
     res = x <= b;

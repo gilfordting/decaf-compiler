@@ -1,12 +1,16 @@
-// Rule 14: operand of unary minus must be int or long
+// Rule 14: rel ops must be int or long, and same type
 
 void main() {
-    int a, b[10];
-    long x, y[10];
-    bool m, n[10];
-    
-    a = -b;
-    x = -y;
-    m = -m;
-    m = -n;
+    int a, b;
+    long x, y;
+    // int-long comparison
+    res = a < x;
+    res = a <= x;
+    res = a > x;
+    res = a >= x;
+    // long-int comparison
+    res = y < b;
+    res = y <= b;
+    res = y > b;
+    res = y >= b;
 }

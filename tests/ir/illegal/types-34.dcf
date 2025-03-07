@@ -1,0 +1,22 @@
+// Rule 18: <location> and <expr> in compound assignment (+=, -=, *=, /=, %=) must be either int or long, and the same type; ++ and -- on location only when location is int or long
+
+void main() {
+    int a, b;
+    long x, y;
+    // int and long
+    a += x;
+    a -= x;
+    a *= x;
+    a /= x;
+    a %= x;
+    a++;
+    b--;
+    // long and int
+    x += a;
+    x -= a;
+    x *= a;
+    x /= a;
+    x %= a;
+    x++;
+    y--;
+}

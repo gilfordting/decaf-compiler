@@ -1,4 +1,4 @@
-// Rule 18: <location> and <expr> in compound assignment (+=, -=, *=, /=, %=) must both be either int or long; ++ and -- on location only when location is int or long
+// Rule 18: <location> and <expr> in compound assignment (+=, -=, *=, /=, %=) must be either int or long, and the same type; ++ and -- on location only when location is int or long
 
 void main() {
     int a, b, c[10];
