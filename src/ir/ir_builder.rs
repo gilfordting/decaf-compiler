@@ -245,7 +245,28 @@ impl IrBuilder {
         for var in &field.vars {
             let array_size = if let Some(size_literal) = &var.array_size {
                 match size_literal {
-                    AstLiteral::Int { raw_str, .. } => Some(raw_str.parse().unwrap()),
+                    AstLiteral::Int { raw_str, location } => {
+                        // Check if the array size is within bounds for i32
+                        match raw_str.parse::<i32>() {
+                            Ok(size) => {
+                                if size <= 0 {
+                                    return Err(IrBuilderError::IntegerOutOfRange {
+                                        value: raw_str.clone(),
+                                        typ: IrVarType::Int,
+                                        location: location.clone(),
+                                    });
+                                }
+                                Some(size as usize)
+                            }
+                            Err(_) => {
+                                return Err(IrBuilderError::IntegerOutOfRange {
+                                    value: raw_str.clone(),
+                                    typ: IrVarType::Int,
+                                    location: location.clone(),
+                                });
+                            }
+                        }
+                    }
                     _ => return Err(IrBuilderError::ArrayIndexNotInteger(var.location.clone())),
                 }
             } else {
