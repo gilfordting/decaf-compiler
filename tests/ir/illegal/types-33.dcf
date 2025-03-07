@@ -5,8 +5,6 @@ void main() {
     long x, y[10];
     bool m, n[10];
     
-    a = -b;
-    x = -y;
     m = -m;
     m = -n;
 }

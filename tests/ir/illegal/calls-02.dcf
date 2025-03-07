@@ -1,4 +1,4 @@
-bool func(int[] a, long[] b, bool[] c) {
+bool func(int a, long b, bool c) {
     return a[0] == 0 && b[0] == 0 && c[0];
 }
 

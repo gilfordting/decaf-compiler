@@ -1,9 +1,9 @@
 // Rule 14: rel ops must be int or long, and same type
 
 void main() {
-    int a, b[];
-    long x, y[];
-    bool m, n, o[];
+    int a, b[10];
+    long x, y[10];
+    bool m, n, o[10];
     bool res;
     // int-int[] comparison
     res = a < b;

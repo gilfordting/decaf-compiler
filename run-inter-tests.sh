@@ -10,6 +10,15 @@ TEST_DIR="tests/ir"
 LEGAL_DIR="$TEST_DIR/legal"
 ILLEGAL_DIR="$TEST_DIR/illegal"
 
+# Output directories
+OUTPUT_DIR="tests/ir/output"
+LEGAL_OUTPUT_DIR="$OUTPUT_DIR/legal"
+ILLEGAL_OUTPUT_DIR="$OUTPUT_DIR/illegal"
+
+# Create output directories if they don't exist
+mkdir -p "$LEGAL_OUTPUT_DIR"
+mkdir -p "$ILLEGAL_OUTPUT_DIR"
+
 # Debug information
 echo "Looking for tests in:"
 echo "Legal tests: $LEGAL_DIR"
@@ -40,8 +49,11 @@ FAILED_TESTS=()
 # Function to run test and filter out warnings
 run_test() {
     local test_file=$1
-    # Run cargo with warnings suppressed and redirect all output to /dev/null
-    RUSTFLAGS="-A warnings" cargo run --quiet -- -t inter "$test_file" > /dev/null 2> /dev/null
+    local output_dir=$2
+    local base_name=$(basename "$test_file" .dcf)
+    local output_file="$output_dir/$base_name.out"
+    # Run cargo with warnings suppressed and redirect output to .out file
+    RUSTFLAGS="-A warnings" cargo run --quiet -- -t inter "$test_file" -o "$output_file" > /dev/null 2> /dev/null
     return $?
 }
 
@@ -54,7 +66,7 @@ for test_file in "$LEGAL_DIR"/*.dcf; do
         
         echo "Running test: $base_name"
         # Run the test with warnings suppressed
-        run_test "$test_file"
+        run_test "$test_file" "$LEGAL_OUTPUT_DIR"
         
         # This test should pass
         if [ $? -eq 0 ]; then
@@ -77,7 +89,7 @@ for test_file in "$ILLEGAL_DIR"/*.dcf; do
         
         echo "Running test: $base_name"
         # Run the test with warnings suppressed
-        run_test "$test_file"
+        run_test "$test_file" "$ILLEGAL_OUTPUT_DIR"
         
         # This test should fail
         if [ $? -ne 0 ]; then

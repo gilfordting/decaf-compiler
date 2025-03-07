@@ -66,8 +66,12 @@ fn main() {
             let mut ir_builder = ir::ir_builder::IrBuilder::new();
             let ir = match ir_builder.build_program(&ast) {
                 Ok(ir) => ir,
-                Err(e) => {
-                    writeln!(writer, "IR builder error: {}", e).unwrap();
+                Err(errors) => {
+                    // Print all collected errors
+                    println!("IR builder errors:");
+                    for error in errors {
+                        writeln!(writer, "IR builder error: {}", error).unwrap();
+                    }
                     std::process::exit(1);
                 }
             };
