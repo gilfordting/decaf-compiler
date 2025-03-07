@@ -7,6 +7,7 @@ pub enum IrVarType {
     Int,
     Long,
     Bool,
+    None, // Added for void method calls used in expressions
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -47,7 +48,7 @@ pub struct IrProgram {
     pub methods: Vec<IrMethodDef>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrMethodDef {
     pub name: String,
     pub descriptor: MethodDescriptor,
@@ -55,13 +56,13 @@ pub struct IrMethodDef {
     pub body: Box<IrBlock>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrBlock {
     pub local_symbols: SymbolTable,
     pub statements: Vec<IrStatement>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum IrStatement {
     Assignment(IrAssignment),
     MethodCall(IrMethodCall),
@@ -73,14 +74,14 @@ pub enum IrStatement {
     Continue,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrAssignment {
     pub target: IrLocation,
     pub value: Box<IrExpression>,
     pub resolved_type: IrVarType,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum IrLocation {
     Variable {
         name: String,
@@ -93,7 +94,7 @@ pub enum IrLocation {
     },
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrMethodCall {
     pub name: String,
     pub args: Vec<IrExpression>,
@@ -101,7 +102,7 @@ pub struct IrMethodCall {
     pub resolved_type: IrReturnType,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum IrExpression {
     BinaryOp {
         op: IrBinaryOperator,
@@ -123,14 +124,14 @@ pub enum IrExpression {
     },
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum IrBinaryOperator {
     Arithmetic(IrArithmeticOp),
     Comparison(IrComparisonOp),
     Logical(IrLogicalOp),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum IrArithmeticOp {
     Add,
     Subtract,
@@ -139,7 +140,7 @@ pub enum IrArithmeticOp {
     Modulo,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum IrComparisonOp {
     LessThan,
     LessThanEqual,
@@ -149,33 +150,33 @@ pub enum IrComparisonOp {
     NotEqual,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum IrLogicalOp {
     And,
     Or,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrLiteral {
     pub value: IrValue,
     pub resolved_type: IrVarType,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum IrValue {
     Int(i32),
     Long(i64),
     Bool(bool),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrIfElse {
     pub condition: Box<IrExpression>,
     pub if_block: Box<IrBlock>,
     pub else_block: Option<Box<IrBlock>>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrForLoop {
     pub loop_var: IrLocation,
     pub initial_val: Box<IrExpression>,
@@ -184,13 +185,13 @@ pub struct IrForLoop {
     pub body: Box<IrBlock>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrWhileLoop {
     pub condition: Box<IrExpression>,
     pub body: Box<IrBlock>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IrReturn {
     pub value: Option<Box<IrExpression>>,
     pub resolved_type: IrReturnType,

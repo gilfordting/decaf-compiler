@@ -23,7 +23,7 @@ pub enum IrBuilderError {
     DuplicateImport(String, SourceLocation),
     UndefinedImport(String, SourceLocation),
     InvalidOperation {
-        op: AstEqualAssignType,
+        op_type: InvalidOperationType,
         type_name: IrVarType,
         location: SourceLocation,
     },
@@ -69,6 +69,16 @@ pub enum IrBuilderError {
         param_name: String,
         location: SourceLocation,
     },
+    VoidMethodInExpression {
+        method_name: String,
+        location: SourceLocation,
+    },
+}
+
+#[derive(Debug)]
+pub enum InvalidOperationType {
+    EqualAssign(AstEqualAssignType),
+    Increment(AstIncrementType),
 }
 
 pub struct IrBuilder {
@@ -188,7 +198,7 @@ impl IrBuilder {
             }
         }
 
-        let body = self.build_block(&method.body, &global_symbols, &mut local_symbols)?;
+        let body = self.build_block(&method.body, global_symbols, &local_symbols)?;
 
         Ok(IrMethodDef {
             name: method.name.clone(),
@@ -202,7 +212,7 @@ impl IrBuilder {
         &mut self,
         block: &AstBlock,
         global_symbols: &SymbolTable,
-        parent_symbols: &mut SymbolTable,
+        parent_symbols: &SymbolTable,
     ) -> Result<IrBlock, IrBuilderError> {
         let mut local_symbols = SymbolTable {
             variables: parent_symbols.variables.clone(),
@@ -299,6 +309,9 @@ impl IrBuilder {
                 self.exit_loop();
                 Ok(IrStatement::WhileLoop(result))
             }
+            AstStatement::IfElse(if_else) => {
+                Ok(IrStatement::IfElse(self.build_if_else(if_else, global_symbols, local_symbols)?))
+            }
             // Implement other statement conversions...
             _ => todo!("Implement other statement types"),
         }
@@ -330,7 +343,7 @@ impl IrBuilder {
         match assign {
             AstAssignment::EqualAssign { var, op, value } => {
                 // Build the target location
-                let target = self.build_location(var, global_symbols, local_symbols)?; // currently here
+                let target = self.build_location(var, global_symbols, local_symbols)?;
                 
                 // Build and type check the value expression
                 let value = self.build_expression(value, global_symbols, local_symbols)?;
@@ -372,7 +385,14 @@ impl IrBuilder {
                             }
                             IrVarType::Bool => {
                                 return Err(IrBuilderError::InvalidOperation {
-                                    op: op.clone(),
+                                    op_type: InvalidOperationType::EqualAssign(op.clone()),
+                                    type_name: target_type,
+                                    location: var.get_location().clone(),
+                                });
+                            }
+                            IrVarType::None => {
+                                return Err(IrBuilderError::InvalidOperation {
+                                    op_type: InvalidOperationType::EqualAssign(op.clone()),
                                     type_name: target_type,
                                     location: var.get_location().clone(),
                                 });
@@ -382,33 +402,36 @@ impl IrBuilder {
                 }
 
                 // For compound assignments, convert them to regular assignments with binary ops
-                let value = match op {
-                    AstEqualAssignType::Equal => value,
-                    _ => {
-                        let op = match op {
-                            AstEqualAssignType::PlusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Add),
-                            AstEqualAssignType::MinusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract),
-                            AstEqualAssignType::TimesEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply),
-                            AstEqualAssignType::DivideEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide),
-                            AstEqualAssignType::ModuloEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo),
-                            AstEqualAssignType::Equal => unreachable!(),
-                        };
-                        
-                        // Create a binary operation: target op= value  ->  target = target op value
-                        Box::new(IrExpression::BinaryOp {
+                if matches!(op, AstEqualAssignType::Equal) {
+                    // Simple assignment
+                    Ok(IrAssignment {
+                        target,
+                        value,
+                        resolved_type: target_type,
+                    })
+                } else {
+                    // Compound assignment
+                    let op = match op {
+                        AstEqualAssignType::PlusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Add),
+                        AstEqualAssignType::MinusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract),
+                        AstEqualAssignType::TimesEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply),
+                        AstEqualAssignType::DivideEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide),
+                        AstEqualAssignType::ModuloEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo),
+                        AstEqualAssignType::Equal => unreachable!(),
+                    };
+                    
+                    let target_clone = target.clone();
+                    Ok(IrAssignment {
+                        target,
+                        value: Box::new(IrExpression::BinaryOp {
                             op,
-                            left: Box::new(self.location_to_expression(&target)?),
+                            left: Box::new(self.location_to_expression(&target_clone)?),
                             right: value,
                             resolved_type: target_type.clone(),
-                        })
-                    }
-                };
-
-                Ok(IrAssignment {
-                    target,
-                    value,
-                    resolved_type: target_type,
-                })
+                        }),
+                        resolved_type: target_type,
+                    })
+                }
             }
             AstAssignment::Increment { var, op } => {
                 // Build the target location
@@ -425,7 +448,14 @@ impl IrBuilder {
                     IrVarType::Int | IrVarType::Long => (),
                     IrVarType::Bool => {
                         return Err(IrBuilderError::InvalidOperation {
-                            op: op.clone(),
+                            op_type: InvalidOperationType::Increment(op.clone()),
+                            type_name: target_type,
+                            location: var.get_location().clone(),
+                        });
+                    }
+                    IrVarType::None => {
+                        return Err(IrBuilderError::InvalidOperation {
+                            op_type: InvalidOperationType::Increment(op.clone()),
                             type_name: target_type,
                             location: var.get_location().clone(),
                         });
@@ -443,11 +473,12 @@ impl IrBuilder {
                     AstIncrementType::Decrement => IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract),
                 };
 
+                let target_clone = target.clone();
                 Ok(IrAssignment {
                     target,
                     value: Box::new(IrExpression::BinaryOp {
                         op,
-                        left: Box::new(self.location_to_expression(&target)?),
+                        left: Box::new(self.location_to_expression(&target_clone)?),
                         right: one,
                         resolved_type: target_type.clone(),
                     }),
@@ -459,7 +490,21 @@ impl IrBuilder {
 
     // Helper method to convert an IrLocation to an IrExpression
     fn location_to_expression(&self, location: &IrLocation) -> Result<IrExpression, IrBuilderError> {
-        Ok(IrExpression::Location(location.clone()))
+        match location {
+            IrLocation::Variable { name, descriptor } => {
+                Ok(IrExpression::Location(IrLocation::Variable {
+                    name: name.clone(),
+                    descriptor: descriptor.clone(),
+                }))
+            },
+            IrLocation::Array { name, index, descriptor } => {
+                Ok(IrExpression::Location(IrLocation::Array {
+                    name: name.clone(),
+                    index: index.clone(),
+                    descriptor: descriptor.clone(),
+                }))
+            }
+        }
     }
 
     // Implement other conversion methods for expressions, assignments, etc.
@@ -515,6 +560,9 @@ impl IrBuilder {
             });
         }
 
+        // Save the return type before we move descriptor
+        let return_type = descriptor.return_type.clone();
+
         // Convert and type check each argument
         let mut ir_args = Vec::new();
         for (arg, (param_name, expected_type)) in call.args.iter().zip(&descriptor.params) {
@@ -536,7 +584,8 @@ impl IrBuilder {
                                 });
                             }
                         }
-                        ir_args.push(ir_expr);
+                        // Unbox the expression before adding to ir_args
+                        ir_args.push(*ir_expr);
                     } else {
                         // For all other expressions (including array indexing), just do normal type checking
                         let ir_expr = self.build_expression(expr, &SymbolTable::default(), &SymbolTable::default())?;
@@ -550,7 +599,8 @@ impl IrBuilder {
                                 location: call.location.clone(),
                             });
                         }
-                        ir_args.push(ir_expr);
+                        // Unbox the expression before adding to ir_args
+                        ir_args.push(*ir_expr);
                     }
                 }
             }
@@ -560,7 +610,7 @@ impl IrBuilder {
             name: call.name.clone(),
             args: ir_args,
             descriptor,
-            resolved_type: descriptor.return_type,
+            resolved_type: return_type,
         })
     }
 
@@ -656,6 +706,25 @@ impl IrBuilder {
                 let left_type = left_expr.get_type();
                 let right_type = right_expr.get_type();
 
+                // Check for void method calls
+                if left_type == IrVarType::None {
+                    if let IrExpression::MethodCall(call) = &*left_expr {
+                        return Err(IrBuilderError::VoidMethodInExpression {
+                            method_name: call.name.clone(),
+                            location: location.clone(),
+                        });
+                    }
+                }
+                
+                if right_type == IrVarType::None {
+                    if let IrExpression::MethodCall(call) = &*right_expr {
+                        return Err(IrBuilderError::VoidMethodInExpression {
+                            method_name: call.name.clone(),
+                            location: location.clone(),
+                        });
+                    }
+                }
+
                 // Convert AST operator to IR operator and determine result type
                 let (ir_op, resolved_type) = match op {
                     // Arithmetic operators
@@ -691,6 +760,13 @@ impl IrBuilder {
                                 found: IrVarType::Bool,
                                 location: location.clone(),
                             }),
+                            IrVarType::None => {
+                                return Err(IrBuilderError::TypeMismatch {
+                                    expected: IrVarType::Int,
+                                    found: IrVarType::None,
+                                    location: location.clone(),
+                                });
+                            }
                         }
                     }
 
@@ -1028,7 +1104,7 @@ impl IrBuilder {
             loop_var,
             initial_val,
             condition,
-            update,
+            update: Box::new(update),
             body: Box::new(body),
         })
     }
@@ -1057,6 +1133,41 @@ impl IrBuilder {
             body: Box::new(body),
         })
     }
+
+    fn build_if_else(
+        &mut self,
+        if_else: &AstIfElse,
+        global_symbols: &SymbolTable,
+        local_symbols: &SymbolTable,
+    ) -> Result<IrIfElse, IrBuilderError> {
+        // Build and check condition
+        let condition = self.build_expression(&if_else.condition, global_symbols, local_symbols)?;
+        
+        // Verify condition is boolean
+        if condition.get_type() != IrVarType::Bool {
+            return Err(IrBuilderError::TypeMismatch {
+                expected: IrVarType::Bool,
+                found: condition.get_type(),
+                location: if_else.location.clone(),
+            });
+        }
+        
+        // Build if block
+        let if_block = self.build_block(&if_else.if_body, global_symbols, local_symbols)?;
+        
+        // Build else block if it exists
+        let else_block = if let Some(else_body) = &if_else.else_body {
+            Some(Box::new(self.build_block(else_body, global_symbols, local_symbols)?))
+        } else {
+            None
+        };
+        
+        Ok(IrIfElse {
+            condition,
+            if_block: Box::new(if_block),
+            else_block,
+        })
+    }
 }
 
 // Add a trait to get the type of an expression
@@ -1077,7 +1188,7 @@ impl TypedExpression for Box<IrExpression> {
                 IrReturnType::Int => IrVarType::Int,
                 IrReturnType::Long => IrVarType::Long,
                 IrReturnType::Bool => IrVarType::Bool,
-                IrReturnType::Void => panic!("Method call with void return type used in expression"),
+                IrReturnType::Void => IrVarType::None,
             },
             IrExpression::Length { .. } => IrVarType::Int,
             IrExpression::Cast { to_type, .. } => to_type.clone(),
@@ -1092,6 +1203,16 @@ impl Default for SymbolTable {
             variables: HashMap::new(),
             methods: HashMap::new(),
             imports: HashMap::new(),
+        }
+    }
+}
+
+// Add this implementation to get the location from an AstLocation
+impl AstLocation {
+    fn get_location(&self) -> &SourceLocation {
+        match self {
+            AstLocation::Variable { location, .. } => location,
+            AstLocation::Array { location, .. } => location,
         }
     }
 }

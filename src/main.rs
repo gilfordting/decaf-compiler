@@ -1,9 +1,11 @@
 mod add;
 mod ast;
+mod ir;
 mod parser;
 mod scanner;
 mod utils;
 use crate::ast::convert::AstGeneration;
+use crate::ir::ir_builder::IrBuilder;
 
 fn get_writer(output: &Option<std::path::PathBuf>) -> Box<dyn std::io::Write> {
     match output {
@@ -61,6 +63,9 @@ fn main() {
             };
             let ast = parse_tree.to_ast();
             writeln!(writer, "{:#?}", ast).unwrap();
+            let mut ir_builder = ir::ir_builder::IrBuilder::new();
+            let ir = ir_builder.build_program(&ast);
+            writeln!(writer, "{:#?}", ir).unwrap();
         }
         utils::cli::CompilerAction::Assembly => {
             todo!("assembly");
