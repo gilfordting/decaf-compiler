@@ -1131,17 +1131,33 @@ impl IrBuilder {
                                 location: location.clone(),
                             });
                         }
-
-                        let ir_op = match op {
-                            AstBinaryOperator::LessThan => IrBinaryOperator::Comparison(IrComparisonOp::LessThan),
-                            AstBinaryOperator::LessThanEqualTo => IrBinaryOperator::Comparison(IrComparisonOp::LessThanEqual),
-                            AstBinaryOperator::GreaterThan => IrBinaryOperator::Comparison(IrComparisonOp::GreaterThan),
-                            AstBinaryOperator::GreaterThanEqualTo => IrBinaryOperator::Comparison(IrComparisonOp::GreaterThanEqual),
-                            AstBinaryOperator::Equal => IrBinaryOperator::Comparison(IrComparisonOp::Equal),
-                            AstBinaryOperator::NotEqual => IrBinaryOperator::Comparison(IrComparisonOp::NotEqual),
-                            _ => unreachable!(),
-                        };
-                        (ir_op, IrVarType::Bool)
+                        
+                        match left_type {
+                            IrVarType::Int | IrVarType::Long => {
+                                let ir_op = match op {
+                                    AstBinaryOperator::LessThan => IrBinaryOperator::Comparison(IrComparisonOp::LessThan),
+                                    AstBinaryOperator::LessThanEqualTo => IrBinaryOperator::Comparison(IrComparisonOp::LessThanEqual),
+                                    AstBinaryOperator::GreaterThan => IrBinaryOperator::Comparison(IrComparisonOp::GreaterThan),
+                                    AstBinaryOperator::GreaterThanEqualTo => IrBinaryOperator::Comparison(IrComparisonOp::GreaterThanEqual),
+                                    AstBinaryOperator::Equal => IrBinaryOperator::Comparison(IrComparisonOp::Equal),
+                                    AstBinaryOperator::NotEqual => IrBinaryOperator::Comparison(IrComparisonOp::NotEqual),
+                                    _ => unreachable!(),
+                                };
+                                (ir_op, IrVarType::Bool)
+                            }
+                            IrVarType::Bool => return Err(IrBuilderError::TypeMismatch {
+                                expected: IrVarType::Int,
+                                found: IrVarType::Bool,
+                                location: location.clone(),
+                            }),
+                            IrVarType::None => {
+                                return Err(IrBuilderError::TypeMismatch {
+                                    expected: IrVarType::Int,
+                                    found: IrVarType::None,
+                                    location: location.clone(),
+                                });
+                            }
+                        }
                     }
 
                     // Logical operators
