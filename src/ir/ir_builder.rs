@@ -694,9 +694,9 @@ impl IrBuilder {
         // First check if it's a local/global method
         if let Some(descriptor) = local_symbols.methods.get(&call.name) {
             // Build method call with local method
-            return self.build_local_method_call(call, descriptor.clone());
+            return self.build_local_method_call(call, descriptor.clone(), global_symbols, local_symbols);
         }
-        // TODO: i dont think we need this code lmao
+        
         // If not found locally, check if it's imported
         if local_symbols.imports.contains_key(&call.name) {
             // Build imported method call - no need to check arguments
@@ -713,6 +713,8 @@ impl IrBuilder {
         &self,
         call: &AstMethodCall,
         descriptor: MethodDescriptor,
+        global_symbols: &SymbolTable,
+        local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
         // Check that the number of arguments matches the number of parameters
         if call.args.len() != descriptor.params.len() {
@@ -738,7 +740,7 @@ impl IrBuilder {
                     // Check if the expression is a direct reference to an array variable
                     if let AstExpression::Location(AstLocation::Variable { name, location }) = expr {
                         // Only check simple variable references, not array indexing
-                        let ir_expr = self.build_expression(expr, &SymbolTable::default(), &SymbolTable::default())?;
+                        let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
                         if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) = &*ir_expr {
                             if descriptor.is_array {
                                 return Err(IrBuilderError::ArrayParamNotSupported {
@@ -752,7 +754,7 @@ impl IrBuilder {
                         ir_args.push(*ir_expr);
                     } else {
                         // For all other expressions (including array indexing), just do normal type checking
-                        let ir_expr = self.build_expression(expr, &SymbolTable::default(), &SymbolTable::default())?;
+                        let ir_expr = self.build_expression(expr, global_symbols, local_symbols)?;
                         let arg_type = ir_expr.get_type();
                         if arg_type != *expected_type {
                             return Err(IrBuilderError::ArgumentTypeMismatch {
