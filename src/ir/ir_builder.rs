@@ -236,6 +236,7 @@ pub enum InvalidOperationType {
 pub struct IrBuilder {
     current_method: Option<String>,
     loop_depth: usize,  // Track how many nested loops we're in
+    errors: Vec<IrBuilderError>, // Add a field to collect errors
 }
 
 impl IrBuilder {
@@ -243,74 +244,124 @@ impl IrBuilder {
         Self {
             current_method: None,
             loop_depth: 0,
+            errors: Vec::new(),
         }
     }
 
-    pub fn build_program(&mut self, ast: &AstProgram) -> Result<IrProgram, IrBuilderError> {
+    // Helper method to add an error to the collection
+    fn add_error(&mut self, error: IrBuilderError) {
+        self.errors.push(error);
+    }
+
+    // Helper method to collect a result or add its error
+    fn collect_result<T>(&mut self, result: Result<T, IrBuilderError>) -> Option<T> {
+        match result {
+            Ok(value) => Some(value),
+            Err(error) => {
+                self.add_error(error);
+                None
+            }
+        }
+    }
+
+    pub fn build_program(&mut self, ast: &AstProgram) -> Result<IrProgram, Vec<IrBuilderError>> {
         // Build global symbol table first
         let mut global_symbols = SymbolTable::new();
         println!("Building global symbol table");
 
         // Add imports
         for import in &ast.imports {
-            if global_symbols.symbols.insert(
+            match global_symbols.symbols.insert(
                 import.name.clone(), 
                 Symbol::Import(import.location.clone())
-            ).is_some() {
-                return Err(IrBuilderError::DuplicateImport(
+            ) {
+                Some(_) => self.add_error(IrBuilderError::DuplicateImport(
                     import.name.clone(),
                     import.location.clone(),
-                ));
+                )),
+                None => {}
             }
         }
 
         // Add global variables
         for field in &ast.fields {
-            self.add_variables_to_symbol_table(&mut global_symbols.symbols, field)?;
+            if let Err(error) = self.add_variables_to_symbol_table(&mut global_symbols.symbols, field) {
+                self.add_error(error);
+            }
         }
 
-        // Add method declarations
-        // First add all method descriptors to symbol table
-        // First add all method descriptors to symbol table
+        // Process methods in a single pass - this prevents forward referencing
         let mut ir_methods = Vec::new();
-        println!("Adding method descriptors to symbol table");
+        println!("Processing methods in a single pass");
+        
+        // Create a clone of the global symbol table that will be updated as we process each method
+        let mut current_symbols = global_symbols.clone();
+        
         for method in &ast.methods {
-            let descriptor = self.build_method_descriptor(method)?;
-            let mut local_symbols = SymbolTable::new();
-            if global_symbols.symbols.insert(
-                method.name.clone(),
-                Symbol::Method(descriptor)
-            ).is_some() {
-                return Err(IrBuilderError::DuplicateMethod(
-                    method.name.clone(), 
-                    method.location.clone(),
-                ));
-            }
-            self.current_method = Some(method.name.clone());
-            ir_methods.push(self.build_method_def(method, &global_symbols)?);
-
-        }
-
-        // Check for main method with correct signature
-        match global_symbols.symbols.get("main") {
-            None => {
-                return Err(IrBuilderError::MissingMainMethod);
-            }
-            Some(symbol) => {
-                if let Symbol::Method(descriptor) = symbol {
-                    if descriptor.return_type != IrReturnType::Void || !descriptor.params.is_empty() {
-                        return Err(IrBuilderError::InvalidMainMethodSignature(descriptor.location.clone()));
+            // Build the method descriptor
+            match self.build_method_descriptor(method) {
+                Ok(descriptor) => {
+                    // Check for duplicate method
+                    if current_symbols.symbols.contains_key(&method.name) {
+                        self.add_error(IrBuilderError::DuplicateMethod(
+                            method.name.clone(), 
+                            method.location.clone(),
+                        ));
+                        continue; // Skip this method if duplicate
                     }
-                } else {
-                    return Err(IrBuilderError::MissingMainMethod);
+                    
+                    // Add the method descriptor to the current symbol table
+                    current_symbols.symbols.insert(
+                        method.name.clone(),
+                        Symbol::Method(descriptor.clone())
+                    );
+                    
+                    // Also add to the global symbol table for the final program
+                    global_symbols.symbols.insert(
+                        method.name.clone(),
+                        Symbol::Method(descriptor)
+                    );
+                    
+                    // Now build the method body using the current symbol table
+                    self.current_method = Some(method.name.clone());
+                    // Store the result in a local variable first to avoid multiple mutable borrows
+                    let method_result = self.build_method_def(method, &current_symbols);
+                    if let Some(method_def) = self.collect_result(method_result) {
+                        ir_methods.push(method_def);
+                    }
+                },
+                Err(error) => {
+                    self.add_error(error);
+                    // Skip this method if descriptor building failed
                 }
             }
         }
 
-        Ok(IrProgram {
-            global_symbols,
-            methods: ir_methods,
-        })
+        // Check for main method with correct signature
+        let mut has_main = false;
+        if let Some(symbol) = global_symbols.symbols.get("main") {
+            if let Symbol::Method(descriptor) = symbol {
+                if descriptor.return_type != IrReturnType::Void || !descriptor.params.is_empty() {
+                    self.add_error(IrBuilderError::InvalidMainMethodSignature(descriptor.location.clone()));
+                } else {
+                    has_main = true;
+                }
+            }
+        }
+        
+        if !has_main {
+            self.add_error(IrBuilderError::MissingMainMethod);
+        }
+
+        // Return all collected errors or the program
+        if self.errors.is_empty() {
+            Ok(IrProgram {
+                global_symbols,
+                methods: ir_methods,
+            })
+        } else {
+            Err(std::mem::take(&mut self.errors))
+        }
     }
 
     fn build_method_descriptor(&self, method: &AstMethodDef) -> Result<MethodDescriptor, IrBuilderError> {
@@ -333,16 +384,10 @@ impl IrBuilder {
         global_symbols: &SymbolTable,
     ) -> Result<IrMethodDef, IrBuilderError> {
         println!("Building method definition for '{}'", method.name);
-        let descriptor = global_symbols.symbols
-            .get(&method.name)
-            .cloned()
-            .ok_or_else(|| IrBuilderError::UndefinedMethod(
-                method.name.clone(),
-                method.location.clone(),
-            ))?;
         
+        // Get method descriptor
         let descriptor = match global_symbols.symbols.get(&method.name) {
-            Some(Symbol::Method(description)) => description,
+            Some(Symbol::Method(description)) => description.clone(),
             _ => return Err(IrBuilderError::UndefinedMethod(
                 method.name.clone(),
                 method.location.clone(),
@@ -373,7 +418,18 @@ impl IrBuilder {
             local_symbols.symbols.insert(param.name.clone(), Symbol::Variable(var_desc));
         }
 
-        let body = self.build_block(&method.body, &global_symbols, Some(local_symbols.clone()))?;
+        // Build the method body, collecting any errors
+        let body = match self.build_block(&method.body, global_symbols, Some(local_symbols.clone())) {
+            Ok(body) => body,
+            Err(error) => {
+                self.add_error(error);
+                // Create an empty block as a fallback
+                IrBlock {
+                    local_symbols: local_symbols.clone(),
+                    statements: Vec::new(),
+                }
+            }
+        };
 
         Ok(IrMethodDef {
             name: method.name.clone(),
@@ -400,13 +456,22 @@ impl IrBuilder {
 
         // Add local variables to symbol table
         for field in &block.fields {
-            self.add_variables_to_symbol_table(&mut local_symbols.symbols, field)?;
+            if let Err(error) = self.add_variables_to_symbol_table(&mut local_symbols.symbols, field) {
+                self.add_error(error);
+                // Continue processing other fields
+            }
         }
 
-        // Convert statements
+        // Convert statements, continuing after errors
         let mut statements = Vec::new();
         for stmt in &block.statements {
-            statements.push(self.build_statement(stmt, &local_symbols)?);
+            match self.build_statement(stmt, &local_symbols) {
+                Ok(ir_stmt) => statements.push(ir_stmt),
+                Err(error) => {
+                    self.add_error(error);
+                    // Skip this statement and continue with the next one
+                }
+            }
         }
 
         Ok(IrBlock {
@@ -1876,3 +1941,4 @@ impl SymbolTable {
         }
     }
 }
+
