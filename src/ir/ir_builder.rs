@@ -456,6 +456,25 @@ impl IrBuilder {
                 Ok(IrStatement::Assignment(self.build_assignment(assign, global_symbols, local_symbols)?))
             }
             AstStatement::MethodCall(call) => {
+                // Debug print for method calls
+                println!("Building method call: {} at {:?}", call.name, call.location);
+                
+                // Check if any arguments are variables
+                for (i, arg) in call.args.iter().enumerate() {
+                    if let AstArg::Expression(AstExpression::Location(AstLocation::Variable { name, location })) = arg {
+                        println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
+                        
+                        // Check if variable exists in local or global scope
+                        if local_symbols.lookup_variable(name).is_some() {
+                            println!("    Found in local scope");
+                        } else if global_symbols.variables.get(name).is_some() {
+                            println!("    Found in global scope");
+                        } else {
+                            println!("    NOT FOUND in any scope");
+                        }
+                    }
+                }
+                
                 Ok(IrStatement::MethodCall(self.build_method_call(call, global_symbols, local_symbols)?))
             }
             AstStatement::Return(ret) => {
@@ -486,10 +505,56 @@ impl IrBuilder {
                 Ok(IrStatement::WhileLoop(result))
             }
             AstStatement::IfElse(if_else) => {
+                println!("Building if-else at {:?}", if_else.location);
+                println!("  Condition: {:?}", if_else.condition);
+                
+                // Check variables in condition
+                self.debug_check_variables_in_expression(&if_else.condition, global_symbols, local_symbols);
+                
                 Ok(IrStatement::IfElse(self.build_if_else(if_else, global_symbols, local_symbols)?))
             }
             // Implement other statement conversions...
             _ => todo!("Implement other statement types"),
+        }
+    }
+    
+    // Helper method to debug variable lookups in expressions
+    fn debug_check_variables_in_expression(
+        &self,
+        expr: &AstExpression,
+        global_symbols: &SymbolTable,
+        local_symbols: &SymbolTable,
+    ) {
+        match expr {
+            AstExpression::Location(AstLocation::Variable { name, location }) => {
+                println!("    Variable '{}' at {:?}", name, location);
+                
+                // Check if variable exists in local or global scope
+                if local_symbols.lookup_variable(name).is_some() {
+                    println!("      Found in local scope");
+                } else if global_symbols.variables.get(name).is_some() {
+                    println!("      Found in global scope");
+                } else {
+                    println!("      NOT FOUND in any scope");
+                }
+            }
+            AstExpression::BinaryOp { left, right, .. } => {
+                println!("    Binary op");
+                self.debug_check_variables_in_expression(left, global_symbols, local_symbols);
+                self.debug_check_variables_in_expression(right, global_symbols, local_symbols);
+            }
+            AstExpression::MethodCall(call) => {
+                println!("    Method call: {}", call.name);
+                for (i, arg) in call.args.iter().enumerate() {
+                    if let AstArg::Expression(expr) = arg {
+                        println!("      Arg {}", i);
+                        self.debug_check_variables_in_expression(expr, global_symbols, local_symbols);
+                    }
+                }
+            }
+            _ => {
+                println!("    Other expression type: {:?}", expr);
+            }
         }
     }
 
@@ -703,18 +768,23 @@ impl IrBuilder {
         global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
+        println!("In build_method_call: {} at {:?}", call.name, call.location);
+        
         // First check if it's a local/global method
         if let Some(descriptor) = local_symbols.methods.get(&call.name) {
+            println!("  Found as local method");
             // Build method call with local method
             return self.build_local_method_call(call, descriptor.clone(), global_symbols, local_symbols);
         }
         
         // If not found locally, check if it's imported
         if local_symbols.imports.contains_key(&call.name) {
+            println!("  Found as imported method");
             // Build imported method call - no need to check arguments
             return self.build_imported_method_call(call, global_symbols, local_symbols);
         }
 
+        println!("  Method not found: {}", call.name);
         Err(IrBuilderError::UndefinedMethod(
             call.name.clone(),
             call.location.clone(),
@@ -822,8 +892,9 @@ impl IrBuilder {
                             // Check that the variable exists
                             match loc {
                                 AstLocation::Variable { name, location } => {
-                                    if !local_symbols.variables.contains_key(name) && 
-                                       !global_symbols.variables.contains_key(name) {
+                                    // Use lookup_variable to check in all parent scopes
+                                    if local_symbols.lookup_variable(name).is_none() && 
+                                       global_symbols.variables.get(name).is_none() {
                                         return Err(IrBuilderError::UndefinedVariable(
                                             name.clone(),
                                             location.clone(),
@@ -834,9 +905,9 @@ impl IrBuilder {
                                     ir_args.push(*ir_expr);
                                 }
                                 AstLocation::Array { name, index, location } => {
-                                    // Check that the array variable exists
-                                    if !local_symbols.variables.contains_key(name) && 
-                                       !global_symbols.variables.contains_key(name) {
+                                    // Use lookup_variable to check in all parent scopes
+                                    if local_symbols.lookup_variable(name).is_none() && 
+                                       global_symbols.variables.get(name).is_none() {
                                         return Err(IrBuilderError::UndefinedVariable(
                                             name.clone(),
                                             location.clone(),
@@ -1289,6 +1360,24 @@ impl IrBuilder {
             }
 
             AstExpression::MethodCall(call) => {
+                println!("Building method call expression: {} at {:?}", call.name, call.location);
+                
+                // Check if any arguments are variables
+                for (i, arg) in call.args.iter().enumerate() {
+                    if let AstArg::Expression(AstExpression::Location(AstLocation::Variable { name, location })) = arg {
+                        println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
+                        
+                        // Check if variable exists in local or global scope
+                        if local_symbols.lookup_variable(name).is_some() {
+                            println!("    Found in local scope");
+                        } else if global_symbols.variables.get(name).is_some() {
+                            println!("    Found in global scope");
+                        } else {
+                            println!("    NOT FOUND in any scope");
+                        }
+                    }
+                }
+                
                 let ir_call = self.build_method_call(call, global_symbols, local_symbols)?;
                 Ok(Box::new(IrExpression::MethodCall(ir_call)))
             }
@@ -1577,6 +1666,8 @@ impl IrBuilder {
         global_symbols: &SymbolTable,
         local_symbols: &SymbolTable,
     ) -> Result<IrIfElse, IrBuilderError> {
+        println!("Building if-else at {:?}", if_else.location);
+        
         // Build and check condition
         let condition = self.build_expression(&if_else.condition, global_symbols, local_symbols)?;
         
@@ -1589,11 +1680,13 @@ impl IrBuilder {
             });
         }
         
+        println!("  Building if block");
         // Build if block
         let if_block = self.build_block(&if_else.if_body, global_symbols, local_symbols)?;
         
         // Build else block if it exists
         let else_block = if let Some(else_body) = &if_else.else_body {
+            println!("  Building else block");
             Some(Box::new(self.build_block(else_body, global_symbols, local_symbols)?))
         } else {
             None
@@ -1653,5 +1746,32 @@ impl AstLocation {
             AstLocation::Variable { location, .. } => location,
             AstLocation::Array { location, .. } => location,
         }
+    }
+}
+
+// Add this implementation to SymbolTable to properly handle variable lookups
+impl SymbolTable {
+    pub fn lookup_variable(&self, name: &str) -> Option<&VariableDescriptor> {
+        // First check in current scope
+        if let Some(descriptor) = self.variables.get(name) {
+            return Some(descriptor);
+        }
+        
+        // If not found, manually traverse the parent chain
+        let mut current_parent = &self.parent;
+        while let Some(parent_box) = current_parent {
+            let parent = &**parent_box;
+            
+            // Check if variable exists in this parent scope
+            if let Some(descriptor) = parent.variables.get(name) {
+                return Some(descriptor);
+            }
+            
+            // Move to next parent
+            current_parent = &parent.parent;
+        }
+        
+        // Not found in any scope
+        None
     }
 }

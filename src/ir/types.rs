@@ -45,7 +45,7 @@ pub struct SymbolTable {
 
 impl SymbolTable {
     // Add a method to look up variables with shadowing
-    pub fn lookup_variable(&self, name: &str) -> Option<&VariableDescriptor> {
+    pub fn lookup_variable_recurse(&self, name: &str) -> Option<&VariableDescriptor> {
         // First check current scope
         if let Some(descriptor) = self.variables.get(name) {
             return Some(descriptor);
