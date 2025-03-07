@@ -343,14 +343,14 @@ pub enum CastExpr {
 pub struct IntCastExpr {
     pub int_keyword: Token,
     pub parens: (Token, Token),
-    pub value: Box<CastExpression>,
+    pub value: Box<Expression>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct LongCastExpr {
     pub long_keyword: Token,
     pub parens: (Token, Token),
-    pub value: Box<CastExpression>,
+    pub value: Box<Expression>,
 }
 
 // Length operation

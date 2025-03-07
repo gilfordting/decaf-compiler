@@ -22,8 +22,8 @@
 <logical_negation> -> '!' <unary_expr>
 <numerical_negation> -> '-' <unary_expr>
 <length> -> 'len' '(' <identifier> ')'
-<long_cast> -> 'long' '(' <cast_expr> ')'
-<int_cast> -> 'int' '(' <cast_expr> ')'
+<long_cast> -> 'long' '(' <expr> ')'
+<int_cast> -> 'int' '(' <expr> ')'
 <extern_args_method_call> -> <identifier> '(' <extern_arg> {',' <extern_arg>}* ')'
 <expr_method_call> -> <identifier> '(' <expr> {',' <expr>}* ')'
 <no_args_method_call> -> <identifier> '(' ')'

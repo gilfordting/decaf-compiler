@@ -1331,7 +1331,7 @@ impl Parser {
         assert!(contained);
         let keyword = self.parse_token().unwrap();
         let left = self.parse_token().unwrap();
-        let value = self.parse_cast_expression();
+        let value = self.parse_expression();
         let right = self.parse_token().unwrap();
         return match cast_type {
             CastType::Int => CastExpr::Int(IntCastExpr {
