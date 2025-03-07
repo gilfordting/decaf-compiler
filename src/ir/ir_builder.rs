@@ -1655,3 +1655,30 @@ impl AstLocation {
         }
     }
 }
+
+// Add this implementation to SymbolTable to properly handle variable lookups
+impl SymbolTable {
+    pub fn lookup_variable(&self, name: &str) -> Option<&VariableDescriptor> {
+        // First check in current scope
+        if let Some(descriptor) = self.variables.get(name) {
+            return Some(descriptor);
+        }
+        
+        // If not found, manually traverse the parent chain
+        let mut current_parent = &self.parent;
+        while let Some(parent_box) = current_parent {
+            let parent = &**parent_box;
+            
+            // Check if variable exists in this parent scope
+            if let Some(descriptor) = parent.variables.get(name) {
+                return Some(descriptor);
+            }
+            
+            // Move to next parent
+            current_parent = &parent.parent;
+        }
+        
+        // Not found in any scope
+        None
+    }
+}
