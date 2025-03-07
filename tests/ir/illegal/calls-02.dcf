@@ -1,0 +1,11 @@
+bool func(int[] a, long[] b, bool[] c) {
+    return a[0] == 0 && b[0] == 0 && c[0];
+}
+
+void main() {
+    // Non-import methods cannot take in arrays.
+    int a[10];
+    long b[10];
+    bool c[10];
+    func(a, b, c);
+}

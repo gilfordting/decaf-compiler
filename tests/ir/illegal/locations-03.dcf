@@ -1,0 +1,10 @@
+// Rule 9: id used as location needs to be local/global var or params
+
+void func() {
+    int i;
+}
+
+void main() {
+    func();
+    i = 100;  // variable out of scope cannot be used as location
+}

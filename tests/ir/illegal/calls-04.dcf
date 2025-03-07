@@ -1,0 +1,15 @@
+// Rule 5: Method calls used as expressions must return results
+
+void integer() {
+    return 1;
+}
+
+long longNum() {
+    return 20L;
+}
+
+void main () {
+    int a;
+    long b;
+    a = integer() + int(longNum());  // integer() does not return anything
+}

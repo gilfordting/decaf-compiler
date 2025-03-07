@@ -1,0 +1,44 @@
+// assignments are only for scalar values!
+// Rule 17: <location> and <expr> in assignment must have same type
+
+import rand;
+
+int integer() {
+    return 1;
+}
+
+long longNum() {
+    return 20L;
+}
+
+bool truthiness() {
+    return 1 != 0;
+}
+
+void main() {
+    int a, b[10];
+    long c, d[20];
+    bool e, f[30];
+
+    a = 0;
+    b[0] = 'A';
+    b[1] = rand();
+    b[2] = a;
+    b[3] = integer();
+    b[4] = int(c);
+    b[5] = len(b);
+    b[6] = -(4 + 5);
+
+    c = 0;
+    d[0] = c;
+    d[1] = longNum();
+    d[2] = long(a);
+    d[3] = -(4L + 5L);
+
+    e = true;
+    f[0] = e;
+    f[1] = truthiness();
+    f[2] = true && false;
+    f[3] = (a < b[0]) || (c != d[1]);
+    f[4] = !(a < c);
+}

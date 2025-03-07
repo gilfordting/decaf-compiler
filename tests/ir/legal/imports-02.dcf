@@ -1,0 +1,11 @@
+import printf;
+
+void main() {
+    // Import methods can also take in any type.
+    int a[10], b;
+    long x[10], y;
+    bool v;
+    b = 'c';
+    printf(a, b, x, y, v);
+    printf('a', 'b', 'c');
+}

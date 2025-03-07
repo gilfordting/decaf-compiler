@@ -1,0 +1,4 @@
+void main() {
+    long i;
+    i = 300; // no implicit casting allowed
+}

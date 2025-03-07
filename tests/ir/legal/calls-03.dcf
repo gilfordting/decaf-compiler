@@ -1,0 +1,26 @@
+// Rule 5: Method calls used as expressions must return results
+
+int integer() {
+    return 1;
+}
+
+long longNum() {
+    return 20L;
+}
+
+bool truthiness() {
+    return true;
+}
+
+void nothing() {
+
+}
+
+void main () {
+    int a;
+    long b;
+    bool c;
+    a = integer() + int(longNum());
+    c = truthiness() && !truthiness();
+    nothing();
+}

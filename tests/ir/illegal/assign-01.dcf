@@ -1,0 +1,13 @@
+// assignments are only for scalar values!
+// Rule 17: <location> and <expr> in assignment must have same type
+
+void main() {
+    int a, b[10];
+    long c, d[20];
+    bool e, f[30];
+
+    // None should work because LHS is an array pointer
+    b = a;
+    d = c;
+    f = e;
+}

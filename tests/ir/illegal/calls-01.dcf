@@ -1,0 +1,8 @@
+bool func(int a) {
+    return a == 0;
+}
+
+void main() {
+    // Non-import methods cannot take in string literals.
+    func("invalid");
+}

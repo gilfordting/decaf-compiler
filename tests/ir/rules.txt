@@ -1,0 +1,83 @@
+import declarations introduce methods that return int
+
+scopes:
+global (external methods/imports, global fields, method names)
+top local (params from method decl, top level block)
+TODO: conflict between params and top level
+regular local (field decls)
+Shadowing is possible, as long as not in same scope
+
+locations have int long bool int[] long[] bool[]
+locations have no default value (TODO: use before initializing?)
+
+Assignments are ONLY FOR SCALARS
+Loc and expr only when same type
+larger -> smaller is undefined, it's allowed
+Compound assign must be both int or both long
+++, -- only for int and long
+Write to method param is allowed
+Out of bounds write is undefined
+Methods without return type cannot be used in expression. Only as statement
+statements:
+- array index locations are not valid loop vars
+- ending condition must be bool
+expressions:
+- location evaluates to value contained
+- len() is on arrays only
+- rel ops for ints evaluate to bool
+- ! for bool only
+- out of bounds read is undefined behavior
+- casts can only convert between int and long
+imports:
+- treat as if return int
+- args to imports can be string literals
+- but NOT normal methods
+- do not need to verify that imports have correct # and type
+
+
+use true or false directly for bool expr
+
+1. no identifier declared twice in the same scope
+(includes import identifiers)
+
+2. no identifier used before declared
+
+3. has void main() (no params)
+
+4. #params and types in method call needs to match #params and types for method decl
+
+5. Method call used as expression: method return result
+
+6. String literal and array vars cannot be used as params to non-import methods. (a[0] fine)
+
+7. return statement cannot have return value unless it appears in body of method that has non-void return
+
+8. expression in return statement needs to have same type of declared result type in enclosing method def
+
+9. id used as location needs to be local/global var or params
+
+10. id in method statement (call) must be declared method or import
+
+11. for all <id> [<expr>]: id must be array type, <expr> must be int
+
+12. arg of len operator must be array var
+
+13. <expr> in if/while statement must be bool; also second expr in for
+
+14. operands of unary minus, arith ops and rel ops must be int or long; same with arith ops
+
+15. operands of eq ops must have same type (int/long/bool)
+
+16. operands of cond ops and logical not (!) must be bool
+
+17. <location> and <expr> in assignment must have same type
+
+18. <location> and <expr> in compound assignment (+=, -=, *=, /=, %=) must be both int or both long; ++ and -- for location
+
+19. all break and continue must be contained within body of for or while
+
+20. int() and long() only take int or long as input. int(expr) expr can be int
+
+21. int literals: −2147483648 to 2147483647 
+
+22. −9223372036854775808 ≤ long ≤ 9223372036854775807

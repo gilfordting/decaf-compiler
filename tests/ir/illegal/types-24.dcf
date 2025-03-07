@@ -1,0 +1,7 @@
+// Rule 11: For all locations with <id> [<expr>]: id must be array type, <expr> must be int
+
+void main() {
+    long x[20], y, z;
+    bool m[5], n;
+    y = x[y < z];
+}

@@ -1,0 +1,25 @@
+// Rule 4: #params and types in method call needs to match #params and types for method decl
+
+void zero() {
+
+}
+
+void one(int a) {
+
+}
+
+void two(int a, int b) {
+
+}
+
+void three(int a, int b, int c) {
+
+}
+
+void main() {
+    int a, b, c;
+    zero(a);  // expected 0 args, got 1
+    one(a);
+    two(a, b);
+    three(a, b, c);
+}

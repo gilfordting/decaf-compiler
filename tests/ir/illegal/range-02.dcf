@@ -1,0 +1,4 @@
+void main() {
+    int i;
+    i = 0x80000000; // just past upper range
+}

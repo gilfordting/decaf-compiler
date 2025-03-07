@@ -1,0 +1,8 @@
+void main() {
+    // Range checking for int literals, hex format.
+    int a, b, c, d;
+    a = 0x7FFFFFFF;  //  2147483647
+    b = 0xBEBC200;   //  2000000000
+    c = -0xBEBC200;  // -2000000000
+    d = -0x80000000; // -2147483648
+}

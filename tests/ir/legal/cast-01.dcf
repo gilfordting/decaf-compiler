@@ -1,0 +1,8 @@
+void main() {
+    // int casts
+    int a, b, c, d;
+    a = int(b);
+    b = int(15L);  // can take either int or long as input
+    c = int(5 + 10);  // expressions also allowed
+    d = int('C');  // char literals evaluate to int
+}

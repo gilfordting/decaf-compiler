@@ -1,0 +1,8 @@
+// Rule 10: identifier in method call statement must be declared method or import
+void main() {
+    int i;
+    bool v;
+    print("hello");
+    i = getValue();
+    v = isInt(35);
+}

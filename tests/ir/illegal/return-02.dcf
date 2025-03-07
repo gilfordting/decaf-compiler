@@ -1,0 +1,11 @@
+// Rule 7: return statement cannot have return value unless it appears in body of method that has non-void return
+
+// Rule 8: expression in return statement needs to have same type of declared result type in enclosing method def
+
+int func() {
+    return true;
+}
+
+void main() {
+    
+}

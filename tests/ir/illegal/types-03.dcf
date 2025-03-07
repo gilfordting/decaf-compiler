@@ -1,0 +1,6 @@
+void main() {
+    // Rule 16: operands of conditional operations and logical not (!) must be of type bool
+    int i, j;
+    bool a;
+    a = i && j;  // cannot do && on ints
+}

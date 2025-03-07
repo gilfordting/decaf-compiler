@@ -1,0 +1,5 @@
+void main() {
+    // Rule 12: arg of len operator must be array var
+    int a, b;
+    b = len(a);
+}

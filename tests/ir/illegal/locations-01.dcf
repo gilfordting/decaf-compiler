@@ -1,0 +1,13 @@
+// Rule 9: id used as location needs to be local/global var or params
+
+int i, j, k;
+
+int func(int a, int b, int c) {
+    a++;
+    b += i;
+    return a + b + c + j;
+}
+
+void main() {
+    func = 1;  // declared function name cannot be used as location
+}

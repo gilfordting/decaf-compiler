@@ -1,0 +1,6 @@
+// Rule 11: For all locations with <id> [<expr>]: id must be array type, <expr> must be int
+
+void main() {
+    int a[10], b, c;
+    b[10] = 5;  // b is not an array
+}

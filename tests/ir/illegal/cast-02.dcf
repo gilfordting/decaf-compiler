@@ -1,0 +1,5 @@
+void main() {
+    int a, b;
+    long c;
+    c = long(a < b);  // cannot cast boolean expression
+}

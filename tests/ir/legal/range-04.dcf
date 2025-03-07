@@ -1,0 +1,6 @@
+void main() {
+    // Range checking for long literals, hex format.
+    long a, b;
+    a = 0x7FFFFFFFFFFFFFFFL;
+    b = -0x8000000000000000L;
+}

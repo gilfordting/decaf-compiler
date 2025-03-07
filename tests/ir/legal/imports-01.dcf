@@ -1,0 +1,9 @@
+import printf;
+
+void main() {
+    // Import methods can take in string literals and array vars.
+    int a[10], b[10];
+    printf("hello");
+    printf(a);
+    printf("array b starts here: ", b);
+}

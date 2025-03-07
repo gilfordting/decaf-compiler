@@ -1,0 +1,6 @@
+void main() {
+    // Range checking for long literals, decimal format.
+    long a, b;
+    a = 9223372036854775807L;
+    b = -9223372036854775808L;
+}

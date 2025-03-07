@@ -1,0 +1,8 @@
+// Rule 11: For all locations with <id> [<expr>]: id must be array type, <expr> must be int
+
+void main() {
+    int a[10], b, c;
+    long x[20], y, z;
+    bool m[5], n;
+    b = a[n];  // cannot use bool as index
+}

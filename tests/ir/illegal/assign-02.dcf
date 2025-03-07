@@ -1,0 +1,45 @@
+// assignments are only for scalar values!
+// Rule 17: <location> and <expr> in assignment must have same type
+
+void main() {
+    int a, b[10];
+    long c, d[20];
+    bool e, f[30];
+
+    // All of these have mismatched types. Exhaustive!
+    a = b;
+    a = c;
+    a = d;
+    a = e;
+    a = f;
+
+    b = a;
+    b = c;
+    b = d;
+    b = e;
+    b = f;
+
+    c = a;
+    c = b;
+    c = d;
+    c = e;
+    c = f;
+
+    d = a;
+    d = b;
+    d = c;
+    d = e;
+    d = f;
+
+    e = a;
+    e = b;
+    e = c;
+    e = d;
+    e = f;
+
+    f = a;
+    f = b;
+    f = c;
+    f = d;
+    f = e;
+}

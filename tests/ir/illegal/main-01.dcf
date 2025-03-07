@@ -1,0 +1,9 @@
+int f() {
+
+}
+
+long g() {
+
+}
+
+// Missing void main()

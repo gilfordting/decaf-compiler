@@ -1,0 +1,8 @@
+// Rule 15: operands of eq ops must have same type (int/long/bool)
+
+void main() {
+    int a;
+    long b;
+    bool c;
+    c = (a == b); // cannot compare int and long
+}

@@ -1,0 +1,34 @@
+// Rule 11: For all locations with <id> [<expr>]: id must be array type, <expr> must be int
+
+import random;
+
+int f() {
+    return 1;
+}
+
+void main() {
+    int a[10], b, c;
+    long x[20], y, z;
+    bool m[5], n;
+    b = a[c];
+    b = a[f()];
+    b = a[random("seed")];
+    b = a['A'];
+    b = a[0];
+    b = a[len(x)];
+    y = x[int(z)];
+    y = x[a+b];
+    n = m[-100];
+    n = m[(b - 3)];
+
+    a[c] = b;
+    a[f()] = b;
+    a[random("seed")] = b;
+    a['A'] = b;
+    a[0] = b;
+    a[len(x)] = b;
+    x[int(z)] = y;
+    x[a+b] = y;
+    m[-100] = n;
+    m[(b - 3)] = n;
+}

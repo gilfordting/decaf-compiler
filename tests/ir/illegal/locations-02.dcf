@@ -1,0 +1,7 @@
+// Rule 9: id used as location needs to be local/global var or params
+
+import var;
+
+void main() {
+    var = 100;  // imported function cannot be used as location
+}

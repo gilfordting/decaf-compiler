@@ -1,0 +1,10 @@
+// Rule 13: Expressions in if/while statements must be bool, as well as second expression in for
+
+import print;
+
+void main() {
+    int a;
+    if (a) {
+        print("should never get here");
+    }
+}

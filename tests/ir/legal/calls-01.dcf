@@ -1,0 +1,11 @@
+bool func(int a, int b, long c, long d, bool e) {
+    return (a < b) && (c > d) && e;
+}
+
+void main() {
+    // Non-import methods cannot take in string literals and array vars, but any other type is fine.
+    int a[10], b;
+    long x[10], y;
+    bool v;
+    func(a[0], b, x[5], y, v);
+}

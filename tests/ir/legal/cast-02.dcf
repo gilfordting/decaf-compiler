@@ -1,0 +1,8 @@
+void main() {
+    // long casts
+    long a, b, c, d;
+    a = long(b);
+    b = long(15);  // can take either int or long as input
+    c = long(5L + 10L);  // expressions also allowed
+    d = long('C');  // char literals evaluate to int
+}
