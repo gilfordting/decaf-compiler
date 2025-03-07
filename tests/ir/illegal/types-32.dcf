@@ -1,9 +1,18 @@
 // Rule 14: rel ops must be int or long, and same type
 
 void main() {
-    int a, b[10];
-    long x, y[10];
-    
-    a = -b;
-    x = -y;
+    int a;
+    long x;
+    bool res;
+    // int-long comparison
+    res = a < x;
+    res = a <= x;
+    res = a > x;
+    res = a >= x;
+
+    // long-int comparison
+    res = x < a;
+    res = x <= a;
+    res = x > a;
+    res = x >= a;
 }

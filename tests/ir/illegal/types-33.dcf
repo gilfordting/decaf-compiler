@@ -1,10 +1,18 @@
-// Rule 14: operand of unary minus must be int or long
+// Rule 18: <location> and <expr> in compound assignment (+=, -=, *=, /=, %=) must be either int or long, and the same type; ++ and -- on location only when location is int or long
 
 void main() {
-    int a, b[10];
-    long x, y[10];
-    bool m, n[10];
-    
-    m = -m;
-    m = -n;
+    int a, b;
+    long x, y;
+    // int and long
+    a += x;
+    a -= x;
+    a *= x;
+    a /= x;
+    a %= x;
+    // long and int
+    x += a;
+    x -= a;
+    x *= a;
+    x /= a;
+    x %= a;
 }
