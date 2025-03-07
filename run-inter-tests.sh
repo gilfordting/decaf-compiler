@@ -6,7 +6,7 @@ RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 # Directory containing test files
-TEST_DIR="/Users/akshayattaluri/Downloads/tests"
+TEST_DIR="tests/ir"
 LEGAL_DIR="$TEST_DIR/legal"
 ILLEGAL_DIR="$TEST_DIR/illegal"
 
@@ -35,12 +35,13 @@ echo "Illegal test files:"
 TOTAL=0
 FAILED=0
 PASSED=0
+FAILED_TESTS=()
 
 # Function to run test and filter out warnings
 run_test() {
     local test_file=$1
-    # Run cargo with warnings suppressed
-    RUSTFLAGS="-A warnings" cargo run --quiet -- -t inter "$test_file" > "output.txt" 2> "errors.txt"
+    # Run cargo with warnings suppressed and redirect all output to /dev/null
+    RUSTFLAGS="-A warnings" cargo run --quiet -- -t inter "$test_file" > /dev/null 2> /dev/null
     return $?
 }
 
@@ -62,10 +63,7 @@ for test_file in "$LEGAL_DIR"/*.dcf; do
         else
             echo -e "${RED}FAIL${NC}: $base_name"
             FAILED=$((FAILED + 1))
-            echo "Output:"
-            cat "output.txt"
-            echo "Errors:"
-            grep -v "warning:" "errors.txt" || true
+            FAILED_TESTS+=("$base_name (legal)")
         fi
     fi
 done
@@ -88,18 +86,24 @@ for test_file in "$ILLEGAL_DIR"/*.dcf; do
         else
             echo -e "${RED}FAIL${NC}: $base_name (unexpected success)"
             FAILED=$((FAILED + 1))
+            FAILED_TESTS+=("$base_name (illegal)")
         fi
     fi
 done
-
-# Clean up
-rm -f "output.txt" "errors.txt"
 
 # Print summary
 echo -e "\n-----------------------------"
 echo "Total tests: $TOTAL"
 echo -e "${GREEN}Passed: $PASSED${NC}"
 echo -e "${RED}Failed: $FAILED${NC}"
+
+# Print failed tests if any
+if [ $FAILED -gt 0 ]; then
+    echo -e "\nFailed tests:"
+    for test in "${FAILED_TESTS[@]}"; do
+        echo -e "${RED}$test${NC}"
+    done
+fi
 
 # Exit with failure if any tests failed
 if [ $FAILED -gt 0 ]; then

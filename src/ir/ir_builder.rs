@@ -13,6 +13,7 @@ pub enum IrBuilderError {
         expected: IrVarType,
         found: IrVarType,
         location: SourceLocation,
+        array_mismatch: bool,
     },
     ArrayIndexNotInteger(SourceLocation),
     NonArrayLength(String, SourceLocation),
@@ -46,6 +47,7 @@ pub enum IrBuilderError {
         expected: IrVarType,
         found: IrVarType,
         location: SourceLocation,
+        array_mismatch: bool,
     },
     StringLiteralNotSupported(SourceLocation),
     MissingMainMethod,
@@ -95,9 +97,9 @@ impl fmt::Display for IrBuilderError {
             IrBuilderError::UndefinedMethod(name, loc) => {
                 write!(f, "Error at {}: Undefined method '{}'", loc, name)
             }
-            IrBuilderError::TypeMismatch { expected, found, location } => {
-                write!(f, "Error at {}: Type mismatch, expected '{}' but found '{}'", 
-                       location, expected, found)
+            IrBuilderError::TypeMismatch { expected, found, location, array_mismatch } => {
+                write!(f, "Error at {}: Type mismatch, expected '{}' but found '{}' {}", 
+                       location, expected, found, if *array_mismatch { " (array mismatch)" } else { "" })
             }
             IrBuilderError::ArrayIndexNotInteger(loc) => {
                 write!(f, "Error at {}: Array index must be an integer", loc)
@@ -133,9 +135,9 @@ impl fmt::Display for IrBuilderError {
                 write!(f, "Error at {}: Method '{}' expects {} arguments but found {}", 
                        location, method_name, expected, found)
             }
-            IrBuilderError::ArgumentTypeMismatch { method_name, param_name, expected, found, location } => {
-                write!(f, "Error at {}: Method '{}' parameter '{}' expects type '{}' but found '{}'", 
-                       location, method_name, param_name, expected, found)
+            IrBuilderError::ArgumentTypeMismatch { method_name, param_name, expected, found, location, array_mismatch } => {
+                write!(f, "Error at {}: Method '{}' parameter '{}' expects type '{}' but found '{}' {}", 
+                       location, method_name, param_name, expected, found, if *array_mismatch { " (array mismatch)" } else { "" })
             }
             IrBuilderError::StringLiteralNotSupported(loc) => {
                 write!(f, "Error at {}: String literals are not supported in this context", loc)
@@ -429,9 +431,9 @@ impl IrBuilder {
             let array_size = if let Some(size_literal) = &var.array_size {
                 match size_literal {
                     AstLiteral::Int { raw_str, location } => {
-                        // Check if the array size is within bounds for i32
-                        match raw_str.parse::<i32>() {
-                            Ok(size) => {
+                        // Use the helper function to check bounds
+                        match self.check_int_bounds(raw_str, false, location)? {
+                            IrValue::Int(size) => {
                                 if size <= 0 {
                                     return Err(IrBuilderError::IntegerOutOfRange {
                                         value: raw_str.clone(),
@@ -440,14 +442,8 @@ impl IrBuilder {
                                     });
                                 }
                                 Some(size as usize)
-                            }
-                            Err(_) => {
-                                return Err(IrBuilderError::IntegerOutOfRange {
-                                    value: raw_str.clone(),
-                                    typ: IrVarType::Int,
-                                    location: location.clone(),
-                                });
-                            }
+                            },
+                            _ => unreachable!(),
                         }
                     }
                     _ => return Err(IrBuilderError::ArrayIndexNotInteger(var.location.clone())),
@@ -619,6 +615,7 @@ impl IrBuilder {
                                 expected: target_type,
                                 found: value.get_type(),
                                 location: var.get_location().clone(),
+                                array_mismatch: matches!(*value.clone(), IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array),
                             });
                         }
                     }
@@ -636,6 +633,7 @@ impl IrBuilder {
                                         expected: target_type,
                                         found: value.get_type(),
                                         location: var.get_location().clone(),
+                                        array_mismatch: false,
                                     });
                                 }
                             }
@@ -693,6 +691,17 @@ impl IrBuilder {
                 // Build the target location
                 let target = self.build_location(var, local_symbols)?;
                 
+                // Check if we're trying to increment an array variable (but allow array element access)
+                if let IrLocation::Variable { name, descriptor } = &target {
+                    if descriptor.is_array {
+                        return Err(IrBuilderError::InvalidOperation {
+                            op_type: InvalidOperationType::Increment(op.clone()),
+                            type_name: descriptor.var_type.clone(),
+                            location: var.get_location().clone(),
+                        });
+                    }
+                }
+                
                 // Get the target type
                 let target_type = match &target {
                     IrLocation::Variable { descriptor, .. } => descriptor.var_type.clone(),
@@ -717,6 +726,7 @@ impl IrBuilder {
                         });
                     }
                 }
+
 
                 // Convert increment/decrement to += 1 or -= 1
                 let one = Box::new(IrExpression::Literal(IrLiteral {
@@ -849,7 +859,7 @@ impl IrBuilder {
                     if let AstExpression::Location(AstLocation::Variable { name, location }) = expr {
                         // Only check simple variable references, not array indexing
                         let ir_expr = self.build_expression(expr, local_symbols)?;
-                        if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) = &*ir_expr {
+                        if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) = ir_expr.as_ref() {
                             if descriptor.is_array {
                                 return Err(IrBuilderError::ArrayParamNotSupported {
                                     method_name: call.name.clone(),
@@ -863,19 +873,22 @@ impl IrBuilder {
                     } else {
                         // For all other expressions (including array indexing), just do normal type checking
                         let ir_expr = self.build_expression(expr, local_symbols)?;
-                    let arg_type = ir_expr.get_type();
-                    if arg_type != *expected_type {
-                        return Err(IrBuilderError::ArgumentTypeMismatch {
-                            method_name: call.name.clone(),
-                            param_name: param_name.clone(),
-                            expected: expected_type.clone(),
-                            found: arg_type,
-                            location: call.location.clone(),
-                        });
-                    }
-                        // Unbox the expression before adding to ir_args
+                        let arg_type = ir_expr.get_type();
+                        let is_array_mismatch = matches!(ir_expr.as_ref(), IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array);
+
+                        if arg_type != *expected_type || is_array_mismatch {
+                            return Err(IrBuilderError::ArgumentTypeMismatch {
+                                method_name: call.name.clone(),
+                                param_name: param_name.clone(),
+                                expected: expected_type.clone(),
+                                found: arg_type,
+                                location: call.location.clone(),
+                                array_mismatch: is_array_mismatch,
+                            });
+                        }
+                        // Now you can safely move out of ir_expr
                         ir_args.push(*ir_expr);
-                }
+                    }
                 }
             }
         }
@@ -1030,6 +1043,15 @@ impl IrBuilder {
                     ));
                 }
 
+                // Check if index expression is an array
+                if matches!(&*index_expr, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
+                    return Err(IrBuilderError::ArrayParamNotSupported {
+                        method_name: self.current_method.clone().unwrap(),
+                        param_name: name.clone(),
+                        location: location.clone(),
+                    });
+                }
+
                 Ok(IrLocation::Array {
                     name: name.clone(),
                     index: index_expr,
@@ -1052,9 +1074,28 @@ impl IrBuilder {
                 let left_type = left_expr.get_type();
                 let right_type = right_expr.get_type();
 
+                let left_is_array = matches!(left_expr.as_ref(), IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array);
+                let right_is_array = matches!(right_expr.as_ref(), IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array);
+
+                if left_is_array {
+                    return Err(IrBuilderError::TypeMismatch {
+                        expected: IrVarType::Int,
+                        found: left_type,
+                        location: location.clone(),
+                        array_mismatch: true,
+                    });
+                }
+                if right_is_array {
+                    return Err(IrBuilderError::TypeMismatch {
+                        expected: IrVarType::Int,
+                        found: right_type,
+                        location: location.clone(),
+                        array_mismatch: true,
+                    });
+                }
                 // Check for void method calls
                 if left_type == IrVarType::None {
-                    if let IrExpression::MethodCall(call) = &*left_expr {
+                    if let IrExpression::MethodCall(call) = left_expr.as_ref() {
                         return Err(IrBuilderError::VoidMethodInExpression {
                             method_name: call.name.clone(),
                             location: location.clone(),
@@ -1063,7 +1104,7 @@ impl IrBuilder {
                 }
                 
                 if right_type == IrVarType::None {
-                    if let IrExpression::MethodCall(call) = &*right_expr {
+                    if let IrExpression::MethodCall(call) = right_expr.as_ref() {
                         return Err(IrBuilderError::VoidMethodInExpression {
                             method_name: call.name.clone(),
                             location: location.clone(),
@@ -1085,6 +1126,7 @@ impl IrBuilder {
                                 expected: left_type,
                                 found: right_type,
                                 location: location.clone(),
+                                array_mismatch: false,
                             });
                         }
 
@@ -1105,12 +1147,14 @@ impl IrBuilder {
                                 expected: IrVarType::Int,
                                 found: IrVarType::Bool,
                                 location: location.clone(),
+                                array_mismatch: false,
                             }),
                             IrVarType::None => {
                                 return Err(IrBuilderError::TypeMismatch {
                                     expected: IrVarType::Int,
                                     found: IrVarType::None,
                                     location: location.clone(),
+                                    array_mismatch: false,
                                 });
                             }
                         }
@@ -1120,41 +1164,67 @@ impl IrBuilder {
                     AstBinaryOperator::LessThan |
                     AstBinaryOperator::LessThanEqualTo |
                     AstBinaryOperator::GreaterThan |
-                    AstBinaryOperator::GreaterThanEqualTo |
-                    AstBinaryOperator::Equal |
-                    AstBinaryOperator::NotEqual => {
-                        // Require exact type matches for comparisons
-                        if left_type != right_type {
-                            return Err(IrBuilderError::TypeMismatch {
-                                expected: left_type,
-                                found: right_type,
-                                location: location.clone(),
-                            });
-                        }
-                        
-                        match left_type {
-                            IrVarType::Int | IrVarType::Long => {
+                    AstBinaryOperator::GreaterThanEqualTo => {
+                        // Check that both operands are numeric types
+                        match (left_type, right_type) {
+                            (IrVarType::Int | IrVarType::Long, IrVarType::Int | IrVarType::Long) => {
                                 let ir_op = match op {
                                     AstBinaryOperator::LessThan => IrBinaryOperator::Comparison(IrComparisonOp::LessThan),
                                     AstBinaryOperator::LessThanEqualTo => IrBinaryOperator::Comparison(IrComparisonOp::LessThanEqual),
                                     AstBinaryOperator::GreaterThan => IrBinaryOperator::Comparison(IrComparisonOp::GreaterThan),
                                     AstBinaryOperator::GreaterThanEqualTo => IrBinaryOperator::Comparison(IrComparisonOp::GreaterThanEqual),
-                                    AstBinaryOperator::Equal => IrBinaryOperator::Comparison(IrComparisonOp::Equal),
-                                    AstBinaryOperator::NotEqual => IrBinaryOperator::Comparison(IrComparisonOp::NotEqual),
                                     _ => unreachable!(),
                                 };
                                 (ir_op, IrVarType::Bool)
                             }
-                            IrVarType::Bool => return Err(IrBuilderError::TypeMismatch {
-                                expected: IrVarType::Int,
-                                found: IrVarType::Bool,
+                            (IrVarType::Bool, _) | (_, IrVarType::Bool) => {
+                                return Err(IrBuilderError::TypeMismatch {
+                                    expected: IrVarType::Int,
+                                    found: IrVarType::Bool,
+                                    location: location.clone(),
+                                    array_mismatch: false,
+                                });
+                            }
+                            (IrVarType::None, _) | (_, IrVarType::None) => {
+                                return Err(IrBuilderError::TypeMismatch {
+                                    expected: IrVarType::Int,
+                                    found: IrVarType::None,
+                                    location: location.clone(),
+                                    array_mismatch: false,
+                                });
+                            }
+                        }
+                    }
+
+                    // Equal operators
+                    AstBinaryOperator::Equal |
+                    AstBinaryOperator::NotEqual => {
+                        // Check that both operands have exactly the same type
+                        if left_type != right_type {
+                            return Err(IrBuilderError::TypeMismatch {
+                                expected: left_type,
+                                found: right_type,
                                 location: location.clone(),
-                            }),
+                                array_mismatch: false,
+                            });
+                        }
+
+                        // Only allow comparison on int, long, or bool
+                        match left_type {
+                            IrVarType::Int | IrVarType::Long | IrVarType::Bool => {
+                                let ir_op = match op {
+                                    AstBinaryOperator::Equal => IrBinaryOperator::Equal(IrEqualOp::Equal),
+                                    AstBinaryOperator::NotEqual => IrBinaryOperator::Equal(IrEqualOp::NotEqual),
+                                    _ => unreachable!(),
+                                };
+                                (ir_op, IrVarType::Bool)
+                            }
                             IrVarType::None => {
                                 return Err(IrBuilderError::TypeMismatch {
                                     expected: IrVarType::Int,
                                     found: IrVarType::None,
                                     location: location.clone(),
+                                    array_mismatch: false,
                                 });
                             }
                         }
@@ -1169,6 +1239,7 @@ impl IrBuilder {
                                 expected: IrVarType::Bool,
                                 found: if left_type != IrVarType::Bool { left_type } else { right_type },
                                 location: location.clone(),
+                                array_mismatch: false,
                             });
                         }
 
@@ -1194,147 +1265,45 @@ impl IrBuilder {
                 if let AstExpression::Literal(lit) = &**expr {
                     match (op, lit) {
                         (AstNegationType::Numerical, AstLiteral::Int { raw_str, location }) => {
-                            // Special handling for minimum value: "2147483648"
-                            // This is a special case because 2147483648 is outside i32 positive range
-                            if raw_str == "2147483648" {
+                            // Special handling for minimum value: "2147483648" or "0x80000000"
+                            // These are special cases because they are outside i32 positive range
+                            if raw_str == "2147483648" || raw_str.to_lowercase() == "0x80000000" {
                                 return Ok(Box::new(IrExpression::Literal(IrLiteral {
                                     value: IrValue::Int(i32::MIN),
                                     resolved_type: IrVarType::Int,
                                 })));
                             }
                             
-                            // For hex literals, we need to parse them differently
-                            if raw_str.starts_with("0x") || raw_str.starts_with("0X") {
-                                match i32::from_str_radix(&raw_str[2..], 16) {
-                                    Ok(value) => {
-                                        // Check for overflow on negation
-                                        if value == i32::MIN {
-                                            return Err(IrBuilderError::IntegerOutOfRange {
-                                                value: format!("-{}", raw_str),
-                                                typ: IrVarType::Int,
-                                                location: location.clone(),
-                                            });
-                                        }
-                                        
-                                        // Safe to negate
-                                        let negated = -value;
-                                        return Ok(Box::new(IrExpression::Literal(IrLiteral {
-                                            value: IrValue::Int(negated),
-                                            resolved_type: IrVarType::Int,
-                                        })));
-                                    }
-                                    Err(_) => {
-                                        // The integer is out of bounds for i32
-                                        return Err(IrBuilderError::IntegerOutOfRange {
-                                            value: raw_str.clone(),
-                                            typ: IrVarType::Int,
-                                            location: location.clone(),
-                                        });
-                                    }
-                                }
-                            } else {
-                                // For decimal literals, parse first, then negate
-                                match raw_str.parse::<i32>() {
-                                    Ok(value) => {
-                                        // Check for overflow on negation
-                                        if value == i32::MIN {
-                                            return Err(IrBuilderError::IntegerOutOfRange {
-                                                value: format!("-{}", raw_str),
-                                                typ: IrVarType::Int,
-                                                location: location.clone(),
-                                            });
-                                        }
-                                        
-                                        // Safe to negate
-                                        let negated = -value;
-                                        return Ok(Box::new(IrExpression::Literal(IrLiteral {
-                                            value: IrValue::Int(negated),
-                                            resolved_type: IrVarType::Int,
-                                        })));
-                                    }
-                                    Err(_) => {
-                                        // The integer is out of bounds for i32
-                                        return Err(IrBuilderError::IntegerOutOfRange {
-                                            value: raw_str.clone(),
-                                            typ: IrVarType::Int,
-                                            location: location.clone(),
-                                        });
-                                    }
-                                }
-                            }
+                            // Use helper function to check bounds
+                            let value = self.check_int_bounds(raw_str, false, location)?;
+                            let negated_value = self.check_negation_bounds(&value, raw_str, location)?;
+                            
+                            return Ok(Box::new(IrExpression::Literal(IrLiteral {
+                                value: negated_value,
+                                resolved_type: IrVarType::Int,
+                            })));
                         }
                         (AstNegationType::Numerical, AstLiteral::Long { raw_str, location }) => {
                             // Remove the 'L' suffix
                             let num_str = raw_str.trim_end_matches('L');
                             
-                            // Special handling for minimum value: "9223372036854775808"
-                            // This is a special case because 9223372036854775808 is outside i64 positive range
-                            if num_str == "9223372036854775808" {
+                            // Special handling for minimum value: "9223372036854775808" or "0x8000000000000000"
+                            // These are special cases because they are outside i64 positive range
+                            if num_str == "9223372036854775808" || num_str.to_lowercase() == "0x8000000000000000" {
                                 return Ok(Box::new(IrExpression::Literal(IrLiteral {
                                     value: IrValue::Long(i64::MIN),
                                     resolved_type: IrVarType::Long,
                                 })));
                             }
                             
-                            // For hex literals, we need to parse them differently
-                            if num_str.starts_with("0x") || num_str.starts_with("0X") {
-                                match i64::from_str_radix(&num_str[2..], 16) {
-                                    Ok(value) => {
-                                        // Check for overflow on negation
-                                        if value == i64::MIN {
-                                            return Err(IrBuilderError::IntegerOutOfRange {
-                                                value: format!("-{}", raw_str),
-                                                typ: IrVarType::Long,
-                                                location: location.clone(),
-                                            });
-                                        }
-                                        
-                                        // Safe to negate
-                                        let negated = -value;
-                                        return Ok(Box::new(IrExpression::Literal(IrLiteral {
-                                            value: IrValue::Long(negated),
-                                            resolved_type: IrVarType::Long,
-                                        })));
-                                    }
-                                    Err(_) => {
-                                        // The integer is out of bounds for i64
-                                        return Err(IrBuilderError::IntegerOutOfRange {
-                                            value: raw_str.clone(),
-                                            typ: IrVarType::Long,
-                                            location: location.clone(),
-                                        });
-                                    }
-                                }
-                            } else {
-                                // For decimal literals, parse first, then negate
-                                match num_str.parse::<i64>() {
-                                    Ok(value) => {
-                                        // Check for overflow on negation
-                                        if value == i64::MIN {
-                                            return Err(IrBuilderError::IntegerOutOfRange {
-                                                value: format!("-{}", raw_str),
-                                                typ: IrVarType::Long,
-                                                location: location.clone(),
-                                            });
-                                        }
-                                        
-                                        // Safe to negate
-                                        let negated = -value;
-                                        return Ok(Box::new(IrExpression::Literal(IrLiteral {
-                                            value: IrValue::Long(negated),
-                                            resolved_type: IrVarType::Long,
-                                        })));
-                                    }
-                                    Err(_) => {
-                                        // The integer is out of bounds for i64
-                                        return Err(IrBuilderError::IntegerOutOfRange {
-                                            value: raw_str.clone(),
-                                            typ: IrVarType::Long,
-                                            location: location.clone(),
-                                        });
-                                    }
-                                }
-                            }
+                            // Use helper function to check bounds
+                            let value = self.check_int_bounds(raw_str, true, location)?;
+                            let negated_value = self.check_negation_bounds(&value, raw_str, location)?;
+                            
+                            return Ok(Box::new(IrExpression::Literal(IrLiteral {
+                                value: negated_value,
+                                resolved_type: IrVarType::Long,
+                            })));
                         }
                         _ => {
                             // Not a numeric literal or not a numerical negation, proceed with normal handling
@@ -1365,6 +1334,7 @@ impl IrBuilder {
                                 expected: IrVarType::Int,
                                 found: inner_type,
                                 location: location.clone(),
+                                array_mismatch: false,
                             }),
                         }
                     }
@@ -1375,11 +1345,12 @@ impl IrBuilder {
                                 expected: IrVarType::Bool,
                                 found: inner_type,
                                 location: location.clone(),
+                                array_mismatch: false,
                             });
                         }
                         // Convert !x to (x == false)
                         Ok(Box::new(IrExpression::BinaryOp {
-                            op: IrBinaryOperator::Comparison(IrComparisonOp::Equal),
+                            op: IrBinaryOperator::Equal(IrEqualOp::Equal),
                             left: inner_expr,
                             right: Box::new(IrExpression::Literal(IrLiteral {
                                 value: IrValue::Bool(false),
@@ -1469,39 +1440,20 @@ impl IrBuilder {
     fn build_literal(&self, literal: &AstLiteral) -> Result<IrLiteral, IrBuilderError> {
         match literal {
             AstLiteral::Int { raw_str, location } => {
-                // Check if the integer is within the bounds of i32
-                match raw_str.parse::<i32>() {
-                    Ok(value) => Ok(IrLiteral {
-                        value: IrValue::Int(value),
-                resolved_type: IrVarType::Int,
-                    }),
-                    Err(_) => {
-                        // Integer is out of bounds for i32
-                        Err(IrBuilderError::IntegerOutOfRange {
-                            value: raw_str.clone(),
-                            typ: IrVarType::Int,
-                            location: location.clone(),
-                        })
-                    }
-                }
+                // Use helper function to check bounds
+                let value = self.check_int_bounds(raw_str, false, location)?;
+                Ok(IrLiteral {
+                    value,
+                    resolved_type: IrVarType::Int,
+                })
             },
             AstLiteral::Long { raw_str, location } => {
-                // Remove the 'L' suffix and check if the integer is within the bounds of i64
-                let num_str = raw_str.trim_end_matches('L');
-                match num_str.parse::<i64>() {
-                    Ok(value) => Ok(IrLiteral {
-                        value: IrValue::Long(value),
-                resolved_type: IrVarType::Long,
-                    }),
-                    Err(_) => {
-                        // Integer is out of bounds for i64
-                        Err(IrBuilderError::IntegerOutOfRange {
-                            value: raw_str.clone(),
-                            typ: IrVarType::Long,
-                            location: location.clone(),
-                        })
-                    }
-                }
+                // Use helper function to check bounds
+                let value = self.check_int_bounds(raw_str, true, location)?;
+                Ok(IrLiteral {
+                    value,
+                    resolved_type: IrVarType::Long,
+                })
             },
             AstLiteral::Bool { value, .. } => Ok(IrLiteral {
                 value: IrValue::Bool(matches!(value, AstBoolValue::True)),
@@ -1582,11 +1534,25 @@ impl IrBuilder {
                     _ => unreachable!(),
                 };
                 
+                // Check if we're trying to return an array
+                if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) = value.as_ref() {
+                    if descriptor.is_array {
+                        return Err(IrBuilderError::TypeMismatch {
+                            expected: expected_type,
+                            found: value.get_type(),
+                            location: ret.location.clone(),
+                            array_mismatch: true,
+                        });
+                    }
+                }
+
+                // Check that the return value type matches the method return type
                 if value.get_type() != expected_type {
                     return Err(IrBuilderError::TypeMismatch {
                         expected: expected_type,
                         found: value.get_type(),
                         location: ret.location.clone(),
+                        array_mismatch: false,
                     });
                 }
                 
@@ -1655,6 +1621,7 @@ impl IrBuilder {
                 expected: target_type,
                 found: initial_val.get_type(),
                 location: for_loop.location.clone(),
+                array_mismatch: matches!(&*initial_val, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array),
             });
         }
 
@@ -1665,6 +1632,7 @@ impl IrBuilder {
                 expected: IrVarType::Bool,
                 found: condition.get_type(),
                 location: for_loop.location.clone(),
+                array_mismatch: false,
             });
         }
 
@@ -1690,11 +1658,12 @@ impl IrBuilder {
     ) -> Result<IrWhileLoop, IrBuilderError> {
         // Build and check condition
         let condition = self.build_expression(&while_loop.condition, local_symbols)?;
-        if condition.get_type() != IrVarType::Bool {
+        if condition.get_type() != IrVarType::Bool || matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
             return Err(IrBuilderError::TypeMismatch {
                 expected: IrVarType::Bool,
                 found: condition.get_type(),
                 location: while_loop.location.clone(),
+                array_mismatch: matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array),
             });
         }
 
@@ -1718,11 +1687,12 @@ impl IrBuilder {
         let condition = self.build_expression(&if_else.condition, local_symbols)?;
         
         // Verify condition is boolean
-        if condition.get_type() != IrVarType::Bool {
+        if condition.get_type() != IrVarType::Bool || matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
             return Err(IrBuilderError::TypeMismatch {
                 expected: IrVarType::Bool,
                 found: condition.get_type(),
                 location: if_else.location.clone(),
+                array_mismatch: matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array),
             });
         }
         
@@ -1743,6 +1713,86 @@ impl IrBuilder {
             if_block: Box::new(if_block),
             else_block,
         })
+    }
+
+    // Helper function to check integer bounds and parse literals
+    fn check_int_bounds(&self, raw_str: &str, is_long: bool, location: &SourceLocation) -> Result<IrValue, IrBuilderError> {
+        if is_long {
+            // Handle long integer
+            let num_str = raw_str.trim_end_matches('L');
+            
+            // Check for hex literals
+            if num_str.starts_with("0x") || num_str.starts_with("0X") {
+                match i64::from_str_radix(&num_str[2..], 16) {
+                    Ok(value) => Ok(IrValue::Long(value)),
+                    Err(_) => Err(IrBuilderError::IntegerOutOfRange {
+                        value: raw_str.clone().to_string(),
+                        typ: IrVarType::Long,
+                        location: location.clone(),
+                    })
+                }
+            } else {
+                // For decimal literals
+                match num_str.parse::<i64>() {
+                    Ok(value) => Ok(IrValue::Long(value)),
+                    Err(_) => Err(IrBuilderError::IntegerOutOfRange {
+                        value: raw_str.clone().to_string(),
+                        typ: IrVarType::Long,
+                        location: location.clone(),
+                    })
+                }
+            }
+        } else {
+            // Handle int integer
+            // Check for hex literals
+            if raw_str.starts_with("0x") || raw_str.starts_with("0X") {
+                match i32::from_str_radix(&raw_str[2..], 16) {
+                    Ok(value) => Ok(IrValue::Int(value)),
+                    Err(_) => Err(IrBuilderError::IntegerOutOfRange {
+                        value: raw_str.clone().to_string(),
+                        typ: IrVarType::Int,
+                        location: location.clone(),
+                    })
+                }
+            } else {
+                // For decimal literals
+                match raw_str.parse::<i32>() {
+                    Ok(value) => Ok(IrValue::Int(value)),
+                    Err(_) => Err(IrBuilderError::IntegerOutOfRange {
+                        value: raw_str.clone().to_string(),
+                        typ: IrVarType::Int,
+                        location: location.clone(),
+                    })
+                }
+            }
+        }
+    }
+
+    // Helper function to check if negation would cause overflow
+    fn check_negation_bounds(&self, value: &IrValue, raw_str: &str, location: &SourceLocation) -> Result<IrValue, IrBuilderError> {
+        match value {
+            IrValue::Int(val) => {
+                if *val == i32::MIN {
+                    return Err(IrBuilderError::IntegerOutOfRange {
+                        value: format!("-{}", raw_str),
+                        typ: IrVarType::Int,
+                        location: location.clone(),
+                    });
+                }
+                Ok(IrValue::Int(-val))
+            },
+            IrValue::Long(val) => {
+                if *val == i64::MIN {
+                    return Err(IrBuilderError::IntegerOutOfRange {
+                        value: format!("-{}", raw_str),
+                        typ: IrVarType::Long,
+                        location: location.clone(),
+                    });
+                }
+                Ok(IrValue::Long(-val))
+            },
+            _ => unreachable!("Only Int and Long values should be passed to check_negation_bounds"),
+        }
     }
 }
 
