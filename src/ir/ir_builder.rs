@@ -98,8 +98,8 @@ impl fmt::Display for IrBuilderError {
                 write!(f, "Error at {}: Undefined method '{}'", loc, name)
             }
             IrBuilderError::TypeMismatch { expected, found, location, array_mismatch } => {
-                write!(f, "Error at {}: Type mismatch, expected '{}' but found '{}' {}", 
-                       location, expected, found, if *array_mismatch { " (array mismatch)" } else { "" })
+                write!(f, "Error at {}: Type mismatch, expected '{}' but found '{}{}'", 
+                       location, expected, found, if *array_mismatch { " array" } else { "" })
             }
             IrBuilderError::ArrayIndexNotInteger(loc) => {
                 write!(f, "Error at {}: Array index must be an integer", loc)
@@ -136,8 +136,8 @@ impl fmt::Display for IrBuilderError {
                        location, method_name, expected, found)
             }
             IrBuilderError::ArgumentTypeMismatch { method_name, param_name, expected, found, location, array_mismatch } => {
-                write!(f, "Error at {}: Method '{}' parameter '{}' expects type '{}' but found '{}' {}", 
-                       location, method_name, param_name, expected, found, if *array_mismatch { " (array mismatch)" } else { "" })
+                write!(f, "Error at {}: Method '{}' parameter '{}' expects type '{}' but found '{}{}'", 
+                       location, method_name, param_name, expected, found, if *array_mismatch { " array" } else { "" })
             }
             IrBuilderError::StringLiteralNotSupported(loc) => {
                 write!(f, "Error at {}: String literals are not supported in this context", loc)
