@@ -599,23 +599,37 @@ impl IrBuilder {
                 
                 // Build and type check the value expression
                 let value = self.build_expression(value, local_symbols)?;
-                
+
                 // Get the target type from the location descriptor
                 let target_type = match &target {
                     IrLocation::Variable { descriptor, .. } => descriptor.var_type.clone(),
                     IrLocation::Array { descriptor, .. } => descriptor.var_type.clone(),
                 };
+                
+                // Check if the value is an array variable (for all assignment types)
+                if let IrExpression::Location(IrLocation::Variable { name, descriptor }) = value.as_ref() {
+                    if descriptor.is_array {
+                        return Err(IrBuilderError::TypeMismatch {
+                            expected: target_type,
+                            found: value.get_type(),
+                            location: var.get_location().clone(),
+                            array_mismatch: true,
+                        });
+                    }
+                }
+                
+                
 
                 // Type check the assignment
                 match op {
                     AstEqualAssignType::Equal => {
                         // For simple assignment, just check that types match
-                        if target_type != value.get_type() || matches!(*value.clone(), IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
+                        if target_type != value.get_type() {
                             return Err(IrBuilderError::TypeMismatch {
                                 expected: target_type,
                                 found: value.get_type(),
                                 location: var.get_location().clone(),
-                                array_mismatch: matches!(*value.clone(), IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array),
+                                array_mismatch: false,
                             });
                         }
                     }
