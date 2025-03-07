@@ -80,6 +80,7 @@ pub enum IrBuilderError {
         variable_name: String,
         location: SourceLocation,
     },
+    ArraySizeNotPositiveInteger(SourceLocation),
 }
 
 impl fmt::Display for IrBuilderError {
@@ -175,6 +176,9 @@ impl fmt::Display for IrBuilderError {
             IrBuilderError::VariableNotFunction { variable_name, location } => {
                 write!(f, "Error at {}: Variable '{}' is not a function", 
                        location, variable_name)
+            }
+            IrBuilderError::ArraySizeNotPositiveInteger(loc) => {
+                write!(f, "Error at {}: Array size must be a positive integer", loc)
             }
         }
     }
@@ -500,11 +504,7 @@ impl IrBuilder {
                         match self.check_int_bounds(raw_str, false, location)? {
                             IrValue::Int(size) => {
                                 if size <= 0 {
-                                    return Err(IrBuilderError::IntegerOutOfRange {
-                                        value: raw_str.clone(),
-                                        typ: IrVarType::Int,
-                                        location: location.clone(),
-                                    });
+                                    return Err(IrBuilderError::ArraySizeNotPositiveInteger(location.clone()));
                                 }
                                 Some(size as usize)
                             },
@@ -1386,6 +1386,17 @@ impl IrBuilder {
                 // For non-literal expressions or non-numeric literals, use the existing logic
                 let inner_expr = self.build_expression(expr, local_symbols)?;
                 let inner_type = inner_expr.get_type();
+
+                // Check if inner expression is an array by examining the built expression
+                let is_array = matches!(inner_expr.as_ref(), IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array);
+                if is_array {
+                    return Err(IrBuilderError::TypeMismatch {
+                        expected: inner_type.clone(),
+                        found: inner_type.clone(),
+                        location: location.clone(),
+                        array_mismatch: true,
+                    });
+                }
 
                 match op {
                     AstNegationType::Numerical => {
