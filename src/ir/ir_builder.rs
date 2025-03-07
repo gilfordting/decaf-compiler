@@ -622,8 +622,13 @@ impl IrBuilder {
 
                 // Type check the assignment
                 match op {
-                    AstEqualAssignType::Equal => {
-                        // For simple assignment, just check that types match
+                    AstEqualAssignType::Equal |
+                    AstEqualAssignType::PlusEqual | 
+                    AstEqualAssignType::MinusEqual |
+                    AstEqualAssignType::TimesEqual |
+                    AstEqualAssignType::DivideEqual |
+                    AstEqualAssignType::ModuloEqual => {
+                        // For all assignments, check that types match exactly
                         if target_type != value.get_type() {
                             return Err(IrBuilderError::TypeMismatch {
                                 expected: target_type,
@@ -632,38 +637,26 @@ impl IrBuilder {
                                 array_mismatch: false,
                             });
                         }
-                    }
-                    // For compound assignments, check that the operation is valid for the types
-                    AstEqualAssignType::PlusEqual | 
-                    AstEqualAssignType::MinusEqual |
-                    AstEqualAssignType::TimesEqual |
-                    AstEqualAssignType::DivideEqual |
-                    AstEqualAssignType::ModuloEqual => {
-                        // Only numeric types can use arithmetic operators
-                        match target_type {
-                            IrVarType::Int | IrVarType::Long => {
-                                if !matches!(value.get_type(), IrVarType::Int | IrVarType::Long) {
-                                    return Err(IrBuilderError::TypeMismatch {
-                                        expected: target_type,
-                                        found: value.get_type(),
+
+                        // For compound assignments, additionally check that the operation is valid
+                        if matches!(op, 
+                            AstEqualAssignType::PlusEqual | 
+                            AstEqualAssignType::MinusEqual |
+                            AstEqualAssignType::TimesEqual |
+                            AstEqualAssignType::DivideEqual |
+                            AstEqualAssignType::ModuloEqual) {
+                            
+                            match target_type {
+                                IrVarType::Int | IrVarType::Long => {
+                                    // Already checked types match above
+                                }
+                                IrVarType::Bool | IrVarType::None => {
+                                    return Err(IrBuilderError::InvalidOperation {
+                                        op_type: InvalidOperationType::EqualAssign(op.clone()),
+                                        type_name: target_type,
                                         location: var.get_location().clone(),
-                                        array_mismatch: false,
                                     });
                                 }
-                            }
-                            IrVarType::Bool => {
-                                return Err(IrBuilderError::InvalidOperation {
-                                    op_type: InvalidOperationType::EqualAssign(op.clone()),
-                                    type_name: target_type,
-                                    location: var.get_location().clone(),
-                                });
-                            }
-                            IrVarType::None => {
-                                return Err(IrBuilderError::InvalidOperation {
-                                    op_type: InvalidOperationType::EqualAssign(op.clone()),
-                                    type_name: target_type,
-                                    location: var.get_location().clone(),
-                                });
                             }
                         }
                     }
