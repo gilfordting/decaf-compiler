@@ -1307,8 +1307,8 @@ impl Parser {
             return self.handle_cast_error(self.position, start_pos);
         }
         self.position += 1;
-        let (expr_type, num_tokens) = self.has_cast_expression()?;
-        if expr_type == CastExpressionType::Invalid {
+        let (expr_type, num_tokens) = self.has_expression()?;
+        if expr_type == ExpressionType::Invalid {
             // int( followed by non-expression
             return self.handle_cast_error(self.position, start_pos);
         }
