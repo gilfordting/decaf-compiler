@@ -1128,12 +1128,9 @@ impl IrBuilder {
                     | AstBinaryOperator::LessThanEqualTo
                     | AstBinaryOperator::GreaterThan
                     | AstBinaryOperator::GreaterThanEqualTo => {
-                        // Check that both operands are numeric types
-                        match (left_type, right_type) {
-                            (
-                                IrVarType::Int | IrVarType::Long,
-                                IrVarType::Int | IrVarType::Long,
-                            ) => {
+                        // Check that both operands are numeric types and the same type
+                        match (left_type.clone(), right_type.clone()) {
+                            (IrVarType::Int, IrVarType::Int) | (IrVarType::Long, IrVarType::Long) => {
                                 let ir_op = match op {
                                     AstBinaryOperator::LessThan => {
                                         IrBinaryOperator::Comparison(IrComparisonOp::LessThan)
@@ -1152,6 +1149,14 @@ impl IrBuilder {
                                     _ => unreachable!(),
                                 };
                                 (ir_op, IrVarType::Bool)
+                            }
+                            (IrVarType::Int, IrVarType::Long) | (IrVarType::Long, IrVarType::Int) => {
+                                return Err(IrBuilderError::TypeMismatch {
+                                    expected: left_type.clone(),
+                                    found: right_type.clone(),
+                                    location: location.clone(),
+                                    array_mismatch: false,
+                                });
                             }
                             (IrVarType::Bool, _) | (_, IrVarType::Bool) => {
                                 return Err(IrBuilderError::TypeMismatch {
@@ -1615,13 +1620,21 @@ impl IrBuilder {
             local_symbols,
         )?;
 
-        // Check if the loop variable is an array
+        // Check if the loop variable is an array or bool
         if let IrLocation::Variable { name, descriptor } = &loop_var {
             if descriptor.is_array {
                 return Err(IrBuilderError::NonArrayAccess(
                     name.clone(),
                     for_loop.location.clone(),
                 ));
+            }
+            if descriptor.var_type == IrVarType::Bool {
+                return Err(IrBuilderError::TypeMismatch {
+                    expected: IrVarType::Int, // Loop variables must be int/long
+                    found: IrVarType::Bool,
+                    location: for_loop.location.clone(),
+                    array_mismatch: false,
+                });
             }
         }
 
