@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-use crate::ast::types::SourceLocation;
+use crate::ir::environment::*;
 
 // Symbol table entries for variables and methods
 #[derive(Debug, Clone, PartialEq)]
@@ -16,82 +15,6 @@ pub enum IrReturnType {
     Long,
     Bool,
     Void,
-}
-
-#[derive(Debug, Clone)]
-pub struct VariableDescriptor {
-    pub var_type: IrVarType,
-    pub is_array: bool,
-    pub array_size: Option<usize>,  // Resolved array size
-    pub location: SourceLocation,
-}
-
-#[derive(Debug, Clone)]
-pub struct MethodDescriptor {
-    pub return_type: IrReturnType,
-    pub params: Vec<(String, IrVarType)>,  // (param_name, param_type)
-    pub location: SourceLocation,
-}
-
-// First, define the Symbol enum
-#[derive(Debug, Clone)]
-pub enum Symbol {
-    Variable(VariableDescriptor),
-    Method(MethodDescriptor),
-    Import(SourceLocation),
-}
-
-// Then modify SymbolTable to use a single HashMap
-#[derive(Debug, Clone)]
-pub struct SymbolTable {
-    pub symbols: HashMap<String, Symbol>,
-    pub parent: Option<Box<SymbolTable>>,
-}
-
-// Update the SymbolTable implementation
-impl SymbolTable {
-    pub fn new() -> Self {
-        Self {
-            symbols: HashMap::new(),
-            parent: None,
-        }
-    }
-    
-    pub fn lookup_variable_nonrecursive(&self, name: &str) -> Option<&VariableDescriptor> {
-        match self.lookup_symbol(name) {
-            Some(Symbol::Variable(desc)) => Some(desc),
-            _ => None,
-        }
-    }
-
-    pub fn lookup_method(&self, name: &str) -> Option<&MethodDescriptor> {
-        match self.lookup_symbol(name) {
-            Some(Symbol::Method(desc)) => Some(desc),
-            _ => None,
-        }
-    }
-
-    pub fn lookup_import(&self, name: &str) -> Option<&SourceLocation> {
-        match self.lookup_symbol(name) {
-            Some(Symbol::Import(loc)) => Some(loc),
-            _ => None,
-        }
-    }
-    /*
-    fn lookup_symbol(&self, name: &str) -> Option<&Symbol> {
-        // First check current scope
-        if let Some(symbol) = self.symbols.get(name) {
-            return Some(symbol);
-        }
-        
-        // Then check parent scopes
-        if let Some(parent) = &self.parent {
-            return parent.lookup_symbol(name);
-        }
-        
-        None
-    }
-    */
 }
 
 // IR nodes that correspond to AST nodes but with additional semantic information
