@@ -54,7 +54,7 @@ impl Parser {
             self.position += 1;
             return Some(token);
         }
-        return None;
+        None
     }
 
     // Basic literals
@@ -63,7 +63,7 @@ impl Parser {
         if let Some(token) = self.peek() {
             return token.token_type == TokenType::StringLiteral;
         }
-        return false;
+        false
     }
 
     fn parse_string_literal(&mut self) -> StringLiteral {
@@ -72,14 +72,14 @@ impl Parser {
             token: self.peek().unwrap(),
         };
         self.position += 1;
-        return lit;
+        lit
     }
 
     fn has_char_literal(&self) -> bool {
         if let Some(token) = self.peek() {
             return token.token_type == TokenType::CharLiteral;
         }
-        return false;
+        false
     }
 
     fn parse_char_literal(&mut self) -> CharLiteral {
@@ -88,17 +88,14 @@ impl Parser {
             token: self.peek().unwrap(),
         };
         self.position += 1;
-        return lit;
+        lit
     }
 
     fn has_bool_literal(&self) -> bool {
         if let Some(token) = self.peek() {
-            return match token.token_type {
-                TokenType::True | TokenType::False => true,
-                _ => false,
-            };
+            return matches!(token.token_type, TokenType::True | TokenType::False);
         }
-        return false;
+        false
     }
 
     fn parse_bool_literal(&mut self) -> BoolLiteral {
@@ -107,17 +104,17 @@ impl Parser {
             token: self.peek().unwrap(),
         };
         self.position += 1;
-        return lit;
+        lit
     }
 
     fn has_long_literal(&self) -> bool {
         if let Some(token) = self.peek() {
-            return match token.token_type {
-                TokenType::DecimalLongLiteral | TokenType::HexLongLiteral => true,
-                _ => false,
-            };
+            return matches!(
+                token.token_type,
+                TokenType::DecimalLongLiteral | TokenType::HexLongLiteral
+            );
         }
-        return false;
+        false
     }
 
     fn parse_long_literal(&mut self) -> LongLiteral {
@@ -126,17 +123,17 @@ impl Parser {
             token: self.peek().unwrap(),
         };
         self.position += 1;
-        return lit;
+        lit
     }
 
     fn has_int_literal(&self) -> bool {
         if let Some(token) = self.peek() {
-            return match token.token_type {
-                TokenType::DecimalLiteral | TokenType::HexLiteral => true,
-                _ => false,
-            };
+            return matches!(
+                token.token_type,
+                TokenType::DecimalLiteral | TokenType::HexLiteral
+            );
         }
-        return false;
+        false
     }
 
     fn parse_int_literal(&mut self) -> IntLiteral {
@@ -145,7 +142,7 @@ impl Parser {
             token: self.peek().unwrap(),
         };
         self.position += 1;
-        return lit;
+        lit
     }
 
     // Identifiers and literals
@@ -153,7 +150,7 @@ impl Parser {
         if let Some(token) = self.peek() {
             return token.token_type == TokenType::Identifier;
         }
-        return false;
+        false
     }
 
     fn parse_identifier(&mut self) -> Identifier {
@@ -162,19 +159,19 @@ impl Parser {
             token: self.peek().unwrap(),
         };
         self.position += 1;
-        return id;
+        id
     }
 
     fn has_literal(&self) -> bool {
-        return self.has_int_literal()
+        self.has_int_literal()
             || self.has_long_literal()
             || self.has_char_literal()
-            || self.has_bool_literal();
+            || self.has_bool_literal()
     }
 
     fn parse_literal(&mut self) -> Literal {
         assert!(self.has_literal());
-        return if self.has_int_literal() {
+        if self.has_int_literal() {
             Literal::Int(self.parse_int_literal())
         } else if self.has_long_literal() {
             Literal::Long(self.parse_long_literal())
@@ -184,18 +181,18 @@ impl Parser {
             Literal::Bool(self.parse_bool_literal())
         } else {
             panic!("should never get here -- literals are one of ints, longs, chars, bools")
-        };
+        }
     }
 
     // Types that precede fields and methods
     fn has_type(&self) -> bool {
         if let Some(token) = self.peek() {
-            return match token.token_type {
-                TokenType::Int | TokenType::Long | TokenType::Bool => true,
-                _ => false,
-            };
+            return matches!(
+                token.token_type,
+                TokenType::Int | TokenType::Long | TokenType::Bool
+            );
         }
-        return false;
+        false
     }
 
     fn parse_type(&mut self) -> Type {
@@ -204,7 +201,7 @@ impl Parser {
             token: self.peek().unwrap(),
         };
         self.position += 1;
-        return typ;
+        typ
     }
 
     fn has_return_type(&self) -> bool {
@@ -214,7 +211,7 @@ impl Parser {
         if let Some(token) = self.peek() {
             return token.token_type == TokenType::Void;
         }
-        return false;
+        false
     }
 
     fn parse_return_type(&mut self) -> ReturnType {
@@ -228,7 +225,7 @@ impl Parser {
         };
 
         self.position += 1;
-        return typ;
+        typ
     }
 
     // Below here, we start to get into multi-token definitions.
@@ -300,11 +297,11 @@ impl Parser {
         let left = self.parse_token().unwrap();
         let size = self.parse_int_literal();
         let right = self.parse_token().unwrap();
-        return ArrayFieldDecl {
+        ArrayFieldDecl {
             id,
             size,
             square_braces: (left, right),
-        };
+        }
     }
 
     // Variables
@@ -318,7 +315,7 @@ impl Parser {
         if self.has_identifier() {
             return Ok((true, 1));
         }
-        return Ok((false, 0));
+        Ok((false, 0))
     }
 
     fn parse_variable(&mut self) -> Variable {
@@ -327,13 +324,13 @@ impl Parser {
             .expect("should have called has_variable previously");
         assert!(valid);
         // either identifier or array field decl
-        return if matches!(self.has_array_field_decl(), Ok(true)) {
+        if matches!(self.has_array_field_decl(), Ok(true)) {
             Variable::Array(self.parse_array_field_decl())
         } else if self.has_identifier() {
             Variable::Singular(self.parse_identifier())
         } else {
             panic!("should never get here")
-        };
+        }
     }
 
     // Field declarations: <type> (<variable>, <variable>, ...);
@@ -433,12 +430,12 @@ impl Parser {
 
         let semicolon = self.parse_token().unwrap();
 
-        return FieldDecl {
+        FieldDecl {
             field_type,
             vars,
             commas,
             semicolon,
-        };
+        }
     }
 
     // Expressions
@@ -449,7 +446,7 @@ impl Parser {
         if or_expr_type == OrExpressionType::Invalid {
             return Ok((ExpressionType::Invalid, 0));
         }
-        return Ok((ExpressionType::Or, num_tokens));
+        Ok((ExpressionType::Or, num_tokens))
     }
 
     fn parse_expression(&mut self) -> Expression {
@@ -495,13 +492,13 @@ impl Parser {
                 }
                 self.position = start_pos;
                 total_length += num_right_tokens;
-                return Ok((OrExpressionType::ConcreteOr, total_length));
+                Ok((OrExpressionType::ConcreteOr, total_length))
             }
             _ => {
                 self.position = start_pos;
-                return Ok((OrExpressionType::AndExpression, num_left_tokens));
+                Ok((OrExpressionType::AndExpression, num_left_tokens))
             }
-        };
+        }
     }
 
     fn parse_or_expression(&mut self) -> OrExpression {
@@ -553,13 +550,13 @@ impl Parser {
                 }
                 self.position = start_pos;
                 total_length += num_right_tokens;
-                return Ok((AndExpressionType::ConcreteAnd, total_length));
+                Ok((AndExpressionType::ConcreteAnd, total_length))
             }
             _ => {
                 self.position = start_pos;
-                return Ok((AndExpressionType::EqExpression, num_left_tokens));
+                Ok((AndExpressionType::EqExpression, num_left_tokens))
             }
-        };
+        }
     }
 
     fn parse_and_expression(&mut self) -> AndExpression {
@@ -611,13 +608,13 @@ impl Parser {
                 }
                 self.position = start_pos;
                 total_length += num_right_tokens;
-                return Ok((EqExpressionType::ConcreteEq, total_length));
+                Ok((EqExpressionType::ConcreteEq, total_length))
             }
             _ => {
                 self.position = start_pos;
-                return Ok((EqExpressionType::RelExpression, num_left_tokens));
+                Ok((EqExpressionType::RelExpression, num_left_tokens))
             }
-        };
+        }
     }
 
     fn parse_eq_expression(&mut self) -> EqExpression {
@@ -672,13 +669,13 @@ impl Parser {
                 }
                 self.position = start_pos;
                 total_length += num_right_tokens;
-                return Ok((RelExpressionType::ConcreteRel, total_length));
+                Ok((RelExpressionType::ConcreteRel, total_length))
             }
             _ => {
                 self.position = start_pos;
-                return Ok((RelExpressionType::AddExpression, num_left_tokens));
+                Ok((RelExpressionType::AddExpression, num_left_tokens))
             }
-        };
+        }
     }
 
     fn parse_rel_expression(&mut self) -> RelExpression {
@@ -730,13 +727,13 @@ impl Parser {
                 }
                 self.position = start_pos;
                 total_length += num_right_tokens;
-                return Ok((AddExpressionType::ConcreteAdd, total_length));
+                Ok((AddExpressionType::ConcreteAdd, total_length))
             }
             _ => {
                 self.position = start_pos;
-                return Ok((AddExpressionType::MulExpression, num_left_tokens));
+                Ok((AddExpressionType::MulExpression, num_left_tokens))
             }
-        };
+        }
     }
 
     fn parse_add_expression(&mut self) -> AddExpression {
@@ -788,13 +785,13 @@ impl Parser {
                 }
                 self.position = start_pos;
                 total_length += num_right_tokens;
-                return Ok((MulExpressionType::ConcreteMul, total_length));
+                Ok((MulExpressionType::ConcreteMul, total_length))
             }
             _ => {
                 self.position = start_pos;
-                return Ok((MulExpressionType::CastExpression, num_left_tokens));
+                Ok((MulExpressionType::CastExpression, num_left_tokens))
             }
-        };
+        }
     }
 
     fn parse_mul_expression(&mut self) -> MulExpression {
@@ -834,7 +831,7 @@ impl Parser {
             return Ok((CastExpressionType::UnaryExpression, num_tokens));
         }
 
-        return Ok((CastExpressionType::Invalid, 0));
+        Ok((CastExpressionType::Invalid, 0))
     }
 
     fn parse_cast_expression(&mut self) -> CastExpression {
@@ -875,7 +872,7 @@ impl Parser {
             return Ok((UnaryExpressionType::PrimaryExpression, num_tokens));
         }
 
-        return Ok((UnaryExpressionType::Invalid, 0));
+        Ok((UnaryExpressionType::Invalid, 0))
     }
 
     fn parse_unary_expression(&mut self) -> UnaryExpression {
@@ -925,7 +922,7 @@ impl Parser {
         }
 
         // If none match, must not be an expression
-        return Ok((PrimaryExpressionType::Invalid, 0));
+        Ok((PrimaryExpressionType::Invalid, 0))
     }
 
     fn parse_primary_expression(&mut self) -> PrimaryExpression {
@@ -1008,7 +1005,7 @@ impl Parser {
         }
         self.position = start_pos;
         total_length += 1;
-        return Ok((LocationType::Array, total_length));
+        Ok((LocationType::Array, total_length))
     }
 
     fn parse_location(&mut self) -> Location {
@@ -1045,7 +1042,7 @@ impl Parser {
         if self.has_string_literal() {
             return Ok((ExternArgType::StrLiteral, 1));
         }
-        return Ok((ExternArgType::Invalid, 0));
+        Ok((ExternArgType::Invalid, 0))
     }
 
     fn parse_extern_arg(&mut self) -> ExternArg {
@@ -1203,7 +1200,7 @@ impl Parser {
         }
 
         // if we're down here, this means we had id ( and then no valid args. this is an invalid method call
-        return self.handle_method_call_error(self.position, start_pos);
+        self.handle_method_call_error(self.position, start_pos)
     }
 
     fn parse_method_call(&mut self) -> MethodCall {
@@ -1221,10 +1218,10 @@ impl Parser {
             MethodCallType::Invalid => panic!("should never get here"),
             MethodCallType::NoArgs => {
                 let right_paren = self.parse_token().unwrap();
-                return MethodCall::NoArgs(NoArgsMethodCall {
+                MethodCall::NoArgs(NoArgsMethodCall {
                     func_name,
                     parens: (left_paren, right_paren),
-                });
+                })
             }
             MethodCallType::Expressions => {
                 let mut args = Vec::new();
@@ -1239,12 +1236,12 @@ impl Parser {
 
                 let right_paren = self.parse_token().unwrap();
 
-                return MethodCall::Expressions(ExpressionMethodCall {
+                MethodCall::Expressions(ExpressionMethodCall {
                     func_name,
                     parens: (left_paren, right_paren),
                     commas,
                     args,
-                });
+                })
             }
             MethodCallType::ExternArgs => {
                 let mut args = Vec::new();
@@ -1259,12 +1256,12 @@ impl Parser {
 
                 let right_paren = self.parse_token().unwrap();
 
-                return MethodCall::ExternArgs(ExternArgMethodCall {
+                MethodCall::ExternArgs(ExternArgMethodCall {
                     func_name,
                     parens: (left_paren, right_paren),
                     commas,
                     args,
-                });
+                })
             }
         }
     }
@@ -1321,7 +1318,7 @@ impl Parser {
             return self.handle_cast_error(self.position, start_pos);
         }
         self.position = start_pos;
-        return Ok((true, 3 + num_tokens));
+        Ok((true, 3 + num_tokens))
     }
 
     fn parse_cast_expr(&mut self, cast_type: CastType) -> CastExpr {
@@ -1333,7 +1330,7 @@ impl Parser {
         let left = self.parse_token().unwrap();
         let value = self.parse_expression();
         let right = self.parse_token().unwrap();
-        return match cast_type {
+        match cast_type {
             CastType::Int => CastExpr::Int(IntCastExpr {
                 int_keyword: keyword,
                 parens: (left, right),
@@ -1344,11 +1341,11 @@ impl Parser {
                 parens: (left, right),
                 value: Box::new(value),
             }),
-        };
+        }
     }
 
     fn has_int_cast(&mut self) -> Result<(bool, usize), SyntaxError> {
-        return self.has_cast_expr(CastType::Int);
+        self.has_cast_expr(CastType::Int)
     }
 
     fn parse_int_cast(&mut self) -> IntCastExpr {
@@ -1363,7 +1360,7 @@ impl Parser {
     }
 
     fn has_long_cast(&mut self) -> Result<(bool, usize), SyntaxError> {
-        return self.has_cast_expr(CastType::Long);
+        self.has_cast_expr(CastType::Long)
     }
 
     fn parse_long_cast(&mut self) -> LongCastExpr {
@@ -1429,7 +1426,7 @@ impl Parser {
         }
 
         self.position = start_pos;
-        return Ok((true, 4));
+        Ok((true, 4))
     }
 
     fn parse_length_expr(&mut self) -> LengthExpr {
@@ -1441,11 +1438,11 @@ impl Parser {
         let left = self.parse_token().unwrap();
         let id = self.parse_identifier();
         let right = self.parse_token().unwrap();
-        return LengthExpr {
+        LengthExpr {
             len_keyword,
             parens: (left, right),
             id,
-        };
+        }
     }
 
     // Negation expressions (numerical and logical)
@@ -1486,7 +1483,7 @@ impl Parser {
         }
 
         self.position = start_pos;
-        return Ok((true, 1 + num_tokens));
+        Ok((true, 1 + num_tokens))
     }
 
     fn parse_negation(&mut self, negation_type: NegationType) -> NegationExpr {
@@ -1497,7 +1494,7 @@ impl Parser {
         let negation = self.parse_token().unwrap();
         let val = self.parse_unary_expression();
 
-        return match negation_type {
+        match negation_type {
             NegationType::Logical => NegationExpr::Logical(LogicalNegateExpr {
                 negation,
                 val: Box::new(val),
@@ -1506,11 +1503,11 @@ impl Parser {
                 negation,
                 val: Box::new(val),
             }),
-        };
+        }
     }
 
     fn has_numerical_negate(&mut self) -> Result<(bool, usize), SyntaxError> {
-        return self.has_negation(NegationType::Numerical);
+        self.has_negation(NegationType::Numerical)
     }
 
     fn parse_numerical_negate(&mut self) -> NumericalNegateExpr {
@@ -1525,7 +1522,7 @@ impl Parser {
     }
 
     fn has_logical_negate(&mut self) -> Result<(bool, usize), SyntaxError> {
-        return self.has_negation(NegationType::Logical);
+        self.has_negation(NegationType::Logical)
     }
 
     fn parse_logical_negate(&mut self) -> LogicalNegateExpr {
@@ -1577,7 +1574,7 @@ impl Parser {
             return self.handle_parenthesized_expr(self.position, start_pos);
         }
         self.position = start_pos;
-        return Ok((true, 2 + num_tokens));
+        Ok((true, 2 + num_tokens))
     }
 
     fn parse_parenthesized_expr(&mut self) -> ParenthesizedExpr {
@@ -1588,10 +1585,10 @@ impl Parser {
         let left = self.parse_token().unwrap();
         let val = self.parse_expression();
         let right = self.parse_token().unwrap();
-        return ParenthesizedExpr {
+        ParenthesizedExpr {
             parens: (left, right),
             val: Box::new(val),
-        };
+        }
     }
 
     // Assignments
@@ -1623,11 +1620,9 @@ impl Parser {
                     ));
                 }
                 self.position = start_pos;
-                return Ok((true, 1 + expr_length));
+                Ok((true, 1 + expr_length))
             }
-            _ => {
-                return Ok((false, 0));
-            }
+            _ => Ok((false, 0)),
         }
     }
 
@@ -1638,7 +1633,7 @@ impl Parser {
         assert!(contained);
         let assign_type = self.parse_token().unwrap();
         let value = self.parse_expression();
-        return RegAssignment { assign_type, value };
+        RegAssignment { assign_type, value }
     }
 
     fn has_increment(&mut self) -> (bool, usize) {
@@ -1654,9 +1649,9 @@ impl Parser {
     fn parse_increment(&mut self) -> IncrAssignment {
         let (contained, _) = self.has_increment();
         assert!(contained);
-        return IncrAssignment {
+        IncrAssignment {
             op: self.parse_token().unwrap(),
-        };
+        }
     }
 
     // Returns validity and length of valid statement
@@ -1669,7 +1664,7 @@ impl Parser {
         if valid_increment {
             return Ok((true, increment_length));
         }
-        return Ok((false, 0));
+        Ok((false, 0))
     }
 
     fn parse_assign_expr(&mut self) -> AssignExpr {
@@ -1707,7 +1702,7 @@ impl Parser {
         if !complete {
             return Ok((false, 0));
         }
-        return Ok((true, loc_size + assign_size));
+        Ok((true, loc_size + assign_size))
     }
 
     fn parse_var_assignment(&mut self) -> VarAssignment {
@@ -1717,7 +1712,7 @@ impl Parser {
         assert!(valid);
         let var = self.parse_location();
         let assignment = self.parse_assign_expr();
-        return VarAssignment { var, assignment };
+        VarAssignment { var, assignment }
     }
 
     // Statements
@@ -1770,7 +1765,7 @@ impl Parser {
         if valid {
             return Ok((StatementType::Continue, length));
         }
-        return Ok((StatementType::Invalid, 0));
+        Ok((StatementType::Invalid, 0))
     }
 
     fn parse_statement(&mut self) -> Statement {
@@ -1804,7 +1799,7 @@ impl Parser {
             return self.handle_unterminated_statement_error(self.position, start_pos);
         }
         self.position = start_pos;
-        return Ok((true, var_assign_length + 1));
+        Ok((true, var_assign_length + 1))
     }
 
     fn parse_assign_statement(&mut self) -> AssignStatement {
@@ -1814,10 +1809,10 @@ impl Parser {
         assert!(valid);
         let var_assign = self.parse_var_assignment();
         let semicolon = self.parse_token().unwrap();
-        return AssignStatement {
+        AssignStatement {
             var_assign,
             semicolon,
-        };
+        }
     }
 
     // TODO: use the question mark everywhere
@@ -1835,7 +1830,7 @@ impl Parser {
             return self.handle_unterminated_statement_error(self.position, start_pos);
         }
         self.position = start_pos;
-        return Ok((true, num_tokens + 1));
+        Ok((true, num_tokens + 1))
     }
 
     fn parse_method_call_statement(&mut self) -> MethodCallStatement {
@@ -1845,7 +1840,7 @@ impl Parser {
         assert!(valid);
         let call = self.parse_method_call();
         let semicolon = self.parse_token().unwrap();
-        return MethodCallStatement { call, semicolon };
+        MethodCallStatement { call, semicolon }
     }
 
     fn handle_if_else_statement_error(
@@ -1925,7 +1920,7 @@ impl Parser {
         // we have a full if else block!
         total_length += block_length_2;
         self.position = start_pos;
-        return Ok((true, total_length, true));
+        Ok((true, total_length, true))
     }
 
     fn parse_if_else_statement(&mut self) -> IfElseStatement {
@@ -1946,13 +1941,13 @@ impl Parser {
         } else {
             None
         };
-        return IfElseStatement {
+        IfElseStatement {
             if_keyword,
             parens: (left, right),
             if_expr,
             if_body,
             else_block,
-        };
+        }
     }
 
     fn handle_for_loop_statement_error(
@@ -2050,7 +2045,7 @@ impl Parser {
         }
         self.position = start_pos;
         total_length += block_length;
-        return Ok((true, total_length));
+        Ok((true, total_length))
     }
 
     fn parse_for_loop_statement(&mut self) -> ForLoopStatement {
@@ -2069,7 +2064,7 @@ impl Parser {
         let loop_update = self.parse_var_assignment();
         let right = self.parse_token().unwrap();
         let loop_body = self.parse_block();
-        return ForLoopStatement {
+        ForLoopStatement {
             for_keyword,
             parens: (left, right),
             semis: (semi_1, semi_2),
@@ -2079,7 +2074,7 @@ impl Parser {
             loop_check,
             loop_update,
             loop_body,
-        };
+        }
     }
 
     fn handle_while_loop_statement_error(
@@ -2137,7 +2132,7 @@ impl Parser {
         }
         self.position = start_pos;
         total_length += block_length;
-        return Ok((true, total_length));
+        Ok((true, total_length))
     }
 
     fn parse_while_loop_statement(&mut self) -> WhileLoopStatement {
@@ -2150,12 +2145,12 @@ impl Parser {
         let loop_check = self.parse_expression();
         let right = self.parse_token().unwrap();
         let loop_body = self.parse_block();
-        return WhileLoopStatement {
+        WhileLoopStatement {
             while_keyword,
             parens: (left, right),
             loop_check,
             loop_body,
-        };
+        }
     }
 
     fn handle_return_statement_error(
@@ -2211,7 +2206,7 @@ impl Parser {
         self.position = start_pos;
         total_length += 1;
         // Success!
-        return Ok((true, total_length, true));
+        Ok((true, total_length, true))
     }
 
     fn parse_return_statement(&mut self) -> ReturnStatement {
@@ -2226,11 +2221,11 @@ impl Parser {
             None
         };
         let semicolon = self.parse_token().unwrap();
-        return ReturnStatement {
+        ReturnStatement {
             return_keyword,
             return_val,
             semicolon,
-        };
+        }
     }
 
     fn handle_break_statement_error(
@@ -2264,7 +2259,7 @@ impl Parser {
             return self.handle_break_statement_error(self.position, start_pos);
         }
         self.position -= 1;
-        return Ok((true, 2));
+        Ok((true, 2))
     }
 
     fn parse_break_statement(&mut self) -> BreakStatement {
@@ -2274,10 +2269,10 @@ impl Parser {
         assert!(break_valid);
         let break_keyword = self.parse_token().unwrap();
         let semicolon = self.parse_token().unwrap();
-        return BreakStatement {
+        BreakStatement {
             break_keyword,
             semicolon,
-        };
+        }
     }
 
     fn handle_continue_statement_error(
@@ -2313,7 +2308,7 @@ impl Parser {
             return self.handle_continue_statement_error(self.position, start_pos);
         }
         self.position -= 1;
-        return Ok((true, 2));
+        Ok((true, 2))
     }
 
     fn parse_continue_statement(&mut self) -> ContinueStatement {
@@ -2323,10 +2318,10 @@ impl Parser {
         assert!(continue_valid);
         let continue_keyword = self.parse_token().unwrap();
         let semicolon = self.parse_token().unwrap();
-        return ContinueStatement {
+        ContinueStatement {
             continue_keyword,
             semicolon,
-        };
+        }
     }
 
     // Blocks
@@ -2382,7 +2377,7 @@ impl Parser {
         }
         self.position = start_pos;
         total_length += 1; // add right curly brace
-        return Ok((true, total_length));
+        Ok((true, total_length))
     }
 
     fn parse_block(&mut self) -> Block {
@@ -2414,11 +2409,11 @@ impl Parser {
             statements.push(self.parse_statement());
         }
         let right = self.parse_token().unwrap();
-        return Block {
+        Block {
             braces: (left, right),
             fields,
             statements,
-        };
+        }
     }
 
     // Method declarations
@@ -2441,17 +2436,17 @@ impl Parser {
             ));
         };
         self.position -= 1;
-        return Ok(true);
+        Ok(true)
     }
 
     fn parse_param_def(&mut self) -> ParamDef {
         assert!(self
             .has_param_def()
             .expect("should have called has_param_def previously"));
-        return ParamDef {
+        ParamDef {
             typ: self.parse_type(),
             id: self.parse_identifier(),
-        };
+        }
     }
 
     // Method declaration can be empty/no params
@@ -2546,7 +2541,7 @@ impl Parser {
             return self.handle_method_decl_error(self.position, start_pos);
         }
         self.position = start_pos;
-        return Ok(true);
+        Ok(true)
     }
 
     fn parse_method_decl(&mut self) -> MethodDecl {
@@ -2581,13 +2576,13 @@ impl Parser {
 
         let right = self.parse_token().unwrap();
         let body = self.parse_block();
-        return MethodDecl {
+        MethodDecl {
             return_type,
             method_name,
             parens: (left, right),
             param_list: Some(ParamList { param_defs, commas }),
             body,
-        };
+        }
     }
 
     fn handle_import_decl_error(
@@ -2631,7 +2626,7 @@ impl Parser {
             return self.handle_import_decl_error(self.position, start_pos);
         }
         self.position = start_pos;
-        return Ok(true);
+        Ok(true)
     }
 
     fn parse_import_decl(&mut self) -> ImportDecl {
@@ -2641,11 +2636,11 @@ impl Parser {
         let import_keyword = self.parse_token().unwrap();
         let id = self.parse_identifier();
         let semicolon = self.parse_token().unwrap();
-        return ImportDecl {
+        ImportDecl {
             import_keyword,
             id,
             semicolon,
-        };
+        }
     }
 
     pub fn parse_program(&mut self) -> Result<Program, SyntaxError> {
@@ -2680,11 +2675,11 @@ impl Parser {
             ));
         }
 
-        return Ok(Program {
+        Ok(Program {
             import_decl,
             field_decl,
             method_decl,
-        });
+        })
     }
 
     pub fn parse_to_file(&mut self, mut writer: Box<dyn std::io::Write>) {

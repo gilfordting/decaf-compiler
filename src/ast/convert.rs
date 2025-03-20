@@ -239,7 +239,7 @@ impl AstGeneration for ForLoopStatement {
     type Output = AstForLoop;
 
     fn to_ast(&self) -> AstForLoop {
-        return AstForLoop {
+        AstForLoop {
             loop_var: self.loop_var.token.lexeme.clone(),
             initial_val: Box::new(self.initial_val.to_ast()),
             loop_check: Box::new(self.loop_check.to_ast()),
@@ -249,7 +249,7 @@ impl AstGeneration for ForLoopStatement {
                 line: self.for_keyword.line,
                 column: self.for_keyword.column,
             },
-        };
+        }
     }
 }
 

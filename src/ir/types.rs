@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use crate::ast::types::{AstVarType, AstReturnType, SourceLocation};
+use crate::ast::types::SourceLocation;
 
 // Symbol table entries for variables and methods
 #[derive(Debug, Clone, PartialEq)]

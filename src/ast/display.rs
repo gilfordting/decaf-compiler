@@ -60,7 +60,7 @@ impl fmt::Display for AstImport {
 
 impl fmt::Display for AstFieldDecl {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "FieldDecl: {}\n", self.type_name)?;
+        writeln!(f, "FieldDecl: {}", self.type_name)?;
         for var in &self.vars {
             writeln!(f, "{}", Indented(1, var))?;
         }

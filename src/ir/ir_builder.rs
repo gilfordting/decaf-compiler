@@ -1,7 +1,7 @@
-use std::collections::HashMap;
-use std::fmt;
 use crate::ast::types::*;
 use crate::ir::types::*;
+use std::collections::HashMap;
+use std::fmt;
 
 #[derive(Debug)]
 pub enum IrBuilderError {
@@ -87,10 +87,18 @@ impl fmt::Display for IrBuilderError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             IrBuilderError::DuplicateVariable(name, loc) => {
-                write!(f, "Error at {}: Duplicate variable declaration '{}'", loc, name)
+                write!(
+                    f,
+                    "Error at {}: Duplicate variable declaration '{}'",
+                    loc, name
+                )
             }
             IrBuilderError::DuplicateMethod(name, loc) => {
-                write!(f, "Error at {}: Duplicate method declaration '{}'", loc, name)
+                write!(
+                    f,
+                    "Error at {}: Duplicate method declaration '{}'",
+                    loc, name
+                )
             }
             IrBuilderError::UndefinedVariable(name, loc) => {
                 write!(f, "Error at {}: Undefined variable '{}'", loc, name)
@@ -98,23 +106,45 @@ impl fmt::Display for IrBuilderError {
             IrBuilderError::UndefinedMethod(name, loc) => {
                 write!(f, "Error at {}: Undefined method '{}'", loc, name)
             }
-            IrBuilderError::TypeMismatch { expected, found, location, array_mismatch } => {
-                write!(f, "Error at {}: Type mismatch, expected '{}' but found '{}{}'", 
-                       location, expected, found, if *array_mismatch { " array" } else { "" })
+            IrBuilderError::TypeMismatch {
+                expected,
+                found,
+                location,
+                array_mismatch,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Type mismatch, expected '{}' but found '{}{}'",
+                    location,
+                    expected,
+                    found,
+                    if *array_mismatch { " array" } else { "" }
+                )
             }
             IrBuilderError::ArrayIndexNotInteger(loc) => {
                 write!(f, "Error at {}: Array index must be an integer", loc)
             }
             IrBuilderError::NonArrayLength(name, loc) => {
-                write!(f, "Error at {}: Cannot get length of non-array variable '{}'", loc, name)
+                write!(
+                    f,
+                    "Error at {}: Cannot get length of non-array variable '{}'",
+                    loc, name
+                )
             }
-            IrBuilderError::InvalidReturnType { expected, found, location } => {
+            IrBuilderError::InvalidReturnType {
+                expected,
+                found,
+                location,
+            } => {
                 let found_str = match found {
                     Some(typ) => format!("{}", typ),
                     None => "void".to_string(),
                 };
-                write!(f, "Error at {}: Invalid return type, expected '{}' but found '{}'", 
-                       location, expected, found_str)
+                write!(
+                    f,
+                    "Error at {}: Invalid return type, expected '{}' but found '{}'",
+                    location, expected, found_str
+                )
             }
             IrBuilderError::DuplicateImport(name, loc) => {
                 write!(f, "Error at {}: Duplicate import '{}'", loc, name)
@@ -122,38 +152,98 @@ impl fmt::Display for IrBuilderError {
             IrBuilderError::UndefinedImport(name, loc) => {
                 write!(f, "Error at {}: Undefined import '{}'", loc, name)
             }
-            IrBuilderError::InvalidOperation { op_type, type_name, location } => {
-                write!(f, "Error at {}: Invalid operation '{}' for type '{}'", 
-                       location, op_type, type_name)
+            IrBuilderError::InvalidOperation {
+                op_type,
+                type_name,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Invalid operation '{}' for type '{}'",
+                    location, op_type, type_name
+                )
             }
             IrBuilderError::NonArrayAccess(name, loc) => {
-                write!(f, "Error at {}: Cannot access non-array variable '{}' with index", loc, name)
+                write!(
+                    f,
+                    "Error at {}: Cannot access non-array variable '{}' with index",
+                    loc, name
+                )
             }
             IrBuilderError::InvalidCast { from, to, location } => {
-                write!(f, "Error at {}: Invalid cast from '{}' to '{}'", location, from, to)
+                write!(
+                    f,
+                    "Error at {}: Invalid cast from '{}' to '{}'",
+                    location, from, to
+                )
             }
-            IrBuilderError::ArgumentCountMismatch { method_name, expected, found, location } => {
-                write!(f, "Error at {}: Method '{}' expects {} arguments but found {}", 
-                       location, method_name, expected, found)
+            IrBuilderError::ArgumentCountMismatch {
+                method_name,
+                expected,
+                found,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Method '{}' expects {} arguments but found {}",
+                    location, method_name, expected, found
+                )
             }
-            IrBuilderError::ArgumentTypeMismatch { method_name, param_name, expected, found, location, array_mismatch } => {
-                write!(f, "Error at {}: Method '{}' parameter '{}' expects type '{}' but found '{}{}'", 
-                       location, method_name, param_name, expected, found, if *array_mismatch { " array" } else { "" })
+            IrBuilderError::ArgumentTypeMismatch {
+                method_name,
+                param_name,
+                expected,
+                found,
+                location,
+                array_mismatch,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Method '{}' parameter '{}' expects type '{}' but found '{}{}'",
+                    location,
+                    method_name,
+                    param_name,
+                    expected,
+                    found,
+                    if *array_mismatch { " array" } else { "" }
+                )
             }
             IrBuilderError::StringLiteralNotSupported(loc) => {
-                write!(f, "Error at {}: String literals are not supported in this context", loc)
+                write!(
+                    f,
+                    "Error at {}: String literals are not supported in this context",
+                    loc
+                )
             }
             IrBuilderError::MissingMainMethod => {
                 write!(f, "Error: Missing 'main' method")
             }
             IrBuilderError::InvalidMainMethodSignature(loc) => {
-                write!(f, "Error at {}: 'main' method must have void return type and no parameters", loc)
+                write!(
+                    f,
+                    "Error at {}: 'main' method must have void return type and no parameters",
+                    loc
+                )
             }
-            IrBuilderError::UnexpectedReturnValue { method_name, location } => {
-                write!(f, "Error at {}: Void method '{}' cannot return a value", location, method_name)
+            IrBuilderError::UnexpectedReturnValue {
+                method_name,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Void method '{}' cannot return a value",
+                    location, method_name
+                )
             }
-            IrBuilderError::MissingReturnValue { method_name, location } => {
-                write!(f, "Error at {}: Method '{}' must return a value", location, method_name)
+            IrBuilderError::MissingReturnValue {
+                method_name,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Method '{}' must return a value",
+                    location, method_name
+                )
             }
             IrBuilderError::BreakOutsideLoop(loc) => {
                 write!(f, "Error at {}: 'break' statement outside of loop", loc)
@@ -161,21 +251,47 @@ impl fmt::Display for IrBuilderError {
             IrBuilderError::ContinueOutsideLoop(loc) => {
                 write!(f, "Error at {}: 'continue' statement outside of loop", loc)
             }
-            IrBuilderError::IntegerOutOfRange { value, typ, location } => {
-                write!(f, "Error at {}: Integer value '{}' is out of range for type '{}'", 
-                       location, value, typ)
+            IrBuilderError::IntegerOutOfRange {
+                value,
+                typ,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Integer value '{}' is out of range for type '{}'",
+                    location, value, typ
+                )
             }
-            IrBuilderError::ArrayParamNotSupported { method_name, param_name, location } => {
-                write!(f, "Error at {}: Method '{}' parameter '{}' cannot be an array", 
-                       location, method_name, param_name)
+            IrBuilderError::ArrayParamNotSupported {
+                method_name,
+                param_name,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Method '{}' parameter '{}' cannot be an array",
+                    location, method_name, param_name
+                )
             }
-            IrBuilderError::VoidMethodInExpression { method_name, location } => {
-                write!(f, "Error at {}: Void method '{}' cannot be used in an expression", 
-                       location, method_name)
+            IrBuilderError::VoidMethodInExpression {
+                method_name,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Void method '{}' cannot be used in an expression",
+                    location, method_name
+                )
             }
-            IrBuilderError::VariableNotFunction { variable_name, location } => {
-                write!(f, "Error at {}: Variable '{}' is not a function", 
-                       location, variable_name)
+            IrBuilderError::VariableNotFunction {
+                variable_name,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Error at {}: Variable '{}' is not a function",
+                    location, variable_name
+                )
             }
             IrBuilderError::ArraySizeNotPositiveInteger(loc) => {
                 write!(f, "Error at {}: Array size must be a positive integer", loc)
@@ -188,22 +304,18 @@ impl fmt::Display for IrBuilderError {
 impl fmt::Display for InvalidOperationType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            InvalidOperationType::EqualAssign(op) => {
-                match op {
-                    AstEqualAssignType::Equal => write!(f, "="),
-                    AstEqualAssignType::PlusEqual => write!(f, "+="),
-                    AstEqualAssignType::MinusEqual => write!(f, "-="),
-                    AstEqualAssignType::TimesEqual => write!(f, "*="),
-                    AstEqualAssignType::DivideEqual => write!(f, "/="),
-                    AstEqualAssignType::ModuloEqual => write!(f, "%="),
-                }
-            }
-            InvalidOperationType::Increment(op) => {
-                match op {
-                    AstIncrementType::Increment => write!(f, "++"),
-                    AstIncrementType::Decrement => write!(f, "--"),
-                }
-            }
+            InvalidOperationType::EqualAssign(op) => match op {
+                AstEqualAssignType::Equal => write!(f, "="),
+                AstEqualAssignType::PlusEqual => write!(f, "+="),
+                AstEqualAssignType::MinusEqual => write!(f, "-="),
+                AstEqualAssignType::TimesEqual => write!(f, "*="),
+                AstEqualAssignType::DivideEqual => write!(f, "/="),
+                AstEqualAssignType::ModuloEqual => write!(f, "%="),
+            },
+            InvalidOperationType::Increment(op) => match op {
+                AstIncrementType::Increment => write!(f, "++"),
+                AstIncrementType::Decrement => write!(f, "--"),
+            },
         }
     }
 }
@@ -239,7 +351,7 @@ pub enum InvalidOperationType {
 
 pub struct IrBuilder {
     current_method: Option<String>,
-    loop_depth: usize,  // Track how many nested loops we're in
+    loop_depth: usize,           // Track how many nested loops we're in
     errors: Vec<IrBuilderError>, // Add a field to collect errors
 }
 
@@ -275,21 +387,22 @@ impl IrBuilder {
 
         // Add imports
         for import in &ast.imports {
-            match global_symbols.symbols.insert(
-                import.name.clone(), 
-                Symbol::Import(import.location.clone())
-            ) {
-                Some(_) => self.add_error(IrBuilderError::DuplicateImport(
+            if let Some(_) = global_symbols
+                .symbols
+                .insert(import.name.clone(), Symbol::Import(import.location.clone()))
+            {
+                self.add_error(IrBuilderError::DuplicateImport(
                     import.name.clone(),
                     import.location.clone(),
-                )),
-                None => {}
+                ))
             }
         }
 
         // Add global variables
         for field in &ast.fields {
-            if let Err(error) = self.add_variables_to_symbol_table(&mut global_symbols.symbols, field) {
+            if let Err(error) =
+                self.add_variables_to_symbol_table(&mut global_symbols.symbols, field)
+            {
                 self.add_error(error);
             }
         }
@@ -297,10 +410,10 @@ impl IrBuilder {
         // Process methods in a single pass - this prevents forward referencing
         let mut ir_methods = Vec::new();
         println!("Processing methods in a single pass");
-        
+
         // Create a clone of the global symbol table that will be updated as we process each method
         let mut current_symbols = global_symbols.clone();
-        
+
         for method in &ast.methods {
             // Build the method descriptor
             match self.build_method_descriptor(method) {
@@ -308,24 +421,22 @@ impl IrBuilder {
                     // Check for duplicate method
                     if current_symbols.symbols.contains_key(&method.name) {
                         self.add_error(IrBuilderError::DuplicateMethod(
-                            method.name.clone(), 
+                            method.name.clone(),
                             method.location.clone(),
                         ));
                         continue; // Skip this method if duplicate
                     }
-                    
+
                     // Add the method descriptor to the current symbol table
-                    current_symbols.symbols.insert(
-                        method.name.clone(),
-                        Symbol::Method(descriptor.clone())
-                    );
-                    
+                    current_symbols
+                        .symbols
+                        .insert(method.name.clone(), Symbol::Method(descriptor.clone()));
+
                     // Also add to the global symbol table for the final program
-                    global_symbols.symbols.insert(
-                        method.name.clone(),
-                        Symbol::Method(descriptor)
-                    );
-                    
+                    global_symbols
+                        .symbols
+                        .insert(method.name.clone(), Symbol::Method(descriptor));
+
                     // Now build the method body using the current symbol table
                     self.current_method = Some(method.name.clone());
                     // Store the result in a local variable first to avoid multiple mutable borrows
@@ -333,7 +444,7 @@ impl IrBuilder {
                     if let Some(method_def) = self.collect_result(method_result) {
                         ir_methods.push(method_def);
                     }
-                },
+                }
                 Err(error) => {
                     self.add_error(error);
                     // Skip this method if descriptor building failed
@@ -346,13 +457,15 @@ impl IrBuilder {
         if let Some(symbol) = global_symbols.symbols.get("main") {
             if let Symbol::Method(descriptor) = symbol {
                 if descriptor.return_type != IrReturnType::Void || !descriptor.params.is_empty() {
-                    self.add_error(IrBuilderError::InvalidMainMethodSignature(descriptor.location.clone()));
+                    self.add_error(IrBuilderError::InvalidMainMethodSignature(
+                        descriptor.location.clone(),
+                    ));
                 } else {
                     has_main = true;
                 }
             }
         }
-        
+
         if !has_main {
             self.add_error(IrBuilderError::MissingMainMethod);
         }
@@ -368,9 +481,13 @@ impl IrBuilder {
         }
     }
 
-    fn build_method_descriptor(&self, method: &AstMethodDef) -> Result<MethodDescriptor, IrBuilderError> {
+    fn build_method_descriptor(
+        &self,
+        method: &AstMethodDef,
+    ) -> Result<MethodDescriptor, IrBuilderError> {
         println!("Building method descriptor for '{}'", method.name);
-        let params = method.params
+        let params = method
+            .params
             .iter()
             .map(|param| (param.name.clone(), self.convert_var_type(&param.typ)))
             .collect();
@@ -388,20 +505,22 @@ impl IrBuilder {
         global_symbols: &SymbolTable,
     ) -> Result<IrMethodDef, IrBuilderError> {
         println!("Building method definition for '{}'", method.name);
-        
+
         // Get method descriptor
         let descriptor = match global_symbols.symbols.get(&method.name) {
             Some(Symbol::Method(description)) => description.clone(),
-            _ => return Err(IrBuilderError::UndefinedMethod(
-                method.name.clone(),
-                method.location.clone(),
-            )),
+            _ => {
+                return Err(IrBuilderError::UndefinedMethod(
+                    method.name.clone(),
+                    method.location.clone(),
+                ))
+            }
         };
 
         // Create local symbol table with parameters and method descriptor variables
         let mut local_symbols = SymbolTable::new();
         local_symbols.parent = Some(Box::new(global_symbols.clone()));
-        
+
         // Add parameters to local symbol table
         for param in &method.params {
             // Check for duplicate parameters in the current scope
@@ -418,12 +537,15 @@ impl IrBuilder {
                 array_size: None,
                 location: param.location.clone(),
             };
-            
-            local_symbols.symbols.insert(param.name.clone(), Symbol::Variable(var_desc));
+
+            local_symbols
+                .symbols
+                .insert(param.name.clone(), Symbol::Variable(var_desc));
         }
 
         // Build the method body, collecting any errors
-        let body = match self.build_block(&method.body, global_symbols, Some(local_symbols.clone())) {
+        let body = match self.build_block(&method.body, global_symbols, Some(local_symbols.clone()))
+        {
             Ok(body) => body,
             Err(error) => {
                 self.add_error(error);
@@ -460,7 +582,9 @@ impl IrBuilder {
 
         // Add local variables to symbol table
         for field in &block.fields {
-            if let Err(error) = self.add_variables_to_symbol_table(&mut local_symbols.symbols, field) {
+            if let Err(error) =
+                self.add_variables_to_symbol_table(&mut local_symbols.symbols, field)
+            {
                 self.add_error(error);
                 // Continue processing other fields
             }
@@ -504,10 +628,12 @@ impl IrBuilder {
                         match self.check_int_bounds(raw_str, false, location)? {
                             IrValue::Int(size) => {
                                 if size <= 0 {
-                                    return Err(IrBuilderError::ArraySizeNotPositiveInteger(location.clone()));
+                                    return Err(IrBuilderError::ArraySizeNotPositiveInteger(
+                                        location.clone(),
+                                    ));
                                 }
                                 Some(size as usize)
-                            },
+                            }
                             _ => unreachable!(),
                         }
                     }
@@ -535,24 +661,33 @@ impl IrBuilder {
         local_symbols: &SymbolTable,
     ) -> Result<IrStatement, IrBuilderError> {
         match stmt {
-            AstStatement::Assignment(assign) => {
-                Ok(IrStatement::Assignment(self.build_assignment(assign, local_symbols)?))
-            }
+            AstStatement::Assignment(assign) => Ok(IrStatement::Assignment(
+                self.build_assignment(assign, local_symbols)?,
+            )),
             AstStatement::MethodCall(call) => {
                 // Debug print for method calls
                 println!("Building method call: {} at {:?}", call.name, call.location);
-                
+
                 // Check if any arguments are variables
                 for (i, arg) in call.args.iter().enumerate() {
-                    if let AstArg::Expression(AstExpression::Location(AstLocation::Variable { name, location })) = arg {
+                    if let AstArg::Expression(AstExpression::Location(AstLocation::Variable {
+                        name,
+                        location,
+                    })) = arg
+                    {
                         println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
                     }
                 }
-                
-                Ok(IrStatement::MethodCall(self.build_method_call(call, local_symbols)?))
+
+                Ok(IrStatement::MethodCall(
+                    self.build_method_call(call, local_symbols)?,
+                ))
             }
             AstStatement::Return(ret) => {
-                println!("Building return for method: {}", self.current_method.clone().unwrap());
+                println!(
+                    "Building return for method: {}",
+                    self.current_method.clone().unwrap()
+                );
                 Ok(IrStatement::Return(self.build_return(ret, local_symbols)?))
             }
             AstStatement::Break(location) => {
@@ -582,19 +717,21 @@ impl IrBuilder {
             AstStatement::IfElse(if_else) => {
                 println!("Building if-else at {:?}", if_else.location);
                 println!("  Condition: {:?}", if_else.condition);
-                
+
                 // Check variables in condition
                 self.debug_check_variables_in_expression(&if_else.condition, local_symbols);
-                
-                Ok(IrStatement::IfElse(self.build_if_else(if_else, local_symbols)?))
+
+                Ok(IrStatement::IfElse(
+                    self.build_if_else(if_else, local_symbols)?,
+                ))
             }
             // Implement other statement conversions...
             _ => todo!("Implement other statement types"),
         }
     }
-    
+
     // Helper method to debug variable lookups in expressions
-    
+
     fn debug_check_variables_in_expression(
         &self,
         expr: &AstExpression,
@@ -623,7 +760,6 @@ impl IrBuilder {
             }
         }
     }
-    
 
     fn convert_var_type(&self, ast_type: &AstVarType) -> IrVarType {
         match ast_type {
@@ -651,7 +787,7 @@ impl IrBuilder {
             AstAssignment::EqualAssign { var, op, value } => {
                 // Build the target location
                 let target = self.build_location(var, local_symbols)?;
-                
+
                 // Check if we're trying to assign to an array variable without an index
                 if let IrLocation::Variable { name, descriptor } = &target {
                     if descriptor.is_array {
@@ -661,7 +797,7 @@ impl IrBuilder {
                         ));
                     }
                 }
-                
+
                 // Build and type check the value expression
                 let value = self.build_expression(value, local_symbols)?;
 
@@ -670,9 +806,11 @@ impl IrBuilder {
                     IrLocation::Variable { descriptor, .. } => descriptor.var_type.clone(),
                     IrLocation::Array { descriptor, .. } => descriptor.var_type.clone(),
                 };
-                
+
                 // Check if the value is an array variable (for all assignment types)
-                if let IrExpression::Location(IrLocation::Variable { name, descriptor }) = value.as_ref() {
+                if let IrExpression::Location(IrLocation::Variable { name, descriptor }) =
+                    value.as_ref()
+                {
                     if descriptor.is_array {
                         return Err(IrBuilderError::TypeMismatch {
                             expected: target_type,
@@ -682,17 +820,15 @@ impl IrBuilder {
                         });
                     }
                 }
-                
-                
 
                 // Type check the assignment
                 match op {
-                    AstEqualAssignType::Equal |
-                    AstEqualAssignType::PlusEqual | 
-                    AstEqualAssignType::MinusEqual |
-                    AstEqualAssignType::TimesEqual |
-                    AstEqualAssignType::DivideEqual |
-                    AstEqualAssignType::ModuloEqual => {
+                    AstEqualAssignType::Equal
+                    | AstEqualAssignType::PlusEqual
+                    | AstEqualAssignType::MinusEqual
+                    | AstEqualAssignType::TimesEqual
+                    | AstEqualAssignType::DivideEqual
+                    | AstEqualAssignType::ModuloEqual => {
                         // For all assignments, check that types match exactly
                         if target_type != value.get_type() {
                             return Err(IrBuilderError::TypeMismatch {
@@ -704,13 +840,14 @@ impl IrBuilder {
                         }
 
                         // For compound assignments, additionally check that the operation is valid
-                        if matches!(op, 
-                            AstEqualAssignType::PlusEqual | 
-                            AstEqualAssignType::MinusEqual |
-                            AstEqualAssignType::TimesEqual |
-                            AstEqualAssignType::DivideEqual |
-                            AstEqualAssignType::ModuloEqual) {
-                            
+                        if matches!(
+                            op,
+                            AstEqualAssignType::PlusEqual
+                                | AstEqualAssignType::MinusEqual
+                                | AstEqualAssignType::TimesEqual
+                                | AstEqualAssignType::DivideEqual
+                                | AstEqualAssignType::ModuloEqual
+                        ) {
                             match target_type {
                                 IrVarType::Int | IrVarType::Long => {
                                     // Already checked types match above
@@ -737,15 +874,25 @@ impl IrBuilder {
                     })
                 } else {
                     // Compound assignment
-                        let op = match op {
-                            AstEqualAssignType::PlusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Add),
-                            AstEqualAssignType::MinusEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract),
-                            AstEqualAssignType::TimesEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply),
-                            AstEqualAssignType::DivideEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide),
-                            AstEqualAssignType::ModuloEqual => IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo),
-                            AstEqualAssignType::Equal => unreachable!(),
-                        };
-                        
+                    let op = match op {
+                        AstEqualAssignType::PlusEqual => {
+                            IrBinaryOperator::Arithmetic(IrArithmeticOp::Add)
+                        }
+                        AstEqualAssignType::MinusEqual => {
+                            IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract)
+                        }
+                        AstEqualAssignType::TimesEqual => {
+                            IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply)
+                        }
+                        AstEqualAssignType::DivideEqual => {
+                            IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide)
+                        }
+                        AstEqualAssignType::ModuloEqual => {
+                            IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo)
+                        }
+                        AstEqualAssignType::Equal => unreachable!(),
+                    };
+
                     let target_clone = target.clone();
                     Ok(IrAssignment {
                         target,
@@ -755,14 +902,14 @@ impl IrBuilder {
                             right: value,
                             resolved_type: target_type.clone(),
                         }),
-                    resolved_type: target_type,
-                })
+                        resolved_type: target_type,
+                    })
                 }
             }
             AstAssignment::Increment { var, op } => {
                 // Build the target location
                 let target = self.build_location(var, local_symbols)?;
-                
+
                 // Check if we're trying to increment an array variable (but allow array element access)
                 if let IrLocation::Variable { name, descriptor } = &target {
                     if descriptor.is_array {
@@ -773,7 +920,7 @@ impl IrBuilder {
                         });
                     }
                 }
-                
+
                 // Get the target type
                 let target_type = match &target {
                     IrLocation::Variable { descriptor, .. } => descriptor.var_type.clone(),
@@ -799,7 +946,6 @@ impl IrBuilder {
                     }
                 }
 
-
                 // Convert increment/decrement to += 1 or -= 1
                 let one = Box::new(IrExpression::Literal(IrLiteral {
                     value: IrValue::Int(1),
@@ -807,8 +953,12 @@ impl IrBuilder {
                 }));
 
                 let op = match op {
-                    AstIncrementType::Increment => IrBinaryOperator::Arithmetic(IrArithmeticOp::Add),
-                    AstIncrementType::Decrement => IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract),
+                    AstIncrementType::Increment => {
+                        IrBinaryOperator::Arithmetic(IrArithmeticOp::Add)
+                    }
+                    AstIncrementType::Decrement => {
+                        IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract)
+                    }
                 };
 
                 let target_clone = target.clone();
@@ -827,28 +977,38 @@ impl IrBuilder {
     }
 
     // Helper method to convert an IrLocation to an IrExpression
-    fn location_to_expression(&self, location: &IrLocation) -> Result<IrExpression, IrBuilderError> {
+    fn location_to_expression(
+        &self,
+        location: &IrLocation,
+    ) -> Result<IrExpression, IrBuilderError> {
         match location {
             IrLocation::Variable { name, descriptor } => {
                 Ok(IrExpression::Location(IrLocation::Variable {
                     name: name.clone(),
                     descriptor: descriptor.clone(),
                 }))
-            },
-            IrLocation::Array { name, index, descriptor } => {
-                Ok(IrExpression::Location(IrLocation::Array {
-                    name: name.clone(),
-                    index: index.clone(),
-                    descriptor: descriptor.clone(),
-                }))
             }
+            IrLocation::Array {
+                name,
+                index,
+                descriptor,
+            } => Ok(IrExpression::Location(IrLocation::Array {
+                name: name.clone(),
+                index: index.clone(),
+                descriptor: descriptor.clone(),
+            })),
         }
     }
 
     // Implement other conversion methods for expressions, assignments, etc.
 
     // Add helper method to check if an import exists
-    fn check_import(&self, name: &str, symbols: &SymbolTable, location: &SourceLocation) -> Result<(), IrBuilderError> {
+    fn check_import(
+        &self,
+        name: &str,
+        symbols: &SymbolTable,
+        location: &SourceLocation,
+    ) -> Result<(), IrBuilderError> {
         if !symbols.symbols.contains_key(name) {
             return Err(IrBuilderError::UndefinedImport(
                 name.to_string(),
@@ -872,7 +1032,7 @@ impl IrBuilder {
                 location: call.location.clone(),
             });
         }
-        
+
         // First check if it's a local/global method
         if let Some(symbol) = local_symbols.lookup_symbol(&call.name) {
             println!("  Found as local method");
@@ -892,7 +1052,7 @@ impl IrBuilder {
                 }
             }
         }
-        
+
         println!("  Method not found: {}", call.name);
         Err(IrBuilderError::UndefinedMethod(
             call.name.clone(),
@@ -928,10 +1088,13 @@ impl IrBuilder {
                 }
                 AstArg::Expression(expr) => {
                     // Check if the expression is a direct reference to an array variable
-                    if let AstExpression::Location(AstLocation::Variable { name, location }) = expr {
+                    if let AstExpression::Location(AstLocation::Variable { name, location }) = expr
+                    {
                         // Only check simple variable references, not array indexing
                         let ir_expr = self.build_expression(expr, local_symbols)?;
-                        if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) = ir_expr.as_ref() {
+                        if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) =
+                            ir_expr.as_ref()
+                        {
                             if descriptor.is_array {
                                 return Err(IrBuilderError::ArrayParamNotSupported {
                                     method_name: call.name.clone(),
@@ -1003,7 +1166,9 @@ impl IrBuilder {
                             match loc {
                                 AstLocation::Variable { name, location } => {
                                     // Use lookup_variable to check in all parent scopes
-                                    if let Some(Symbol::Variable(descriptor)) = local_symbols.lookup_symbol(name) {
+                                    if let Some(Symbol::Variable(descriptor)) =
+                                        local_symbols.lookup_symbol(name)
+                                    {
                                         continue;
                                     } else {
                                         return Err(IrBuilderError::UndefinedVariable(
@@ -1016,9 +1181,15 @@ impl IrBuilder {
                                     let ir_expr = self.build_expression(expr, local_symbols)?;
                                     ir_args.push(*ir_expr);
                                 }
-                                AstLocation::Array { name, index, location } => {
+                                AstLocation::Array {
+                                    name,
+                                    index,
+                                    location,
+                                } => {
                                     // Use lookup_variable to check in all parent scopes
-                                    if let Some(Symbol::Variable(descriptor)) = local_symbols.lookup_symbol(name) {
+                                    if let Some(Symbol::Variable(descriptor)) =
+                                        local_symbols.lookup_symbol(name)
+                                    {
                                         continue;
                                     } else {
                                         return Err(IrBuilderError::UndefinedVariable(
@@ -1088,16 +1259,21 @@ impl IrBuilder {
                     location.clone(),
                 ))
             }
-            AstLocation::Array { name, index, location } => {
+            AstLocation::Array {
+                name,
+                index,
+                location,
+            } => {
                 // First look up the variable with shadowing
-                let descriptor = if let Some(Symbol::Variable(descriptor)) = local_symbols.lookup_symbol(name) {
-                    descriptor
-                } else {
-                    return Err(IrBuilderError::UndefinedVariable(
-                        name.clone(),
-                        location.clone(),
-                    ));
-                };
+                let descriptor =
+                    if let Some(Symbol::Variable(descriptor)) = local_symbols.lookup_symbol(name) {
+                        descriptor
+                    } else {
+                        return Err(IrBuilderError::UndefinedVariable(
+                            name.clone(),
+                            location.clone(),
+                        ));
+                    };
 
                 // Check (a): verify that this is an array variable
                 if !descriptor.is_array {
@@ -1110,13 +1286,12 @@ impl IrBuilder {
                 // Build and check (b): verify index expression is int type
                 let index_expr = self.build_expression(index, local_symbols)?;
                 if index_expr.get_type() != IrVarType::Int {
-                    return Err(IrBuilderError::ArrayIndexNotInteger(
-                        location.clone(),
-                    ));
+                    return Err(IrBuilderError::ArrayIndexNotInteger(location.clone()));
                 }
 
                 // Check if index expression is an array
-                if matches!(&*index_expr, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
+                if matches!(&*index_expr, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array)
+                {
                     return Err(IrBuilderError::ArrayParamNotSupported {
                         method_name: self.current_method.clone().unwrap(),
                         param_name: name.clone(),
@@ -1139,10 +1314,15 @@ impl IrBuilder {
         local_symbols: &SymbolTable,
     ) -> Result<Box<IrExpression>, IrBuilderError> {
         match expr {
-            AstExpression::BinaryOp { op, left, right, location } => {
+            AstExpression::BinaryOp {
+                op,
+                left,
+                right,
+                location,
+            } => {
                 let left_expr = self.build_expression(left, local_symbols)?;
-                let right_expr = self.build_expression(right, local_symbols)?; 
-                
+                let right_expr = self.build_expression(right, local_symbols)?;
+
                 let left_type = left_expr.get_type();
                 let right_type = right_expr.get_type();
 
@@ -1174,7 +1354,7 @@ impl IrBuilder {
                         });
                     }
                 }
-                
+
                 if right_type == IrVarType::None {
                     if let IrExpression::MethodCall(call) = right_expr.as_ref() {
                         return Err(IrBuilderError::VoidMethodInExpression {
@@ -1187,11 +1367,11 @@ impl IrBuilder {
                 // Convert AST operator to IR operator and determine result type
                 let (ir_op, resolved_type) = match op {
                     // Arithmetic operators
-                    AstBinaryOperator::Plus |
-                    AstBinaryOperator::Minus |
-                    AstBinaryOperator::Multiply |
-                    AstBinaryOperator::Divide |
-                    AstBinaryOperator::Modulo => {
+                    AstBinaryOperator::Plus
+                    | AstBinaryOperator::Minus
+                    | AstBinaryOperator::Multiply
+                    | AstBinaryOperator::Divide
+                    | AstBinaryOperator::Modulo => {
                         // Check that both operands are exactly the same numeric type
                         if left_type != right_type {
                             return Err(IrBuilderError::TypeMismatch {
@@ -1206,21 +1386,33 @@ impl IrBuilder {
                         match left_type {
                             IrVarType::Int | IrVarType::Long => {
                                 let ir_op = match op {
-                                    AstBinaryOperator::Plus => IrBinaryOperator::Arithmetic(IrArithmeticOp::Add),
-                                    AstBinaryOperator::Minus => IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract),
-                                    AstBinaryOperator::Multiply => IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply),
-                                    AstBinaryOperator::Divide => IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide),
-                                    AstBinaryOperator::Modulo => IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo),
+                                    AstBinaryOperator::Plus => {
+                                        IrBinaryOperator::Arithmetic(IrArithmeticOp::Add)
+                                    }
+                                    AstBinaryOperator::Minus => {
+                                        IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract)
+                                    }
+                                    AstBinaryOperator::Multiply => {
+                                        IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply)
+                                    }
+                                    AstBinaryOperator::Divide => {
+                                        IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide)
+                                    }
+                                    AstBinaryOperator::Modulo => {
+                                        IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo)
+                                    }
                                     _ => unreachable!(),
                                 };
                                 (ir_op, left_type)
                             }
-                            IrVarType::Bool => return Err(IrBuilderError::TypeMismatch {
-                                expected: IrVarType::Int,
-                                found: IrVarType::Bool,
-                                location: location.clone(),
-                                array_mismatch: false,
-                            }),
+                            IrVarType::Bool => {
+                                return Err(IrBuilderError::TypeMismatch {
+                                    expected: IrVarType::Int,
+                                    found: IrVarType::Bool,
+                                    location: location.clone(),
+                                    array_mismatch: false,
+                                })
+                            }
                             IrVarType::None => {
                                 return Err(IrBuilderError::TypeMismatch {
                                     expected: IrVarType::Int,
@@ -1233,18 +1425,31 @@ impl IrBuilder {
                     }
 
                     // Comparison operators
-                    AstBinaryOperator::LessThan |
-                    AstBinaryOperator::LessThanEqualTo |
-                    AstBinaryOperator::GreaterThan |
-                    AstBinaryOperator::GreaterThanEqualTo => {
+                    AstBinaryOperator::LessThan
+                    | AstBinaryOperator::LessThanEqualTo
+                    | AstBinaryOperator::GreaterThan
+                    | AstBinaryOperator::GreaterThanEqualTo => {
                         // Check that both operands are numeric types
                         match (left_type, right_type) {
-                            (IrVarType::Int | IrVarType::Long, IrVarType::Int | IrVarType::Long) => {
+                            (
+                                IrVarType::Int | IrVarType::Long,
+                                IrVarType::Int | IrVarType::Long,
+                            ) => {
                                 let ir_op = match op {
-                                    AstBinaryOperator::LessThan => IrBinaryOperator::Comparison(IrComparisonOp::LessThan),
-                                    AstBinaryOperator::LessThanEqualTo => IrBinaryOperator::Comparison(IrComparisonOp::LessThanEqual),
-                                    AstBinaryOperator::GreaterThan => IrBinaryOperator::Comparison(IrComparisonOp::GreaterThan),
-                                    AstBinaryOperator::GreaterThanEqualTo => IrBinaryOperator::Comparison(IrComparisonOp::GreaterThanEqual),
+                                    AstBinaryOperator::LessThan => {
+                                        IrBinaryOperator::Comparison(IrComparisonOp::LessThan)
+                                    }
+                                    AstBinaryOperator::LessThanEqualTo => {
+                                        IrBinaryOperator::Comparison(IrComparisonOp::LessThanEqual)
+                                    }
+                                    AstBinaryOperator::GreaterThan => {
+                                        IrBinaryOperator::Comparison(IrComparisonOp::GreaterThan)
+                                    }
+                                    AstBinaryOperator::GreaterThanEqualTo => {
+                                        IrBinaryOperator::Comparison(
+                                            IrComparisonOp::GreaterThanEqual,
+                                        )
+                                    }
                                     _ => unreachable!(),
                                 };
                                 (ir_op, IrVarType::Bool)
@@ -1269,8 +1474,7 @@ impl IrBuilder {
                     }
 
                     // Equal operators
-                    AstBinaryOperator::Equal |
-                    AstBinaryOperator::NotEqual => {
+                    AstBinaryOperator::Equal | AstBinaryOperator::NotEqual => {
                         // Check that both operands have exactly the same type
                         if left_type != right_type {
                             return Err(IrBuilderError::TypeMismatch {
@@ -1285,8 +1489,12 @@ impl IrBuilder {
                         match left_type {
                             IrVarType::Int | IrVarType::Long | IrVarType::Bool => {
                                 let ir_op = match op {
-                                    AstBinaryOperator::Equal => IrBinaryOperator::Equal(IrEqualOp::Equal),
-                                    AstBinaryOperator::NotEqual => IrBinaryOperator::Equal(IrEqualOp::NotEqual),
+                                    AstBinaryOperator::Equal => {
+                                        IrBinaryOperator::Equal(IrEqualOp::Equal)
+                                    }
+                                    AstBinaryOperator::NotEqual => {
+                                        IrBinaryOperator::Equal(IrEqualOp::NotEqual)
+                                    }
                                     _ => unreachable!(),
                                 };
                                 (ir_op, IrVarType::Bool)
@@ -1303,21 +1511,28 @@ impl IrBuilder {
                     }
 
                     // Logical operators
-                    AstBinaryOperator::LogicalAnd |
-                    AstBinaryOperator::LogicalOr => {
+                    AstBinaryOperator::LogicalAnd | AstBinaryOperator::LogicalOr => {
                         // Check that both operands are boolean
                         if left_type != IrVarType::Bool || right_type != IrVarType::Bool {
                             return Err(IrBuilderError::TypeMismatch {
                                 expected: IrVarType::Bool,
-                                found: if left_type != IrVarType::Bool { left_type } else { right_type },
+                                found: if left_type != IrVarType::Bool {
+                                    left_type
+                                } else {
+                                    right_type
+                                },
                                 location: location.clone(),
                                 array_mismatch: false,
                             });
                         }
 
                         let ir_op = match op {
-                            AstBinaryOperator::LogicalAnd => IrBinaryOperator::Logical(IrLogicalOp::And),
-                            AstBinaryOperator::LogicalOr => IrBinaryOperator::Logical(IrLogicalOp::Or),
+                            AstBinaryOperator::LogicalAnd => {
+                                IrBinaryOperator::Logical(IrLogicalOp::And)
+                            }
+                            AstBinaryOperator::LogicalOr => {
+                                IrBinaryOperator::Logical(IrLogicalOp::Or)
+                            }
                             _ => unreachable!(),
                         };
                         (ir_op, IrVarType::Bool)
@@ -1345,11 +1560,12 @@ impl IrBuilder {
                                     resolved_type: IrVarType::Int,
                                 })));
                             }
-                            
+
                             // Use helper function to check bounds
                             let value = self.check_int_bounds(raw_str, false, location)?;
-                            let negated_value = self.check_negation_bounds(&value, raw_str, location)?;
-                            
+                            let negated_value =
+                                self.check_negation_bounds(&value, raw_str, location)?;
+
                             return Ok(Box::new(IrExpression::Literal(IrLiteral {
                                 value: negated_value,
                                 resolved_type: IrVarType::Int,
@@ -1358,20 +1574,23 @@ impl IrBuilder {
                         (AstNegationType::Numerical, AstLiteral::Long { raw_str, location }) => {
                             // Remove the 'L' suffix
                             let num_str = raw_str.trim_end_matches('L');
-                            
+
                             // Special handling for minimum value: "9223372036854775808" or "0x8000000000000000"
                             // These are special cases because they are outside i64 positive range
-                            if num_str == "9223372036854775808" || num_str.to_lowercase() == "0x8000000000000000" {
+                            if num_str == "9223372036854775808"
+                                || num_str.to_lowercase() == "0x8000000000000000"
+                            {
                                 return Ok(Box::new(IrExpression::Literal(IrLiteral {
                                     value: IrValue::Long(i64::MIN),
                                     resolved_type: IrVarType::Long,
                                 })));
                             }
-                            
+
                             // Use helper function to check bounds
                             let value = self.check_int_bounds(raw_str, true, location)?;
-                            let negated_value = self.check_negation_bounds(&value, raw_str, location)?;
-                            
+                            let negated_value =
+                                self.check_negation_bounds(&value, raw_str, location)?;
+
                             return Ok(Box::new(IrExpression::Literal(IrLiteral {
                                 value: negated_value,
                                 resolved_type: IrVarType::Long,
@@ -1382,7 +1601,7 @@ impl IrBuilder {
                         }
                     }
                 }
-                
+
                 // For non-literal expressions or non-numeric literals, use the existing logic
                 let inner_expr = self.build_expression(expr, local_symbols)?;
                 let inner_type = inner_expr.get_type();
@@ -1448,7 +1667,7 @@ impl IrBuilder {
             AstExpression::Literal(lit) => {
                 let ir_literal = self.build_literal(lit)?;
                 Ok(Box::new(IrExpression::Literal(ir_literal)))
-            },
+            }
 
             AstExpression::Location(loc) => {
                 let ir_loc = self.build_location(loc, local_symbols)?;
@@ -1456,15 +1675,22 @@ impl IrBuilder {
             }
 
             AstExpression::MethodCall(call) => {
-                println!("Building method call expression: {} at {:?}", call.name, call.location);
+                println!(
+                    "Building method call expression: {} at {:?}",
+                    call.name, call.location
+                );
                 // what the fuck is this code doing lmao
                 // Check if any arguments are variables
                 for (i, arg) in call.args.iter().enumerate() {
-                    if let AstArg::Expression(AstExpression::Location(AstLocation::Variable { name, location })) = arg {
+                    if let AstArg::Expression(AstExpression::Location(AstLocation::Variable {
+                        name,
+                        location,
+                    })) = arg
+                    {
                         println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
                     }
                 }
-                
+
                 let ir_call = self.build_method_call(call, local_symbols)?;
                 Ok(Box::new(IrExpression::MethodCall(ir_call)))
             }
@@ -1473,18 +1699,17 @@ impl IrBuilder {
                 // First look up the variable
                 let descriptor = match local_symbols.lookup_symbol(id) {
                     Some(Symbol::Variable(descriptor)) => descriptor,
-                    _ => return Err(IrBuilderError::UndefinedVariable(
-                        id.clone(),
-                        location.clone(),
-                    )),
+                    _ => {
+                        return Err(IrBuilderError::UndefinedVariable(
+                            id.clone(),
+                            location.clone(),
+                        ))
+                    }
                 };
 
                 // Check that it's an array
                 if !descriptor.is_array {
-                    return Err(IrBuilderError::NonArrayLength(
-                        id.clone(),
-                        location.clone(),
-                    ));
+                    return Err(IrBuilderError::NonArrayLength(id.clone(), location.clone()));
                 }
 
                 Ok(Box::new(IrExpression::Length {
@@ -1493,7 +1718,11 @@ impl IrBuilder {
                 }))
             }
 
-            AstExpression::Cast { type_name, expr, location } => {
+            AstExpression::Cast {
+                type_name,
+                expr,
+                location,
+            } => {
                 let inner_expr = self.build_expression(expr, local_symbols)?;
                 let from_type = inner_expr.get_type();
                 let to_type = match type_name {
@@ -1503,13 +1732,11 @@ impl IrBuilder {
 
                 // First check that we're only casting int/long
                 match from_type {
-                    IrVarType::Int | IrVarType::Long => {
-                        Ok(Box::new(IrExpression::Cast {
-                            expr: inner_expr,
-                            from_type,
-                            to_type,
-                        }))
-                    }
+                    IrVarType::Int | IrVarType::Long => Ok(Box::new(IrExpression::Cast {
+                        expr: inner_expr,
+                        from_type,
+                        to_type,
+                    })),
                     _ => Err(IrBuilderError::InvalidCast {
                         from: from_type,
                         to: to_type,
@@ -1529,7 +1756,7 @@ impl IrBuilder {
                     value,
                     resolved_type: IrVarType::Int,
                 })
-            },
+            }
             AstLiteral::Long { raw_str, location } => {
                 // Use helper function to check bounds
                 let value = self.check_int_bounds(raw_str, true, location)?;
@@ -1537,7 +1764,7 @@ impl IrBuilder {
                     value,
                     resolved_type: IrVarType::Long,
                 })
-            },
+            }
             AstLiteral::Bool { value, .. } => Ok(IrLiteral {
                 value: IrValue::Bool(matches!(value, AstBoolValue::True)),
                 resolved_type: IrVarType::Bool,
@@ -1561,7 +1788,7 @@ impl IrBuilder {
                         location: location.clone(),
                     })
                 }
-            },
+            }
             // Handle other literal types as needed
             _ => todo!("Implement other literal types"),
         }
@@ -1574,41 +1801,52 @@ impl IrBuilder {
     ) -> Result<IrReturn, IrBuilderError> {
         // Get current method name and descriptor
         // TODO change this panic to an error
-        println!("Building return for method: {}", self.current_method.clone().unwrap());
-        let method_name = self.current_method.as_ref().expect("building return outside method");
+        println!(
+            "Building return for method: {}",
+            self.current_method.clone().unwrap()
+        );
+        let method_name = self
+            .current_method
+            .as_ref()
+            .expect("building return outside method");
         let method_desc = match local_symbols.lookup_symbol(method_name) {
             Some(Symbol::Method(descriptor)) => descriptor,
-            Some(Symbol::Variable(_)) => return Err(IrBuilderError::VariableNotFunction {
-                variable_name: method_name.clone(),
-                location: ret.location.clone(),
-            }),
-            _ => return Err(IrBuilderError::UndefinedMethod(
-                method_name.clone(),
-                ret.location.clone(),
-            )),
+            Some(Symbol::Variable(_)) => {
+                return Err(IrBuilderError::VariableNotFunction {
+                    variable_name: method_name.clone(),
+                    location: ret.location.clone(),
+                })
+            }
+            _ => {
+                return Err(IrBuilderError::UndefinedMethod(
+                    method_name.clone(),
+                    ret.location.clone(),
+                ))
+            }
         };
-        
+
         match (&method_desc.return_type, &ret.value) {
             // Method returns void but return has value
-            (IrReturnType::Void, Some(_)) => {
-                return Err(IrBuilderError::UnexpectedReturnValue {
-                    method_name: method_name.clone(),
-                    location: ret.location.clone(),
-                });
-            }
-            
+            (IrReturnType::Void, Some(_)) => Err(IrBuilderError::UnexpectedReturnValue {
+                method_name: method_name.clone(),
+                location: ret.location.clone(),
+            }),
+
             // Method returns non-void but return has no value
             (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool, None) => {
-                return Err(IrBuilderError::MissingReturnValue {
+                Err(IrBuilderError::MissingReturnValue {
                     method_name: method_name.clone(),
                     location: ret.location.clone(),
-                });
+                })
             }
-                        
+
             // Method returns non-void and return has value
-            (return_type @ (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool), Some(expr)) => {
+            (
+                return_type @ (IrReturnType::Int | IrReturnType::Long | IrReturnType::Bool),
+                Some(expr),
+            ) => {
                 let value = self.build_expression(expr, local_symbols)?;
-                
+
                 // Check that the return value type matches the method return type
                 let expected_type = match return_type {
                     IrReturnType::Int => IrVarType::Int,
@@ -1616,9 +1854,11 @@ impl IrBuilder {
                     IrReturnType::Bool => IrVarType::Bool,
                     _ => unreachable!(),
                 };
-                
+
                 // Check if we're trying to return an array
-                if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) = value.as_ref() {
+                if let IrExpression::Location(IrLocation::Variable { descriptor, .. }) =
+                    value.as_ref()
+                {
                     if descriptor.is_array {
                         return Err(IrBuilderError::TypeMismatch {
                             expected: expected_type,
@@ -1638,20 +1878,18 @@ impl IrBuilder {
                         array_mismatch: false,
                     });
                 }
-                
+
                 Ok(IrReturn {
                     value: Some(value),
                     resolved_type: return_type.clone(),
                 })
             }
-            
+
             // Method returns void and return has no value
-            (IrReturnType::Void, None) => {
-                Ok(IrReturn {
-                    value: None,
-                    resolved_type: IrReturnType::Void,
-                })
-            }
+            (IrReturnType::Void, None) => Ok(IrReturn {
+                value: None,
+                resolved_type: IrReturnType::Void,
+            }),
         }
     }
 
@@ -1698,8 +1936,9 @@ impl IrBuilder {
         };
 
         // Check for type mismatch in the initial value
-        if target_type != initial_val.get_type() || 
-        matches!(&*initial_val, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
+        if target_type != initial_val.get_type()
+            || matches!(&*initial_val, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array)
+        {
             return Err(IrBuilderError::TypeMismatch {
                 expected: target_type,
                 found: initial_val.get_type(),
@@ -1741,7 +1980,9 @@ impl IrBuilder {
     ) -> Result<IrWhileLoop, IrBuilderError> {
         // Build and check condition
         let condition = self.build_expression(&while_loop.condition, local_symbols)?;
-        if condition.get_type() != IrVarType::Bool || matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
+        if condition.get_type() != IrVarType::Bool
+            || matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array)
+        {
             return Err(IrBuilderError::TypeMismatch {
                 expected: IrVarType::Bool,
                 found: condition.get_type(),
@@ -1765,12 +2006,14 @@ impl IrBuilder {
         local_symbols: &SymbolTable,
     ) -> Result<IrIfElse, IrBuilderError> {
         println!("Building if-else at {:?}", if_else.location);
-        
+
         // Build and check condition
         let condition = self.build_expression(&if_else.condition, local_symbols)?;
-        
+
         // Verify condition is boolean
-        if condition.get_type() != IrVarType::Bool || matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array) {
+        if condition.get_type() != IrVarType::Bool
+            || matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array)
+        {
             return Err(IrBuilderError::TypeMismatch {
                 expected: IrVarType::Bool,
                 found: condition.get_type(),
@@ -1778,19 +2021,23 @@ impl IrBuilder {
                 array_mismatch: matches!(&*condition, IrExpression::Location(IrLocation::Variable { descriptor, .. }) if descriptor.is_array),
             });
         }
-        
+
         println!("  Building if block");
         // Build if block
         let if_block = self.build_block(&if_else.if_body, local_symbols, None)?;
-        
+
         // Build else block if it exists
         let else_block = if let Some(else_body) = &if_else.else_body {
             println!("  Building else block");
-            Some(Box::new(self.build_block(else_body, local_symbols, None)?))
+            Some(Box::new(self.build_block(
+                else_body,
+                local_symbols,
+                None,
+            )?))
         } else {
             None
         };
-        
+
         Ok(IrIfElse {
             condition,
             if_block: Box::new(if_block),
@@ -1799,30 +2046,35 @@ impl IrBuilder {
     }
 
     // Helper function to check integer bounds and parse literals
-    fn check_int_bounds(&self, raw_str: &str, is_long: bool, location: &SourceLocation) -> Result<IrValue, IrBuilderError> {
+    fn check_int_bounds(
+        &self,
+        raw_str: &str,
+        is_long: bool,
+        location: &SourceLocation,
+    ) -> Result<IrValue, IrBuilderError> {
         if is_long {
             // Handle long integer
             let num_str = raw_str.trim_end_matches('L');
-            
+
             // Check for hex literals
             if num_str.starts_with("0x") || num_str.starts_with("0X") {
                 match i64::from_str_radix(&num_str[2..], 16) {
                     Ok(value) => Ok(IrValue::Long(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
-                        value: raw_str.clone().to_string(),
+                        value: raw_str.to_string(),
                         typ: IrVarType::Long,
                         location: location.clone(),
-                    })
+                    }),
                 }
             } else {
                 // For decimal literals
                 match num_str.parse::<i64>() {
                     Ok(value) => Ok(IrValue::Long(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
-                        value: raw_str.clone().to_string(),
+                        value: raw_str.to_string(),
                         typ: IrVarType::Long,
                         location: location.clone(),
-                    })
+                    }),
                 }
             }
         } else {
@@ -1832,27 +2084,32 @@ impl IrBuilder {
                 match i32::from_str_radix(&raw_str[2..], 16) {
                     Ok(value) => Ok(IrValue::Int(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
-                        value: raw_str.clone().to_string(),
+                        value: raw_str.to_string(),
                         typ: IrVarType::Int,
                         location: location.clone(),
-                    })
+                    }),
                 }
             } else {
                 // For decimal literals
                 match raw_str.parse::<i32>() {
                     Ok(value) => Ok(IrValue::Int(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
-                        value: raw_str.clone().to_string(),
+                        value: raw_str.to_string(),
                         typ: IrVarType::Int,
                         location: location.clone(),
-                    })
+                    }),
                 }
             }
         }
     }
 
     // Helper function to check if negation would cause overflow
-    fn check_negation_bounds(&self, value: &IrValue, raw_str: &str, location: &SourceLocation) -> Result<IrValue, IrBuilderError> {
+    fn check_negation_bounds(
+        &self,
+        value: &IrValue,
+        raw_str: &str,
+        location: &SourceLocation,
+    ) -> Result<IrValue, IrBuilderError> {
         match value {
             IrValue::Int(val) => {
                 if *val == i32::MIN {
@@ -1863,7 +2120,7 @@ impl IrBuilder {
                     });
                 }
                 Ok(IrValue::Int(-val))
-            },
+            }
             IrValue::Long(val) => {
                 if *val == i64::MIN {
                     return Err(IrBuilderError::IntegerOutOfRange {
@@ -1873,7 +2130,7 @@ impl IrBuilder {
                     });
                 }
                 Ok(IrValue::Long(-val))
-            },
+            }
             _ => unreachable!("Only Int and Long values should be passed to check_negation_bounds"),
         }
     }
@@ -1937,19 +2194,18 @@ impl SymbolTable {
             let mut current_parent = &self.parent;
             while let Some(parent_box) = current_parent {
                 let parent = &**parent_box;
-                
+
                 // Check if variable exists in this parent scope
                 if let Some(symbol) = parent.symbols.get(name) {
                     return Some(symbol);
                 }
-                
+
                 // Move to next parent
                 current_parent = &parent.parent;
             }
-            
+
             // Not found in any scope
             None
         }
     }
 }
-

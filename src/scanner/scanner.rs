@@ -9,7 +9,7 @@ pub struct Scanner {
 }
 
 impl Scanner {
-    pub fn new(source: &String) -> Scanner {
+    pub fn new(source: &str) -> Scanner {
         let processed_source = Scanner::strip_comments(source);
         Scanner {
             source: processed_source,
@@ -19,7 +19,7 @@ impl Scanner {
         }
     }
 
-    fn strip_comments(source: &String) -> String {
+    fn strip_comments(source: &str) -> String {
         let mut result = String::with_capacity(source.len());
         let mut chars = source.chars().peekable();
 
@@ -48,7 +48,7 @@ impl Scanner {
                         chars.next(); // consume '*'
                         let mut prev = ' ';
                         // Skip until */ or EOF
-                        while let Some(ch) = chars.next() {
+                        for ch in chars.by_ref() {
                             if prev == '*' && ch == '/' {
                                 break;
                             }
@@ -64,29 +64,29 @@ impl Scanner {
                 result.push('/');
             }
         }
-        return result;
+        result
     }
 
     fn is_at_end(&self) -> bool {
-        return self.position >= self.source.len();
+        self.position >= self.source.len()
     }
 
     // alpha: a-zA-Z_
     fn is_alpha(&self, c: char) -> bool {
-        return c.is_ascii_alphabetic() || c == '_';
+        c.is_ascii_alphabetic() || c == '_'
     }
 
     // alphanumeric: a-zA-Z_0-9
     fn is_alphanumeric(&self, c: char) -> bool {
-        return c.is_ascii_alphanumeric() || c == '_';
+        c.is_ascii_alphanumeric() || c == '_'
     }
 
     fn is_digit(&self, c: char) -> bool {
-        return matches!(c, '0'..='9');
+        c.is_ascii_digit()
     }
 
     fn is_hex(&self, c: char) -> bool {
-        return self.is_digit(c) || matches!(c, 'a'..='f' | 'A'..='F');
+        self.is_digit(c) || matches!(c, 'a'..='f' | 'A'..='F')
     }
 
     // must be called with at least one character to consume
@@ -163,7 +163,7 @@ impl Scanner {
         self.position = curr_pos;
         // Line number should stay the same.
         self.col_num += curr_slice.len();
-        return Ok(token);
+        Ok(token)
     }
 
     // TODO: what happens when newline?
@@ -211,7 +211,7 @@ impl Scanner {
         } else {
             // If not escaped, we check it's in bounds and not the excluded values
             // ' ' is 32, and ~ is 126
-            if c < ' ' || c > '~' {
+            if !(' '..='~').contains(&c) {
                 // Error: not in valid ASCII range
                 return Err(ScannerError::InvalidCharacterRange(ScannerErrorInfo {
                     line: self.line_num,
@@ -268,7 +268,7 @@ impl Scanner {
         self.position = end_pos;
         // Line number should stay the same.
         self.col_num += total_length;
-        return Ok(token);
+        Ok(token)
     }
 
     fn next_string_literal(&mut self) -> Result<Token, ScannerError> {
@@ -307,7 +307,7 @@ impl Scanner {
                 }
                 literal_length += 2; // The char literal was one character longer than expected
             } else {
-                if c < ' ' || c > '~' {
+                if !(' '..='~').contains(&c) {
                     // Error: not in valid ASCII range
                     return Err(ScannerError::InvalidCharacterRange(ScannerErrorInfo {
                         line: self.line_num,
@@ -346,7 +346,7 @@ impl Scanner {
         self.position = end_pos;
         // Line number should stay the same.
         self.col_num += total_length;
-        return Ok(token);
+        Ok(token)
     }
 
     fn next_hexlike_literal(&mut self) -> Result<Token, ScannerError> {
@@ -416,7 +416,7 @@ impl Scanner {
         self.position = end_pos;
         // Line number should stay the same.
         self.col_num += total_length;
-        return Ok(token);
+        Ok(token)
     }
 
     fn next_decimallike_literal(&mut self) -> Result<Token, ScannerError> {
@@ -467,7 +467,7 @@ impl Scanner {
         self.position = end_pos;
         // Line number should stay the same.
         self.col_num += total_length;
-        return Ok(token);
+        Ok(token)
     }
 
     fn next_logical_op(&mut self) -> Result<Token, ScannerError> {
@@ -506,7 +506,7 @@ impl Scanner {
         self.position += 2;
         // Line number should stay the same.
         self.col_num += 2;
-        return Ok(token);
+        Ok(token)
     }
 
     fn next_op(&mut self) -> Result<Token, ScannerError> {
@@ -603,7 +603,7 @@ impl Scanner {
         self.position += 1;
         // Line number should stay the same.
         self.col_num += 1;
-        return Ok(token);
+        Ok(token)
     }
 
     fn next_equal_op(&mut self) -> Result<Token, ScannerError> {
@@ -632,7 +632,7 @@ impl Scanner {
         self.position += 2;
         // Line number should stay the same.
         self.col_num += 2;
-        return Ok(token);
+        Ok(token)
     }
 
     // must be called when first char is !, returns ! or !=
@@ -660,7 +660,7 @@ impl Scanner {
         );
         self.position += 2;
         self.col_num += 2;
-        return Ok(token);
+        Ok(token)
     }
 
     fn next_delimiter(&mut self) -> Result<Token, ScannerError> {
@@ -685,7 +685,7 @@ impl Scanner {
         );
         self.position += 1;
         self.col_num += 1;
-        return Ok(token);
+        Ok(token)
     }
 
     fn next_token(&mut self) -> Result<Token, ScannerError> {
@@ -706,7 +706,7 @@ impl Scanner {
             return self.next_alpha_token();
         }
 
-        return match first_char {
+        match first_char {
             '\'' => self.next_char_literal(),
             '\"' => self.next_string_literal(),
             '0' => {
@@ -729,7 +729,7 @@ impl Scanner {
                 offender: self.peek().to_string(),
                 advance_length: 1,
             })),
-        };
+        }
     }
 
     pub fn tokenize(&mut self) -> Result<Vec<Token>, ScannerError> {

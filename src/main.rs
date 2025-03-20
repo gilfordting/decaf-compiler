@@ -5,7 +5,6 @@ mod parser;
 mod scanner;
 mod utils;
 use crate::ast::convert::AstGeneration;
-use crate::ir::ir_builder::IrBuilder;
 
 fn get_writer(output: &Option<std::path::PathBuf>) -> Box<dyn std::io::Write> {
     match output {
