@@ -1,5 +1,6 @@
 mod add;
 mod ast;
+mod cfg;
 mod ir;
 mod parser;
 mod scanner;
