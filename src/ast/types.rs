@@ -2,6 +2,7 @@
 pub struct SourceLocation {
     pub line: usize,
     pub column: usize,
+    pub file: String,
 }
 
 impl std::fmt::Display for SourceLocation {
