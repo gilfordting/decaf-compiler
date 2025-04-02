@@ -61,6 +61,15 @@ impl CfgBuilder {
         Ok(())
     }
 
+    fn clean_cfg(&mut self) {
+        // merge empty blocks that go directly to next block with said next block
+        for (index, block) in self.blocks.iter_mut() {
+            if block.instructions.is_empty() && !block.next_false_block_index.is_some() {
+            }
+        }
+        
+    }
+
     fn build_cfg_block(&mut self, ir_block: &IrBlock, end_index: usize) -> Result<(), String> {
         /*
         let mut block = match self.blocks.get_mut(&self.current_block) {
@@ -81,6 +90,9 @@ impl CfgBuilder {
             match statement {
                 IrStatement::Assignment(assignment) => {
                     // add assignment to block after linearizing
+                    let instructions = self.compute_linearized_assignment(&assignment)?;
+                    self.blocks.get_mut(&self.current_block).unwrap().instructions.extend(instructions);
+                    /* 
                     match assignment.target {
                         IrLocation::Variable { name, unique_name, descriptor } => {
                             let assigned_variable = CfgIrVariable {
@@ -111,6 +123,7 @@ impl CfgBuilder {
                             */
                         },
                     }
+                    */
                 }
                 IrStatement::MethodCall(method_call) => {
                     // emit method call primitive, making sure right reference is used
@@ -463,6 +476,7 @@ impl CfgBuilder {
         // Add the method call instruction to the current block
         current_block.instructions.push(call_instruction);
         
+        /* 
         // If we need to store the result, create an assignment
         if let Some(location) = &store_location {
             // Create a temporary variable for the result if needed
@@ -487,10 +501,12 @@ impl CfgBuilder {
                 result_type: result_var.var_type.clone(),
             }));
         }
+        */
         Ok(())
     }
 
     fn add_break(&mut self) -> CfgIrInstruction {
+        println!("Adding break to block {}, jumping to {}", self.current_block, self.break_to);
         let jump = CfgIrJump {
             target: self.break_to,
         };
@@ -498,6 +514,7 @@ impl CfgBuilder {
     }
 
     fn add_continue(&mut self) -> CfgIrInstruction {
+        println!("Adding continue to block {}, jumping to {}", self.current_block, self.continue_to);
         let jump = CfgIrJump {
             target: self.continue_to,
         };
@@ -561,9 +578,10 @@ impl CfgBuilder {
         
         self.build_short_circuit_cfg(&while_loop.condition, header_index, true_index, after_index)?;
         self.current_block = true_index;
-        self.build_cfg_block(&while_loop.body, header_index)?;
         self.break_to = after_index;
         self.continue_to = header_index;
+        println!("Setting break to after index {}, and continue to {}", self.break_to, self.continue_to);
+        self.build_cfg_block(&while_loop.body, header_index)?;
         self.current_block = after_index;
         Ok(())
     }
@@ -581,12 +599,6 @@ impl CfgBuilder {
         let after_index = header_index + 2;
         self.blocks.insert(after_index, CfgBlock::new());
         println!("Created for-after block with index {}", after_index);
-        
-        // Check if the loop variable is an array or a variable
-        let loop_var_is_array = match &for_loop.loop_var {
-            IrLocation::Array { .. } => true,
-            IrLocation::Variable { .. } => false,
-        };
         
         // Store the loop variable information for later use
         let loop_var_info = match &for_loop.loop_var {
@@ -617,10 +629,13 @@ impl CfgBuilder {
         println!("Created for-update block with index {}", update_index);
         
         self.current_block = true_index;
-        self.build_cfg_block(&for_loop.body, update_index)?;
-        self.current_block = after_index;
         self.break_to = after_index;
         self.continue_to = update_index;
+        println!("Setting break to after index {}, and continue to {}", self.break_to, self.continue_to);
+        self.build_cfg_block(&for_loop.body, update_index)?;
+        self.current_block = after_index;
+
+        
         Ok(())
     }
 
@@ -685,6 +700,11 @@ impl CfgBuilder {
                                 // Add conditional jump
                                 current_block.next_true_block_index = right_expr_index;
                                 current_block.next_false_block_index = Some(false_index);
+                                current_block.instructions.push(CfgIrInstruction::JumpConditional(CfgIrJumpConditional {
+                                    variable: temp_var.name,
+                                    true_target: right_expr_index,
+                                    false_target: false_index,
+                                }));    
                                 blocks.push((current_index, current_block));
                                 println!("Created short-circuit evaluation block for right AND expression with index {}", current_index);
 
@@ -717,6 +737,11 @@ impl CfgBuilder {
                                 // Add conditional jump
                                 current_block.next_true_block_index = true_index;
                                 current_block.next_false_block_index = Some(right_expr_index);
+                                current_block.instructions.push(CfgIrInstruction::JumpConditional(CfgIrJumpConditional {
+                                    variable: temp_var.name,
+                                    true_target: true_index,
+                                    false_target: right_expr_index,
+                                }));
                                 blocks.push((current_index, current_block));
                                 println!("Created short-circuit evaluation block for right OR expression with index {}", current_index);
 

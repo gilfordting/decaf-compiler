@@ -23,6 +23,7 @@ impl CfgBuilder {
         // Create node for each block
         dot_content.push_str("  // Blocks\n");
         for (idx, block) in &self.blocks {
+            // idx is the key in the BTreeMap<usize, CfgBlock>
             // Create label with block content
             let mut label = format!("Block {}", idx);
             label.push_str("\\n");
