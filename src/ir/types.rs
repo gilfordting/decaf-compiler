@@ -17,6 +17,28 @@ pub enum IrReturnType {
     Void,
 }
 
+impl IrReturnType {
+    /// Converts an IrVarType to the corresponding IrReturnType
+    pub fn from_var_type(var_type: &IrVarType) -> Self {
+        match var_type {
+            IrVarType::Int => IrReturnType::Int,
+            IrVarType::Long => IrReturnType::Long,
+            IrVarType::Bool => IrReturnType::Bool,
+            IrVarType::None => IrReturnType::Void,
+        }
+    }
+    
+    /// Converts an IrReturnType to the corresponding IrVarType
+    pub fn to_var_type(&self) -> IrVarType {
+        match self {
+            IrReturnType::Int => IrVarType::Int,
+            IrReturnType::Long => IrVarType::Long,
+            IrReturnType::Bool => IrVarType::Bool,
+            IrReturnType::Void => IrVarType::None,
+        }
+    }
+}
+
 // IR nodes that correspond to AST nodes but with additional semantic information
 #[derive(Debug, Clone)]
 pub struct IrProgram {
@@ -61,10 +83,12 @@ pub struct IrAssignment {
 pub enum IrLocation {
     Variable {
         name: String,
+        unique_name: String,
         descriptor: VariableDescriptor,
     },
     Array {
         name: String,
+        unique_name: String,
         index: Box<IrExpression>,
         descriptor: VariableDescriptor,
     },

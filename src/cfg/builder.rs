@@ -1,10 +1,12 @@
 use std::collections::{BTreeMap, HashMap};
 
-use super::types::CfgBasicBlock;
+use super::types::*;
+use crate::ir::environment::*;
+use crate::ir::types::*;
 
 pub struct CfgBuilder {
-    blocks: BTreeMap<usize, CfgBlock>,
-    methods: HashMap<String, usize>, // name -> index of block for beginning of method in program
+    pub blocks: BTreeMap<usize, CfgBlock>,
+    pub methods: HashMap<String, usize>, // name -> index of block for beginning of method in program
     current_block: usize,
     break_to: usize,
     continue_to: usize,
@@ -23,143 +25,220 @@ impl CfgBuilder {
         }
     }
 
-    pub fn build_cfg(&mut self, ir: &IrProgram) -> Result<(), String> {
-        // TODO: Implement
-        Ok(())
-    }
-
     pub fn program_to_cfg(&mut self, program: &IrProgram) -> Result<(), String> {
         // TODO: Implement
         // parse the program
         // parse the fields in the symbol table
         // add them as declarations?
+        // add block for the imports and field declarations
+        let mut exit_block = CfgBlock::new();
+        exit_block.instructions.push(CfgIrInstruction::Exit);
+        self.blocks.insert(0, exit_block);
+
+        let imports_and_fields_block = CfgBlock::new();
+        self.blocks.insert(1, imports_and_fields_block);
+        let instructions = self.add_field_allocation(&program.global_symbols)?;
+        self.blocks.get_mut(&0).unwrap().instructions.extend(instructions);
+
+        for method in &program.methods {
+            let method_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+            if method.name == "main" {
+                self.blocks.get_mut(&1).unwrap().instructions.push(CfgIrInstruction::Jump(CfgIrJump {
+                    target: method_block_index,
+                }));
+                self.blocks.get_mut(&1).unwrap().next_true_block_index = method_block_index;
+            }
+            let method_block = CfgBlock::new();
+            // somehow add function signature to method block
+            self.blocks.insert(method_block_index, method_block);
+            self.current_block = method_block_index;
+            self.build_cfg_block(&method.body, 0)?;
+            self.methods.insert(method.name.clone(), method_block_index);
+        }
 
         // parse the program
         Ok(())
     }
 
     fn build_cfg_block(&mut self, ir_block: &IrBlock, end_index: usize) -> Result<(), String> {
+        /*
         let mut block = match self.blocks.get_mut(&self.current_block) {
             Some(block) => block,
-            None => return Err(format!("Block with index {} not found", index)),
+            None => return Err(format!("Block with index {} not found", self.current_block)),
         };
-        for statement in ir_block.statements {
+        */
+        let instructions = self.add_field_allocation(&ir_block.local_symbols)?;
+        self.blocks.get_mut(&self.current_block).unwrap().instructions.extend(instructions);
+        for statement in ir_block.clone().statements {
             // make sure we're updating the correct block (current_block may have been changed by statements)
+            /*
             block = match self.blocks.get_mut(&self.current_block) {
                 Some(block) => block,
-                None => return Err(format!("Block with index {} not found", index)),
+                None => return Err(format!("Block with index {} not found", self.current_block)),
             };
+            */
             match statement {
                 IrStatement::Assignment(assignment) => {
                     // add assignment to block after linearizing
-                    self.add_linearized_assignment(assignment, block);
+                    match assignment.target {
+                        IrLocation::Variable { name, unique_name, descriptor } => {
+                            let assigned_variable = CfgIrVariable {
+                                name: unique_name.clone(),
+                                var_type: descriptor.var_type.clone(),
+                            };  
+                            let instructions = self.compute_instructions_for_expression(&assignment.value, assigned_variable)?;
+                            self.blocks.get_mut(&self.current_block).unwrap().instructions.extend(instructions);
+                        },
+                        IrLocation::Array { name, unique_name, index, descriptor } => {
+                            let temp_variable = CfgIrVariable {
+                                name: format!("t{}", self.next_temp_id),
+                                var_type: descriptor.var_type.clone(),
+                            };  
+                            self.next_temp_id += 1;
+                            let mut instructions = self.compute_instructions_for_expression(&assignment.value, temp_variable)?;
+                            // TODO: fix this
+                            /* 
+                            instructions.push(CfgIrInstruction::ArrayWrite {
+                                array: CfgIrVariable {
+                                    name: format!("{}_{}", name, unique_name),
+                                    var_type: descriptor.var_type.clone(),
+                                },
+                                index: self.linearize_subexpression(&index, &mut instructions)?,
+                                value: temp_variable,
+                            });
+                            block.instructions.extend(instructions);    
+                            */
+                        },
+                    }
                 }
                 IrStatement::MethodCall(method_call) => {
                     // emit method call primitive, making sure right reference is used
-                    self.add_method_call(method_call, None);
+                    self.add_method_call(&method_call, None, self.current_block)?;
                 }
                 IrStatement::IfElse(if_else) => {
-                    self.build_if_else_cfg(if_else, block);
+                    self.build_if_else_cfg(&if_else, self.current_block)?;
                 }
                 IrStatement::ForLoop(for_loop) => {
-                    self.build_for_loop_cfg(for_loop, block);
+                    self.build_for_loop_cfg(&for_loop, self.current_block)?;
                 }
                 IrStatement::WhileLoop(while_loop) => {
-                    self.build_while_loop_cfg(while_loop, block);
+                    self.build_while_loop_cfg(&while_loop, self.current_block)?;
                 }
                 IrStatement::Return(return_statement) => {
-                    // TODO: Implement
+                    match return_statement.resolved_type {
+                        IrReturnType::Void => {
+                            // For void returns, just add a return instruction with no value
+                            self.blocks.get_mut(&self.current_block).unwrap().instructions.push(CfgIrInstruction::Return(CfgIrReturn {
+                                value: None,
+                                result_type: IrReturnType::Void,
+                            }));
+                        },
+                        _ => {
+                            // For returns with values, linearize the expression and add a return instruction
+                            if let Some(expr) = &return_statement.value {
+
+                                let temp_var = CfgIrVariable {
+                                    name: format!("t{}", self.next_temp_id), 
+                                    var_type: return_statement.resolved_type.to_var_type(),
+                                };
+                                self.next_temp_id += 1;
+                                let instructions = self.compute_instructions_for_expression(expr, temp_var.clone())?;
+                                let block = self.blocks.get_mut(&self.current_block).unwrap();
+                                block.instructions.extend(instructions);
+                                block.instructions.push(CfgIrInstruction::Return(CfgIrReturn {
+                                    value: Some(CfgIrValue::Variable(temp_var)),
+                                    result_type: return_statement.resolved_type,
+                                }));
+                            } else {
+                                return Err("Non-void return statement missing return value".to_string());
+                            }
+                        }
+                    }
+
                 }
                 IrStatement::Break => {
-                    self.add_break(block);
+                    let instruction = self.add_break();
+                    self.blocks.get_mut(&self.current_block).unwrap().instructions.push(instruction);
                 }
+                
                 IrStatement::Continue => {
-                    self.add_continue(block);
+                    let instruction = self.add_continue();
+                    self.blocks.get_mut(&self.current_block).unwrap().instructions.push(instruction);
                 }   
             }
         }
+        let block = self.blocks.get_mut(&self.current_block).unwrap();
         block.next_true_block_index = end_index;
         Ok(())
     }
-    /*
-    fn add_linearized_assignment(&mut self, assignment: &IrAssignment, current_block: &mut CfgBasicBlock) -> Result<(), String> {
-        // TODO: Implement
-        // need to add all the diff op instructions to types first
 
-
-        Ok(())
-    }
-
-    fn compute_linearized_binary_expression(&self, expression: &IrExpression::BinaryOp, temp_variable: CfgIrLocation::Variable) -> Result<Vec<CfgIrInstruction>, String> {
-        // check to see if the left is a location or primitive. if it is not, make a new temp variable storing its linearized result
-        // Check if the left side of the expression is a binary operation
+    fn add_field_allocation(&mut self, symbol_table: &SymbolTable) -> Result<Vec<CfgIrInstruction>, String> {
         let mut instructions = Vec::new();
-        let left_value: CfgIrValue = match expression.left {
-            IrExpression::BinaryOp { op, left, right, resolved_type } => {
-                let next_temp_variable = CfgIrValue::Variable(format!("t{}", self.next_temp_id), method_call.resolved_type);
-                self.next_temp_id += 1;
-                let mut additional_instructions = self.compute_linearized_binary_expression(left, next_temp_variable)?;
-                instructions.extend(additional_instructions);
-                next_temp_variable
-            }
-            IrExpression::Literal(literal) => {
-                CfgIrValue::Literal(literal, literal.resolved_type)
-            }
-            IrExpression::Location(location) => {
-                CfgIrValue::Variable(location.name, location.var_type)
-            }
-            IrExpression::MethodCall(method_call) => {
-                let next_temp_variable = CfgIrValue::Variable(format!("t{}", self.next_temp_id), method_call.resolved_type);
-                self.next_temp_id += 1;
-                self.add_method_call(&method_call, Some(next_temp_variable));
-                next_temp_variable
-            }
-            IrExpression::Length { array_name, descriptor } => {
-                CfgIrValue::Literal(descriptor.array_size, IrVarType::Int)
-            }
-            IrExpression::Cast { expr, from_type, to_type } => {
-                // add a temp variable to store the result of the cast
-                let next_temp_variable = CfgIrValue::Variable(format!("t{}", self.next_temp_id), to_type);
-                self.next_temp_id += 1;
-                instructions.extend(self.compute_instructions_for_expression(expr, next_temp_variable)?);
-                next_temp_variable
-            }
-        };
-        Ok(instructions)
-    }
-
-    fn compute_instructions_for_expression(&self, expression: &IrExpression, temp_variable: CfgIrValue) -> Result<Vec<CfgIrInstruction>, String> {
-        let mut instructions = Vec::new();
-        match expression {
-            IrExpression::BinaryOp { op, left, right, resolved_type } => {
-                instructions.extend(self.compute_linearized_binary_expression(expression, temp_variable)?);
+        for (name, symbol) in symbol_table.symbols.iter() {
+            match symbol {
+                Symbol::Import(_, _) => {
+                    // imports are handled in the imports block
+                    // yea idk how to do imports
+                },
+                Symbol::Variable(descriptor, unique_id) => {
+                    // add allocation to block
+                    if descriptor.is_array {
+                        instructions.push(CfgIrInstruction::AllocArray(CfgIrAllocArray {
+                            array: CfgIrVariable {
+                                name: format!("{}_{}", name, unique_id),
+                                var_type: descriptor.var_type.clone(),
+                            },
+                            var_type: descriptor.var_type.clone(),
+                            size: descriptor.array_size.unwrap(),
+                        }));
+                    } else {
+                        instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
+                            variable: CfgIrVariable {
+                                name: format!("{}_{}", name, unique_id),
+                                var_type: descriptor.var_type.clone(),
+                            },
+                            var_type: descriptor.var_type.clone(),
+                        }));
+                    }
+                },
+                Symbol::Method(descriptor, unique_id) => {
+                    // methods are handled later?
+                    // yea idk how to do methods
+                },
+                _ => {}
             }
         }
         Ok(instructions)
     }
-    */
+    
     fn compute_linearized_binary_expression(
         &mut self,
-        expression: &IrBinaryOp,
-        result_var: CfgIrValue,
+        expression: &IrExpression,
+        result_var: CfgIrVariable,
     ) -> Result<Vec<CfgIrInstruction>, String> {
-        let mut instructions = Vec::new();
+        match expression {
+            IrExpression::BinaryOp { op, left, right, resolved_type } => {
+                let mut instructions = Vec::new();
         
-        // Linearize left side
-        let left_value = self.linearize_subexpression(&expression.left, &mut instructions)?;
-        
-        // Linearize right side
-        let right_value = self.linearize_subexpression(&expression.right, &mut instructions)?;
-        
-        // Add the binary operation instruction
-        instructions.push(CfgIrInstruction::BinaryOp {
-            op: expression.op.clone(),
-            dest: result_var,
-            left: left_value,
-            right: right_value,
-        });
-        
-        Ok(instructions)
+                // Linearize left side
+                let left_value = self.linearize_subexpression(&left, &mut instructions)?;
+                
+                // Linearize right side
+                let right_value = self.linearize_subexpression(&right, &mut instructions)?;
+                
+                // Add the binary operation instruction
+                instructions.push(CfgIrInstruction::BinaryOp(CfgIrBinaryOp {
+                    dest: result_var,
+                    op: op.clone(),  
+                    left: left_value,
+                    right: right_value,
+                    result_type: resolved_type.clone(),
+                }));
+                
+                Ok(instructions)
+            },
+            _ => Err(format!("Expected binary expression, got {:?}", expression)),
+        }
     }
 
     fn linearize_subexpression(
@@ -168,70 +247,100 @@ impl CfgBuilder {
         instructions: &mut Vec<CfgIrInstruction>,
     ) -> Result<CfgIrValue, String> {
         match expr {
-            IrExpression::BinaryOp(binary_op) => {
+            IrExpression::BinaryOp { op, left, right, resolved_type } => {
                 // Create new temp variable for this subexpression
-                let temp_var = CfgIrValue::Variable(
-                    format!("t{}", self.next_temp_id),
-                    binary_op.resolved_type.clone(),
-                );
+                let temp_var = CfgIrVariable {
+                        name: format!("t{}", self.next_temp_id),
+                        var_type: resolved_type.clone(),
+                };
+
                 self.next_temp_id += 1;
                 
                 // Recursively linearize the binary operation
                 let mut sub_instructions = self.compute_linearized_binary_expression(
-                    binary_op,
+                    expr,
                     temp_var.clone(),
                 )?;
                 instructions.extend(sub_instructions);
-                Ok(temp_var)
+                Ok(CfgIrValue::Variable(temp_var))
             }
             IrExpression::Literal(literal) => {
-                Ok(CfgIrValue::Literal(
-                    literal.value.clone(),
-                    literal.resolved_type.clone(),
-                ))
+                Ok(CfgIrValue::Literal(CfgIrLiteral {
+                    value: literal.value.clone(),
+                    var_type: literal.resolved_type.clone(),
+                }))
             }
             IrExpression::Location(location) => {
-                Ok(CfgIrValue::Variable(
-                    location.name.clone(),
-                    location.var_type.clone(),
-                ))
+                // Handle array access if this is an array location
+
+                match location {
+                    IrLocation::Variable { name, unique_name, descriptor } => {
+                        Ok(CfgIrValue::Variable(CfgIrVariable {
+                            name: unique_name.clone(),
+                            var_type: descriptor.var_type.clone(),
+                        }))
+                    }
+                    IrLocation::Array { name, unique_name, index, descriptor } => {
+                        let index_value = self.linearize_subexpression(index, instructions)?;
+                        // Create a temporary variable for the array element
+                        let temp_var = CfgIrVariable {
+                            name: format!("t{}", self.next_temp_id),
+                            var_type: descriptor.var_type.clone(),
+                        };
+                        self.next_temp_id += 1;
+                        
+                        // Add array access instruction
+                        instructions.push(CfgIrInstruction::ArrayRead(CfgIrArrayRead {
+                            dest: temp_var.clone(),
+                            array_name: name.clone(),
+                            index: index_value,
+                            result_type: descriptor.var_type.clone(),
+                        }));
+                        Ok(CfgIrValue::Variable(temp_var))
+                    }
+                }
+
             }
             IrExpression::MethodCall(method_call) => {
-                let temp_var = CfgIrValue::Variable(
-                    format!("t{}", self.next_temp_id),
-                    method_call.resolved_type.clone(),
-                );
+                let temp_var = CfgIrVariable {
+                    name: format!("t{}", self.next_temp_id),
+                    var_type: method_call.resolved_type.clone().to_var_type(),
+                };
                 self.next_temp_id += 1;
                 
                 // Add method call instruction
-                self.add_method_call(method_call, Some(temp_var.clone()))?;
-                Ok(temp_var)
+                self.add_method_call(method_call, Some(temp_var.clone()), self.current_block)?;
+                Ok(CfgIrValue::Variable(temp_var))
             }
             IrExpression::Length { descriptor, .. } => {
-                Ok(CfgIrValue::Literal(
-                    descriptor.array_size,
-                    IrVarType::Int,
-                ))
+                Ok(CfgIrValue::Literal(CfgIrLiteral {
+                    value: IrValue::Int(descriptor.array_size.unwrap() as i32),
+                    var_type: IrVarType::Int,
+                }))
             }
             IrExpression::Cast { expr, to_type, .. } => {
                 // Create temp variable for cast result
-                let temp_var = CfgIrValue::Variable(
-                    format!("t{}", self.next_temp_id),
-                    to_type.clone(),
-                );
+                let temp_var = CfgIrVariable {
+                    name: format!("t{}", self.next_temp_id),
+                    var_type: to_type.clone(),
+                };
                 self.next_temp_id += 1;
                 
                 // Linearize the expression being cast
                 let expr_value = self.linearize_subexpression(expr, instructions)?;
                 
                 // Add cast instruction
-                instructions.push(CfgIrInstruction::Cast {
+                instructions.push(CfgIrInstruction::Cast(CfgIrCast {
                     dest: temp_var.clone(),
-                    source: expr_value,
+                    source: expr_value.clone(),
+                    source_type: match &expr_value {
+                        CfgIrValue::Variable(var) => var.var_type.clone(),
+                        CfgIrValue::Literal(lit) => lit.var_type.clone(),
+                    },
                     target_type: to_type.clone(),
-                });
+                }));
                 
-                Ok(temp_var)
+                Ok(CfgIrValue::Variable(temp_var))
             }
         }
     }
@@ -240,80 +349,189 @@ impl CfgBuilder {
     fn compute_instructions_for_expression(
         &mut self,
         expression: &IrExpression,
-        result_var: CfgIrValue,
+        result_var: CfgIrVariable,
     ) -> Result<Vec<CfgIrInstruction>, String> {
         let mut instructions = Vec::new();
         
         match expression {
-            IrExpression::BinaryOp(binary_op) => {
+            IrExpression::BinaryOp { op, left, right, resolved_type } => {
                 instructions.extend(self.compute_linearized_binary_expression(
-                    binary_op,
+                    expression,
                     result_var,
                 )?);
             }
             _ => {
                 // For non-binary expressions, just linearize and assign to result
                 let value = self.linearize_subexpression(expression, &mut instructions)?;
-                instructions.push(CfgIrInstruction::Assign {
-                    dest: result_var,
+                instructions.push(CfgIrInstruction::Assign(CfgIrAssign {
+                    dest: result_var.clone(),
                     source: value,
-                });
+                    result_type: result_var.var_type.clone(),
+                }));
             }
         }
         
         Ok(instructions)
     }
 
-    fn add_method_call(&mut self, method_call: &IrMethodCall, store_location: Option<CfgIrLocation>) -> Result<(), String> {
-        // TODO: Implement
+    fn compute_linearized_assignment(
+        &mut self,
+        assignment: &IrAssignment,
+    ) -> Result<Vec<CfgIrInstruction>, String> {
+        let mut instructions = Vec::new();
+        match &assignment.target {
+            IrLocation::Variable { name, unique_name, descriptor } => {
+                // For variable assignments, create a CfgIrVariable for the target
+                let target_var = CfgIrVariable {
+                    name: unique_name.clone(),
+                    var_type: descriptor.var_type.clone(),
+                };
+                
+                // Compute instructions for the expression, storing result in target variable
+                instructions.extend(self.compute_instructions_for_expression(
+                    &assignment.value,
+                    target_var,
+                )?);
+            },
+            IrLocation::Array { name, unique_name, index, descriptor } => {
+                // For array assignments, create a temporary variable for the value
+                let temp_var = CfgIrVariable {
+                    name: format!("t{}", self.next_temp_id),
+                    var_type: descriptor.var_type.clone(),
+                };
+                self.next_temp_id += 1;
+                
+                // Compute instructions for the expression, storing result in temp variable
+                instructions.extend(self.compute_instructions_for_expression(
+                    &assignment.value,
+                    temp_var.clone(),
+                )?);
+                
+                // Create a temp variable for the index
+                let index_temp_var = CfgIrVariable {
+                    name: format!("t{}", self.next_temp_id),
+                    var_type: IrVarType::Int, // Array indices are integers
+                };
+                self.next_temp_id += 1;
+                
+                // Compute instructions for the index expression, storing result in index_temp_var
+                instructions.extend(self.compute_instructions_for_expression(
+                    index,
+                    index_temp_var.clone(),
+                )?);
+                
+                // Add array write instruction
+                instructions.push(CfgIrInstruction::ArrayWrite(CfgIrArrayWrite {
+                    array_name: unique_name.clone(),
+                    index: CfgIrValue::Variable(index_temp_var),
+                    value: CfgIrValue::Variable(temp_var),
+                }));
+            },
+        }
         
+        Ok(instructions)
+    }
+
+    fn add_method_call(&mut self, method_call: &IrMethodCall, store_location: Option<CfgIrVariable>, current_block_index: usize) -> Result<(), String> {
+        // Create a new CfgIrMethodCall
+       
+        let mut cfg_method_call = CfgIrMethodCall {
+            dest: store_location.clone(),
+            name: method_call.name.clone(),
+            args: Vec::new(),
+            result_type: method_call.resolved_type.clone(),
+        };
+        
+        // Process each argument
+        for arg in &method_call.args {
+            // Linearize the argument expression
+            let mut arg_instructions = Vec::new();
+            let arg_value = self.linearize_subexpression(arg, &mut arg_instructions)?;
+            
+            // Add the argument instructions to the current block
+            let current_block = self.blocks.get_mut(&current_block_index).unwrap();
+            current_block.instructions.extend(arg_instructions);
+            
+            // Add the linearized argument to the method call
+            cfg_method_call.args.push(arg_value);
+        }
+        
+        // Create the method call instruction
+        let call_instruction = CfgIrInstruction::Call(cfg_method_call);
+        let current_block = self.blocks.get_mut(&current_block_index).unwrap();
+        // Add the method call instruction to the current block
+        current_block.instructions.push(call_instruction);
+        
+        // If we need to store the result, create an assignment
+        if let Some(location) = &store_location {
+            // Create a temporary variable for the result if needed
+            let result_var = CfgIrVariable {
+                name: format!("_temp_{}", self.next_temp_id),
+                var_type: match method_call.resolved_type {
+                    IrReturnType::Int => IrVarType::Int,
+                    IrReturnType::Long => IrVarType::Long,
+                    IrReturnType::Bool => IrVarType::Bool,
+                    IrReturnType::Void => return Err("Cannot store void return value".to_string()),
+                },
+            };
+            self.next_temp_id += 1;
+            
+            // Create an assignment to store the result
+            // Note: This assumes there's an Assign variant in CfgIrInstruction
+            // If not, you'll need to adjust this to match your actual instruction set
+            // TODO: fix this. there's currently no assign instruction
+            current_block.instructions.push(CfgIrInstruction::Assign(CfgIrAssign {
+                dest: location.clone(),
+                source: CfgIrValue::Variable(result_var.clone()),
+                result_type: result_var.var_type.clone(),
+            }));
+        }
         Ok(())
     }
 
-    fn add_break(&mut self, current_block: &mut CfgBasicBlock) -> Result<(), String> {
+    fn add_break(&mut self) -> CfgIrInstruction {
         let jump = CfgIrJump {
             target: self.break_to,
         };
-        current_block.statements.push(CfgIrInstruction::Jump(jump));
-        Ok(())
+        CfgIrInstruction::Jump(jump)
     }
 
-    fn add_continue(&mut self, current_block: &mut CfgBasicBlock) -> Result<(), String> {
+    fn add_continue(&mut self) -> CfgIrInstruction {
         let jump = CfgIrJump {
             target: self.continue_to,
         };
-        current_block.statements.push(CfgIrInstruction::Jump(jump));
-        Ok(())
+        CfgIrInstruction::Jump(jump)
     }
 
-    fn build_if_else_cfg(&mut self, if_else: &IrIfElse, current_block: &mut CfgBasicBlock) -> Result<(), String> {
+    fn build_if_else_cfg(&mut self, if_else: &IrIfElse, current_block_index: usize) -> Result<(), String> {
         // need to figure out short circuiting
         // allocate a new block for the short circuiting
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-        self.blocks.insert(header_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(header_index, CfgBlock::new());
+        let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         current_block.next_true_block_index = header_index;
 
         let true_index = header_index + 1;
-        self.blocks.insert(true_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(true_index, CfgBlock::new());
 
         let false_index = true_index + 1;
-        self.blocks.insert(false_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(false_index, CfgBlock::new());
 
         let after_index = if if_else.else_block.is_some() {
             false_index + 1
         } else {
             false_index
         };
-        self.blocks.insert(after_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(after_index, CfgBlock::new());
 
         // construct blocks for the short circuiting
         // call build_short_circuit_cfg thing
-        self.build_short_circuit_cfg(&if_else.condition, header_index, true_index, false_index);
+        let _ = self.build_short_circuit_cfg(&if_else.condition, header_index, true_index, false_index);
         // recursively build cfg for true block
         self.current_block = true_index;
         self.build_cfg_block(&if_else.if_block, after_index)?;
 
-        if let Some(else_block) = if_else.else_block {
+        if let Some(else_block) = &if_else.else_block {
             self.current_block = false_index;
             self.build_cfg_block(&else_block, after_index)?;
         }
@@ -323,16 +541,17 @@ impl CfgBuilder {
         Ok(())
     }
 
-    fn build_while_loop_cfg(&mut self, while_loop: &IrWhileLoop, current_block: &mut CfgBasicBlock) -> Result<(), String> {
+    fn build_while_loop_cfg(&mut self, while_loop: &IrWhileLoop, current_block_index: usize) -> Result<(), String> {
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-        self.blocks.insert(header_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(header_index, CfgBlock::new());
+        let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         current_block.next_true_block_index = header_index;
         
         let true_index = header_index + 1;
-        self.blocks.insert(true_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(true_index, CfgBlock::new());
 
         let after_index = header_index + 2;
-        self.blocks.insert(after_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(after_index, CfgBlock::new());
 
         self.build_short_circuit_cfg(&while_loop.condition, header_index, true_index, after_index)?;
         self.current_block = true_index;
@@ -343,23 +562,47 @@ impl CfgBuilder {
         Ok(())
     }
 
-    fn build_for_loop_cfg(&mut self, for_loop: &IrForLoop, current_block: &mut CfgBasicBlock) -> Result<(), String> {
+    fn build_for_loop_cfg(&mut self, for_loop: &IrForLoop, current_block_index: usize) -> Result<(), String> {
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-        self.blocks.insert(header_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
-        current_block.next_true_block_index = header_index;
+        self.blocks.insert(header_index, CfgBlock::new());
+        self.blocks.get_mut(&current_block_index).unwrap().next_true_block_index = header_index;
         
         let true_index = header_index + 1;
-        self.blocks.insert(true_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(true_index, CfgBlock::new());
 
         let after_index = header_index + 2;
-        self.blocks.insert(after_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
+        self.blocks.insert(after_index, CfgBlock::new());
 
-        self.add_linearized_assignment(&for_loop.initial_assignment, current_block)?;
+        // Check if the loop variable is an array or a variable
+        let loop_var_is_array = match &for_loop.loop_var {
+            IrLocation::Array { .. } => true,
+            IrLocation::Variable { .. } => false,
+        };
+        
+        // Store the loop variable information for later use
+        let loop_var_info = match &for_loop.loop_var {
+            IrLocation::Variable { name, unique_name, descriptor } => {
+                (name.clone(), unique_name.clone(), descriptor.clone())
+            },
+            IrLocation::Array { name, unique_name, descriptor, .. } => {
+                (name.clone(), unique_name.clone(), descriptor.clone())
+            },
+        };
+
+        // loop_var_is_array should be false
+        let loop_variable = CfgIrVariable {
+            name: loop_var_info.1.clone(),
+            var_type: loop_var_info.2.var_type.clone(),
+        };
+
+        let instructions = self.compute_instructions_for_expression(&for_loop.initial_val, loop_variable.clone())?;
+        self.blocks.get_mut(&current_block_index).unwrap().instructions.extend(instructions);
         self.build_short_circuit_cfg(&for_loop.condition, header_index, true_index, after_index)?;
 
         let update_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-        let mut update_block = CfgBlock::BasicBlock(CfgBasicBlock::new());
-        self.add_linearized_assignment(&for_loop.variable_update, &mut update_block)?;
+        let mut update_block = CfgBlock::new();
+        let update_instructions = self.compute_linearized_assignment(&for_loop.update)?;
+        update_block.instructions.extend(update_instructions);
         update_block.next_true_block_index = header_index;
         self.blocks.insert(update_index, update_block);
         
@@ -390,7 +633,7 @@ impl CfgBuilder {
 
         // Now create all the blocks
         for (index, block) in blocks_to_create {
-            self.blocks.insert(index, CfgBlock::BasicBlock(block));
+            self.blocks.insert(index, block);
         }
 
         Ok(())
@@ -402,13 +645,13 @@ impl CfgBuilder {
         current_index: usize,
         true_index: usize,
         false_index: usize,
-        blocks: &mut Vec<(usize, CfgBasicBlock)>,
+        blocks: &mut Vec<(usize, CfgBlock)>,
     ) -> Result<(), String> {
-        let mut current_block = CfgBasicBlock::new();
+        let mut current_block = CfgBlock::new();
 
         match boolean_expression {
-            IrExpression::BinaryOp(binary_op) => {
-                match &binary_op.op {
+            IrExpression::BinaryOp { op, left, right, resolved_type } => {
+                match op {
                     IrBinaryOperator::Logical(logical_op) => {
                         match logical_op {
                             IrLogicalOp::And => {
@@ -417,15 +660,16 @@ impl CfgBuilder {
                                 self.next_temp_id += 1;
 
                                 // Left expression result
-                                let temp_var = CfgIrValue::Variable(
-                                    format!("t{}", self.next_temp_id),
-                                    binary_op.resolved_type.clone(),
-                                );
+                                let temp_var = CfgIrVariable {
+                                    name: format!("t{}", self.next_temp_id),
+                                    var_type: resolved_type.clone(),
+                                };
+
                                 self.next_temp_id += 1;
 
                                 // Evaluate left expression
                                 current_block.instructions.extend(
-                                    self.compute_instructions_for_expression(&binary_op.left, temp_var.clone())?
+                                    self.compute_instructions_for_expression(&left, temp_var.clone())?
                                 );
 
                                 // Add conditional jump
@@ -435,7 +679,7 @@ impl CfgBuilder {
 
                                 // Plan right expression block
                                 self.plan_short_circuit_blocks(
-                                    &binary_op.right,
+                                    right,
                                     right_expr_index,
                                     true_index,
                                     false_index,
@@ -448,15 +692,15 @@ impl CfgBuilder {
                                 self.next_temp_id += 1;
 
                                 // Left expression result
-                                let temp_var = CfgIrValue::Variable(
-                                    format!("t{}", self.next_temp_id),
-                                    binary_op.resolved_type.clone(),
-                                );
+                                let temp_var = CfgIrVariable {
+                                    name: format!("t{}", self.next_temp_id),
+                                    var_type: resolved_type.clone(),
+                                };
                                 self.next_temp_id += 1;
 
                                 // Evaluate left expression
                                 current_block.instructions.extend(
-                                    self.compute_instructions_for_expression(&binary_op.left, temp_var.clone())?
+                                    self.compute_instructions_for_expression(left, temp_var.clone())?
                                 );
 
                                 // Add conditional jump
@@ -466,7 +710,7 @@ impl CfgBuilder {
 
                                 // Plan right expression block
                                 self.plan_short_circuit_blocks(
-                                    &binary_op.right,
+                                    right,
                                     right_expr_index,
                                     true_index,
                                     false_index,
@@ -477,21 +721,21 @@ impl CfgBuilder {
                     },
                     _ => {
                         // Regular binary operation - evaluate and jump based on result
-                        let temp_var = CfgIrValue::Variable(
-                            format!("t{}", self.next_temp_id),
-                            binary_op.resolved_type.clone(),
-                        );
+                        let temp_var = CfgIrVariable {
+                            name: format!("t{}", self.next_temp_id),
+                            var_type: resolved_type.clone(),
+                        };
                         self.next_temp_id += 1;
 
                         current_block.instructions.extend(
                             self.compute_instructions_for_expression(boolean_expression, temp_var.clone())?
                         );
 
-                        current_block.instructions.push(CfgIrInstruction::JumpConditional {
+                        current_block.instructions.push(CfgIrInstruction::JumpConditional(CfgIrJumpConditional {
                             variable: temp_var.name,
                             true_target: true_index,
                             false_target: false_index,
-                        });
+                        }));
 
                         current_block.next_true_block_index = true_index;
                         current_block.next_false_block_index = Some(false_index);
@@ -501,21 +745,39 @@ impl CfgBuilder {
             },
             _ => {
                 // Non-binary expression - evaluate and jump based on result
-                let temp_var = CfgIrValue::Variable(
-                    format!("t{}", self.next_temp_id),
-                    boolean_expression.get_type().clone(),
-                );
+                // Extract the resolved type from the expression
+                let resolved_type = match boolean_expression {
+                    IrExpression::BinaryOp { resolved_type, .. } => resolved_type.clone(),
+                    IrExpression::Literal(lit) => lit.resolved_type.clone(),
+                    IrExpression::Location(loc) => match loc {
+                        IrLocation::Variable { descriptor, .. } => descriptor.var_type.clone(),
+                        IrLocation::Array { descriptor, .. } => descriptor.var_type.clone(),
+                    },
+                    IrExpression::MethodCall(call) => match call.resolved_type {
+                        IrReturnType::Int => IrVarType::Int,
+                        IrReturnType::Long => IrVarType::Long,
+                        IrReturnType::Bool => IrVarType::Bool,
+                        IrReturnType::Void => IrVarType::None,
+                    },
+                    IrExpression::Length { .. } => IrVarType::Int,
+                    IrExpression::Cast { to_type, .. } => to_type.clone(),
+                };
+
+                let temp_var = CfgIrVariable {
+                    name: format!("t{}", self.next_temp_id),
+                    var_type: resolved_type.clone(),
+                };
                 self.next_temp_id += 1;
 
                 current_block.instructions.extend(
                     self.compute_instructions_for_expression(boolean_expression, temp_var.clone())?
                 );
 
-                current_block.instructions.push(CfgIrInstruction::JumpConditional {
+                current_block.instructions.push(CfgIrInstruction::JumpConditional(CfgIrJumpConditional {
                     variable: temp_var.name,
                     true_target: true_index,
                     false_target: false_index,
-                });
+                }));
 
                 current_block.next_true_block_index = true_index;
                 current_block.next_false_block_index = Some(false_index);
@@ -525,66 +787,4 @@ impl CfgBuilder {
 
         Ok(())
     }
-
-    /*
-    fn build_short_circuit_cfg(&mut self, boolean_expression: &IrExpression, header_index: usize, true_index: usize, false_index: usize) -> Result<(CfgBasicBlock), String> {
-        // take a conditional expression, and return a cfg that represents the short circuiting
-        // true_index is the index of the block to jump to if expression is true, and false_index is the index of the block to jump to if expression is false
-        let mut cfg = CfgBasicBlock::new();
-        // Check if the expression is a logical operation (|| or &&)
-        match boolean_expression {
-            IrExpression::BinaryOp { op, left, right, resolved_type } => {
-                match op {
-                    IrBinaryOperator::Logical(logical_op) => {
-                        match logical_op {
-                            IrLogicalOp::And => {
-                                // Handle short-circuiting for AND (&&)
-                                // TODO: add a temp variable to store the result of the left expression, as well as the jump
-                                let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-                                self.blocks.insert(right_expr_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
-                                cfg.next_true_block_index = right_expr_index;
-                                cfg.next_false_block_index = Some(false_index);
-                                self.build_short_circuit_cfg(right, right_expr_index, true_index, false_index)?;
-                                println!("Found logical AND operation");
-                                // TODO: Implement short-circuit evaluation for AND
-                            },
-                            IrLogicalOp::Or => {
-                                // Handle short-circuiting for OR (||)
-                                // TODO: add a temp variable to store the result of the left expression, as well as the jump
-                                let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-                                self.blocks.insert(right_expr_index, CfgBlock::BasicBlock(CfgBasicBlock::new()));
-                                cfg.next_true_block_index = true_index;
-                                cfg.next_false_block_index = Some(right_expr_index);
-                                self.build_short_circuit_cfg(right, right_expr_index, true_index, false_index)?;
-                                println!("Found logical OR operation");
-                                // TODO: Implement short-circuit evaluation for OR
-                            },
-                        }
-                    },
-                    _ => {
-                        // can just have the expression, no short circuiting
-                        let temp_var = CfgIrValue::Variable(format!("t{}", self.next_temp_id), resolved_type.clone());
-                        self.next_temp_id += 1;
-                        cfg.instructions.extend(self.compute_instructions_for_expression(boolean_expression, temp_var)?);
-                        cfg.instructions.push(CfgIrInstruction::JumpConditional {
-                            variable: temp_var.name,
-                            true_target: true_index,
-                            false_target: false_index,
-                        });
-                        cfg.next_true_block_index = true_index;
-                        cfg.next_false_block_index = Some(false_index);
-                        println!("Expression is not a logical operation");
-                    }
-                }
-            },
-            _ => {
-                // Not a binary operation
-                println!("Expression is not a binary operation");
-            }
-        }
-        self.blocks.insert(header_index, CfgBlock::BasicBlock(cfg));
-        Ok(())
-    }
-    */
-
 }

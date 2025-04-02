@@ -496,7 +496,7 @@ impl IrBuilder {
                 let target = self.build_location(var, local_symbols)?;
 
                 // Check if we're trying to assign to an array variable without an index
-                if let IrLocation::Variable { name, descriptor } = &target {
+                if let IrLocation::Variable { name, unique_name, descriptor } = &target {
                     if descriptor.is_array {
                         return Err(IrBuilderError::NonArrayAccess(
                             name.clone(),
@@ -515,7 +515,7 @@ impl IrBuilder {
                 };
 
                 // Check if the value is an array variable (for all assignment types)
-                if let IrExpression::Location(IrLocation::Variable { name, descriptor }) =
+                if let IrExpression::Location(IrLocation::Variable { name, unique_name, descriptor }) =
                     value.as_ref()
                 {
                     if descriptor.is_array {
@@ -618,7 +618,7 @@ impl IrBuilder {
                 let target = self.build_location(var, local_symbols)?;
 
                 // Check if we're trying to increment an array variable (but allow array element access)
-                if let IrLocation::Variable { name, descriptor } = &target {
+                if let IrLocation::Variable { name, unique_name, descriptor } = &target {
                     if descriptor.is_array {
                         return Err(IrBuilderError::InvalidOperation {
                             op_type: InvalidOperationType::Increment(op.clone()),
@@ -689,18 +689,21 @@ impl IrBuilder {
         location: &IrLocation,
     ) -> Result<IrExpression, IrBuilderError> {
         match location {
-            IrLocation::Variable { name, descriptor } => {
+            IrLocation::Variable { name, unique_name, descriptor } => {
                 Ok(IrExpression::Location(IrLocation::Variable {
                     name: name.clone(),
+                    unique_name: unique_name.clone(),
                     descriptor: descriptor.clone(),
                 }))
             }
             IrLocation::Array {
                 name,
+                unique_name,
                 index,
                 descriptor,
             } => Ok(IrExpression::Location(IrLocation::Array {
                 name: name.clone(),
+                unique_name: unique_name.clone(),
                 index: index.clone(),
                 descriptor: descriptor.clone(),
             })),
@@ -945,9 +948,10 @@ impl IrBuilder {
                 // First check local symbols with shadowing
                 if let Some(symbol) = local_symbols.lookup_symbol(name) {
                     match symbol {
-                        Symbol::Variable(descriptor, _) => {
+                        Symbol::Variable(descriptor, unique_id) => {
                             return Ok(IrLocation::Variable {
                                 name: name.clone(),
+                                unique_name: format!("{}_{}", name, unique_id),
                                 descriptor: descriptor.clone(),
                             });
                         }
@@ -972,9 +976,9 @@ impl IrBuilder {
                 location,
             } => {
                 // First look up the variable with shadowing
-                let descriptor =
-                    if let Some(Symbol::Variable(descriptor, _)) = local_symbols.lookup_symbol(name) {
-                        descriptor
+                let (descriptor, unique_id) =
+                    if let Some(Symbol::Variable(descriptor, unique_id)) = local_symbols.lookup_symbol(name) {
+                        (descriptor.clone(), unique_id)
                     } else {
                         return Err(IrBuilderError::UndefinedVariable(
                             name.clone(),
@@ -1008,6 +1012,7 @@ impl IrBuilder {
 
                 Ok(IrLocation::Array {
                     name: name.clone(),
+                    unique_name: format!("{}_{}", name, unique_id),
                     index: index_expr,
                     descriptor: descriptor.clone(),
                 })
@@ -1624,7 +1629,7 @@ impl IrBuilder {
         )?;
 
         // Check if the loop variable is an array
-        if let IrLocation::Variable { name, descriptor } = &loop_var {
+        if let IrLocation::Variable { name, unique_name, descriptor } = &loop_var {
             if descriptor.is_array {
                 return Err(IrBuilderError::NonArrayAccess(
                     name.clone(),

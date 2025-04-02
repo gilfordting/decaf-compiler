@@ -1,0 +1,198 @@
+use std::fs::File;
+use std::io::Write;
+use std::path::Path;
+
+use super::builder::CfgBuilder;
+use super::types::*;
+use crate::ir::types::*;
+
+impl CfgBuilder {
+    /// Generate a GraphViz DOT file representing the CFG
+    pub fn to_graphviz(&self, output_path: &str) -> Result<(), String> {
+        let mut dot_content = String::from("digraph CFG {\n");
+        dot_content.push_str("  node [shape=box];\n\n");
+        
+        // Add method entry points
+        dot_content.push_str("  // Method entry points\n");
+        for (name, block_idx) in &self.methods {
+            dot_content.push_str(&format!("  \"method_{}\" [shape=ellipse, style=filled, fillcolor=lightblue, label=\"{}\"];\n", block_idx, name));
+            dot_content.push_str(&format!("  \"method_{}\" -> {};\n", block_idx, block_idx));
+        }
+        dot_content.push_str("\n");
+        
+        // Create node for each block
+        dot_content.push_str("  // Blocks\n");
+        for (idx, block) in &self.blocks {
+            // Create label with block content
+            let mut label = format!("Block {}", idx);
+            label.push_str("\\n");
+            
+            // Add instructions
+            for instruction in &block.instructions {
+                label.push_str(&format_instruction(instruction).replace("\"", "\\\""));
+                label.push_str("\\n");
+            }
+            
+            dot_content.push_str(&format!("  {} [label=\"{}\"];\n", idx, label));
+        }
+        dot_content.push_str("\n");
+        
+        // Create edges
+        dot_content.push_str("  // Edges\n");
+        for (idx, block) in &self.blocks {
+            // True edge
+            dot_content.push_str(&format!(
+                "  {} -> {} [label=\"true\"];\n", 
+                idx, block.next_true_block_index
+            ));
+            
+            // False edge if exists
+            if let Some(false_idx) = block.next_false_block_index {
+                dot_content.push_str(&format!(
+                    "  {} -> {} [label=\"false\"];\n", 
+                    idx, false_idx
+                ));
+            }
+        }
+        
+        dot_content.push_str("}\n");
+        
+        // Write to file
+        let path = Path::new(output_path);
+        let mut file = File::create(path).map_err(|e| format!("Failed to create file: {}", e))?;
+        file.write_all(dot_content.as_bytes()).map_err(|e| format!("Failed to write to file: {}", e))?;
+        
+        Ok(())
+    }
+}
+
+/// Format a CFG instruction for display in the graph
+fn format_instruction(instruction: &CfgIrInstruction) -> String {
+    match instruction {
+        CfgIrInstruction::Jump(jump) => {
+            format!("Jump to {}", jump.target)
+        }
+        CfgIrInstruction::JumpConditional(cond_jump) => {
+            format!("If {} then goto {} else goto {}", 
+                   cond_jump.variable, 
+                   cond_jump.true_target, 
+                   cond_jump.false_target)
+        }
+        CfgIrInstruction::Call(method_call) => {
+            let dest_str = match &method_call.dest {
+                Some(var) => format!("{} = ", var.name),
+                None => String::new(),
+            };
+            
+            let args_str = method_call.args.iter()
+                .map(|arg| format_arg_value(arg))
+                .collect::<Vec<_>>()
+                .join(", ");
+                
+            format!("{}call {}({})", dest_str, method_call.name, args_str)
+        }
+        CfgIrInstruction::BinaryOp(binary_op) => {
+            format!("{} = {} {} {}", 
+                   binary_op.dest.name, 
+                   format_arg_value(&binary_op.left),
+                   format_binary_op(&binary_op.op),
+                   format_arg_value(&binary_op.right))
+        }
+        CfgIrInstruction::Assign(assign) => {
+            format!("{} = {}", 
+                   assign.dest.name, 
+                   format_arg_value(&assign.source))
+        }
+        CfgIrInstruction::ArrayRead(array_read) => {
+            format!("{} = {}[{}]",
+                  array_read.dest.name,
+                  array_read.array_name,
+                  format_arg_value(&array_read.index))
+        }
+        CfgIrInstruction::ArrayWrite(array_write) => {
+            format!("{}[{}] = {}",
+                  array_write.array_name,
+                  format_arg_value(&array_write.index),
+                  format_arg_value(&array_write.value))
+        }
+        CfgIrInstruction::AllocVariable(alloc_var) => {
+            format!("alloc {} : {}", 
+                   alloc_var.variable.name,
+                   format_type(&alloc_var.var_type))
+        }
+        CfgIrInstruction::AllocArray(alloc_array) => {
+            format!("alloc {}[{}] : {}", 
+                   alloc_array.array.name,
+                   alloc_array.size,
+                   format_type(&alloc_array.var_type))
+        }
+        CfgIrInstruction::Return(ret) => {
+            match &ret.value {
+                Some(val) => format!("return {}", format_arg_value(val)),
+                None => "return void".to_string()
+            }
+        }
+        CfgIrInstruction::Cast(cast) => {
+            format!("{} = ({}) {}",
+                  cast.dest.name,
+                  format_type(&cast.target_type),
+                  format_arg_value(&cast.source))
+        }
+        CfgIrInstruction::Exit => {
+            "Exit program".to_string()
+        }
+    }
+}
+
+/// Format a CfgIrValue for display
+fn format_arg_value(value: &CfgIrValue) -> String {
+    match value {
+        CfgIrValue::Variable(var) => var.name.clone(),
+        CfgIrValue::Literal(lit) => format!("{:?}", lit.value),
+    }
+}
+
+/// Format a type for display
+fn format_type(var_type: &IrVarType) -> String {
+    match var_type {
+        IrVarType::Int => "int".to_string(),
+        IrVarType::Long => "long".to_string(),
+        IrVarType::Bool => "bool".to_string(),
+        IrVarType::None => "void".to_string(),
+    }
+}
+
+/// Format a binary operator for display
+fn format_binary_op(op: &IrBinaryOperator) -> String {
+    match op {
+        IrBinaryOperator::Arithmetic(arith_op) => {
+            match arith_op {
+                IrArithmeticOp::Add => "+".to_string(),
+                IrArithmeticOp::Subtract => "-".to_string(),
+                IrArithmeticOp::Multiply => "*".to_string(),
+                IrArithmeticOp::Divide => "/".to_string(),
+                IrArithmeticOp::Modulo => "%".to_string(),
+            }
+        }
+        IrBinaryOperator::Comparison(comp_op) => {
+            match comp_op {
+                IrComparisonOp::LessThan => "<".to_string(),
+                IrComparisonOp::LessThanEqual => "<=".to_string(),
+                IrComparisonOp::GreaterThan => ">".to_string(),
+                IrComparisonOp::GreaterThanEqual => ">=".to_string(),
+            }
+        }
+        IrBinaryOperator::Logical(log_op) => {
+            match log_op {
+                IrLogicalOp::And => "&&".to_string(),
+                IrLogicalOp::Or => "||".to_string(),
+            }
+        }
+        IrBinaryOperator::Equal(eq_op) => {
+            match eq_op {
+                IrEqualOp::Equal => "==".to_string(),
+                IrEqualOp::NotEqual => "!=".to_string(),
+            }
+        }
+    }
+} 

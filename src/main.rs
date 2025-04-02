@@ -75,7 +75,22 @@ fn main() {
                     std::process::exit(1);
                 }
             };
-            writeln!(writer, "{:#?}", ir).unwrap();
+            let mut cfg_builder = cfg::builder::CfgBuilder::new();
+            let cfg = match cfg_builder.program_to_cfg(&ir) {
+                Ok(cfg) => cfg,
+                Err(errors) => {
+                    writeln!(writer, "CFG builder errors: {}", errors).unwrap();
+                    std::process::exit(1);
+                }
+            };
+            // Generate and save CFG visualization
+            if let Err(e) = cfg_builder.to_graphviz("cfg.dot") {
+                writeln!(writer, "Failed to generate CFG visualization: {}", e).unwrap();
+                std::process::exit(1);
+            } else {
+                writeln!(writer, "CFG visualization saved to cfg.dot").unwrap();
+            }
+            writeln!(writer, "{:#?}", cfg).unwrap();
         }
         utils::cli::CompilerAction::Assembly => {
             todo!("assembly");
