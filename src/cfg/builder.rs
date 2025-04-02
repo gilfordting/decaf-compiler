@@ -26,22 +26,23 @@ impl CfgBuilder {
     }
 
     pub fn program_to_cfg(&mut self, program: &IrProgram) -> Result<(), String> {
-        // TODO: Implement
-        // parse the program
-        // parse the fields in the symbol table
-        // add them as declarations?
-        // add block for the imports and field declarations
+        // Exit block
         let mut exit_block = CfgBlock::new();
         exit_block.instructions.push(CfgIrInstruction::Exit);
         self.blocks.insert(0, exit_block);
+        println!("Created exit block with index 0");
 
+        // Imports and fields block
         let imports_and_fields_block = CfgBlock::new();
         self.blocks.insert(1, imports_and_fields_block);
+        println!("Created imports/fields block with index 1");
+        
         let instructions = self.add_field_allocation(&program.global_symbols)?;
         self.blocks.get_mut(&0).unwrap().instructions.extend(instructions);
 
         for method in &program.methods {
-            let method_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+            let method_block_index = *self.blocks.keys().max().unwrap() + 1;
+            println!("Creating method block '{}' with index {}", method.name, method_block_index);
             if method.name == "main" {
                 self.blocks.get_mut(&1).unwrap().instructions.push(CfgIrInstruction::Jump(CfgIrJump {
                     target: method_block_index,
@@ -466,7 +467,7 @@ impl CfgBuilder {
         if let Some(location) = &store_location {
             // Create a temporary variable for the result if needed
             let result_var = CfgIrVariable {
-                name: format!("_temp_{}", self.next_temp_id),
+                name: format!("t{}", self.next_temp_id),
                 var_type: match method_call.resolved_type {
                     IrReturnType::Int => IrVarType::Int,
                     IrReturnType::Long => IrVarType::Long,
@@ -504,26 +505,28 @@ impl CfgBuilder {
     }
 
     fn build_if_else_cfg(&mut self, if_else: &IrIfElse, current_block_index: usize) -> Result<(), String> {
-        // need to figure out short circuiting
-        // allocate a new block for the short circuiting
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
         self.blocks.insert(header_index, CfgBlock::new());
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         current_block.next_true_block_index = header_index;
+
+        println!("Created if-condition header block with index {}", header_index);
 
         let true_index = header_index + 1;
         self.blocks.insert(true_index, CfgBlock::new());
 
         let false_index = true_index + 1;
         self.blocks.insert(false_index, CfgBlock::new());
-
+        println!("Created if-false block with index {}", false_index);
+        
         let after_index = if if_else.else_block.is_some() {
             false_index + 1
         } else {
             false_index
         };
         self.blocks.insert(after_index, CfgBlock::new());
-
+        println!("Created if-after block with index {}", after_index);
+        
         // construct blocks for the short circuiting
         // call build_short_circuit_cfg thing
         let _ = self.build_short_circuit_cfg(&if_else.condition, header_index, true_index, false_index);
@@ -546,13 +549,16 @@ impl CfgBuilder {
         self.blocks.insert(header_index, CfgBlock::new());
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         current_block.next_true_block_index = header_index;
+        println!("Created while-condition header block with index {}", header_index);
         
         let true_index = header_index + 1;
         self.blocks.insert(true_index, CfgBlock::new());
-
+        println!("Created while-body block with index {}", true_index);
+        
         let after_index = header_index + 2;
         self.blocks.insert(after_index, CfgBlock::new());
-
+        println!("Created while-after block with index {}", after_index);
+        
         self.build_short_circuit_cfg(&while_loop.condition, header_index, true_index, after_index)?;
         self.current_block = true_index;
         self.build_cfg_block(&while_loop.body, header_index)?;
@@ -566,13 +572,16 @@ impl CfgBuilder {
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
         self.blocks.insert(header_index, CfgBlock::new());
         self.blocks.get_mut(&current_block_index).unwrap().next_true_block_index = header_index;
+        println!("Created for-condition header block with index {}", header_index);
         
         let true_index = header_index + 1;
         self.blocks.insert(true_index, CfgBlock::new());
-
+        println!("Created for-body block with index {}", true_index);
+        
         let after_index = header_index + 2;
         self.blocks.insert(after_index, CfgBlock::new());
-
+        println!("Created for-after block with index {}", after_index);
+        
         // Check if the loop variable is an array or a variable
         let loop_var_is_array = match &for_loop.loop_var {
             IrLocation::Array { .. } => true,
@@ -605,6 +614,7 @@ impl CfgBuilder {
         update_block.instructions.extend(update_instructions);
         update_block.next_true_block_index = header_index;
         self.blocks.insert(update_index, update_block);
+        println!("Created for-update block with index {}", update_index);
         
         self.current_block = true_index;
         self.build_cfg_block(&for_loop.body, update_index)?;
@@ -623,6 +633,7 @@ impl CfgBuilder {
     ) -> Result<(), String> {
         // First collect all the blocks we need to create
         let mut blocks_to_create = Vec::new();
+        println!("Building short-circuit cfg for boolean expression at header index {}", header_index);
         self.plan_short_circuit_blocks(
             boolean_expression,
             header_index,
@@ -656,8 +667,7 @@ impl CfgBuilder {
                         match logical_op {
                             IrLogicalOp::And => {
                                 // Create block for right expression
-                                let right_expr_index = self.next_temp_id;
-                                self.next_temp_id += 1;
+                                let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
 
                                 // Left expression result
                                 let temp_var = CfgIrVariable {
@@ -676,6 +686,7 @@ impl CfgBuilder {
                                 current_block.next_true_block_index = right_expr_index;
                                 current_block.next_false_block_index = Some(false_index);
                                 blocks.push((current_index, current_block));
+                                println!("Created short-circuit evaluation block for right AND expression with index {}", current_index);
 
                                 // Plan right expression block
                                 self.plan_short_circuit_blocks(
@@ -688,7 +699,7 @@ impl CfgBuilder {
                             },
                             IrLogicalOp::Or => {
                                 // Create block for right expression
-                                let right_expr_index = self.next_temp_id;
+                                let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
                                 self.next_temp_id += 1;
 
                                 // Left expression result
@@ -707,6 +718,7 @@ impl CfgBuilder {
                                 current_block.next_true_block_index = true_index;
                                 current_block.next_false_block_index = Some(right_expr_index);
                                 blocks.push((current_index, current_block));
+                                println!("Created short-circuit evaluation block for right OR expression with index {}", current_index);
 
                                 // Plan right expression block
                                 self.plan_short_circuit_blocks(
@@ -740,6 +752,7 @@ impl CfgBuilder {
                         current_block.next_true_block_index = true_index;
                         current_block.next_false_block_index = Some(false_index);
                         blocks.push((current_index, current_block));
+                        println!("Created short-circuit evaluation block for regular binary operation with index {}", current_index);
                     }
                 }
             },
@@ -782,6 +795,7 @@ impl CfgBuilder {
                 current_block.next_true_block_index = true_index;
                 current_block.next_false_block_index = Some(false_index);
                 blocks.push((current_index, current_block));
+                println!("Created short-circuit evaluation block with index {}", current_index);
             }
         }
 
