@@ -38,25 +38,28 @@ impl CfgBuilder {
         println!("Created imports/fields block with index 1");
         
         let instructions = self.add_field_allocation(&program.global_symbols)?;
-        self.blocks.get_mut(&0).unwrap().instructions.extend(instructions);
+        self.blocks.get_mut(&1).unwrap().instructions.extend(instructions);
+        let mut main_block_index = 0;
 
         for method in &program.methods {
             let method_block_index = *self.blocks.keys().max().unwrap() + 1;
             println!("Creating method block '{}' with index {}", method.name, method_block_index);
             if method.name == "main" {
-                self.blocks.get_mut(&1).unwrap().instructions.push(CfgIrInstruction::Jump(CfgIrJump {
-                    target: method_block_index,
-                }));
-                self.blocks.get_mut(&1).unwrap().next_true_block_index = method_block_index;
+                main_block_index = method_block_index;
             }
-            let method_block = CfgBlock::new();
+            let mut method_block = CfgBlock::new();
+            method_block.method_name = method.name.clone();
+            method_block.method_index = method_block_index;
             // somehow add function signature to method block
             self.blocks.insert(method_block_index, method_block);
             self.current_block = method_block_index;
             self.build_cfg_block(&method.body, 0)?;
             self.methods.insert(method.name.clone(), method_block_index);
         }
-
+        self.blocks.get_mut(&1).unwrap().instructions.push(CfgIrInstruction::Jump(CfgIrJump {
+            target: main_block_index,
+        }));
+        self.blocks.get_mut(&1).unwrap().next_true_block_index = main_block_index;
         // parse the program
         Ok(())
     }
@@ -92,38 +95,6 @@ impl CfgBuilder {
                     // add assignment to block after linearizing
                     let instructions = self.compute_linearized_assignment(&assignment)?;
                     self.blocks.get_mut(&self.current_block).unwrap().instructions.extend(instructions);
-                    /* 
-                    match assignment.target {
-                        IrLocation::Variable { name, unique_name, descriptor } => {
-                            let assigned_variable = CfgIrVariable {
-                                name: unique_name.clone(),
-                                var_type: descriptor.var_type.clone(),
-                            };  
-                            let instructions = self.compute_instructions_for_expression(&assignment.value, assigned_variable)?;
-                            self.blocks.get_mut(&self.current_block).unwrap().instructions.extend(instructions);
-                        },
-                        IrLocation::Array { name, unique_name, index, descriptor } => {
-                            let temp_variable = CfgIrVariable {
-                                name: format!("t{}", self.next_temp_id),
-                                var_type: descriptor.var_type.clone(),
-                            };  
-                            self.next_temp_id += 1;
-                            let mut instructions = self.compute_instructions_for_expression(&assignment.value, temp_variable)?;
-                            // TODO: fix this
-                            /* 
-                            instructions.push(CfgIrInstruction::ArrayWrite {
-                                array: CfgIrVariable {
-                                    name: format!("{}_{}", name, unique_name),
-                                    var_type: descriptor.var_type.clone(),
-                                },
-                                index: self.linearize_subexpression(&index, &mut instructions)?,
-                                value: temp_variable,
-                            });
-                            block.instructions.extend(instructions);    
-                            */
-                        },
-                    }
-                    */
                 }
                 IrStatement::MethodCall(method_call) => {
                     // emit method call primitive, making sure right reference is used
@@ -188,16 +159,20 @@ impl CfgBuilder {
 
     fn add_field_allocation(&mut self, symbol_table: &SymbolTable) -> Result<Vec<CfgIrInstruction>, String> {
         let mut instructions = Vec::new();
+        let mut imports = Vec::new();
+        let mut variables = Vec::new();
         for (name, symbol) in symbol_table.symbols.iter() {
             match symbol {
                 Symbol::Import(_, _) => {
                     // imports are handled in the imports block
-                    // yea idk how to do imports
+                    imports.push(CfgIrInstruction::Import(CfgIrImport {
+                        name: name.clone(),
+                    }));
                 },
                 Symbol::Variable(descriptor, unique_id) => {
                     // add allocation to block
                     if descriptor.is_array {
-                        instructions.push(CfgIrInstruction::AllocArray(CfgIrAllocArray {
+                        variables.push(CfgIrInstruction::AllocArray(CfgIrAllocArray {
                             array: CfgIrVariable {
                                 name: format!("{}_{}", name, unique_id),
                                 var_type: descriptor.var_type.clone(),
@@ -206,7 +181,7 @@ impl CfgBuilder {
                             size: descriptor.array_size.unwrap(),
                         }));
                     } else {
-                        instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
+                        variables.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
                             variable: CfgIrVariable {
                                 name: format!("{}_{}", name, unique_id),
                                 var_type: descriptor.var_type.clone(),
@@ -222,6 +197,9 @@ impl CfgBuilder {
                 _ => {}
             }
         }
+        instructions.extend(imports);
+        instructions.extend(variables);
+        
         Ok(instructions)
     }
     
@@ -271,7 +249,7 @@ impl CfgBuilder {
                 self.next_temp_id += 1;
                 
                 // Recursively linearize the binary operation
-                let mut sub_instructions = self.compute_linearized_binary_expression(
+                let sub_instructions = self.compute_linearized_binary_expression(
                     expr,
                     temp_var.clone(),
                 )?;
@@ -279,6 +257,19 @@ impl CfgBuilder {
                 Ok(CfgIrValue::Variable(temp_var))
             }
             IrExpression::Literal(literal) => {
+                // Check if the literal value is a string. If it is, store it in a variable declared in the top block
+                if let IrValue::String(string_value) = &literal.value {
+                    let temp_var = CfgIrVariable {
+                        name: format!("t{}", self.next_temp_id),
+                        var_type: literal.resolved_type.clone(),
+                    };
+                    self.next_temp_id += 1;
+                    self.blocks.get_mut(&1).unwrap().instructions.push(CfgIrInstruction::StringAssign(CfgIrStringAssign {
+                        dest: temp_var.clone(),
+                        value: string_value.clone(),
+                    }));
+                    return Ok(CfgIrValue::Variable(temp_var));
+                }
                 Ok(CfgIrValue::Literal(CfgIrLiteral {
                     value: literal.value.clone(),
                     var_type: literal.resolved_type.clone(),

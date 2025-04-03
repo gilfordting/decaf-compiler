@@ -4,6 +4,9 @@ use crate::ir::types::*;
 pub struct CfgBlock {
     // sequence of statements
     pub instructions: Vec<CfgIrInstruction>,
+    pub parent_blocks: Vec<usize>,
+    pub method_name: String,
+    pub method_index: usize,
     pub next_true_block_index: usize,
     pub next_false_block_index: Option<usize>,
 }
@@ -14,6 +17,9 @@ impl CfgBlock {
         CfgBlock {
             // initialize with empty/default values
             instructions: Vec::new(),
+            parent_blocks: Vec::new(),
+            method_name: String::new(),
+            method_index: 0,
             next_true_block_index: 0,
             next_false_block_index: None,
         }
@@ -113,6 +119,23 @@ pub struct CfgIrCast {
 }
 
 #[derive(Debug, Clone)]
+pub struct CfgIrStringAssign {
+    pub dest: CfgIrVariable,
+    pub value: String,
+}
+
+
+#[derive(Debug, Clone)]
+pub struct CfgIrImport {
+    pub name: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrControlDroppedError {
+    pub method_name: String,
+}
+
+#[derive(Debug, Clone)]
 pub enum CfgIrInstruction {
     Jump(CfgIrJump),
     JumpConditional(CfgIrJumpConditional),
@@ -125,5 +148,8 @@ pub enum CfgIrInstruction {
     AllocArray(CfgIrAllocArray),
     Return(CfgIrReturn),
     Cast(CfgIrCast),
+    StringAssign(CfgIrStringAssign),
+    Import(CfgIrImport),
+    ControlDroppedError(CfgIrControlDroppedError),
     Exit,
 }

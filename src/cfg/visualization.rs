@@ -142,6 +142,17 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
         CfgIrInstruction::Exit => {
             "Exit program".to_string()
         }
+        CfgIrInstruction::StringAssign(string_assign) => {
+            format!("{} = \"{}\"", 
+                   string_assign.dest.name,
+                   string_assign.value)
+        }
+        CfgIrInstruction::Import(import) => {
+            format!("import {}", import.name)
+        }
+        CfgIrInstruction::ControlDroppedError(error) => {
+            format!("ERROR: Control flow dropped in method {}", error.method_name)
+        }
     }
 }
 
