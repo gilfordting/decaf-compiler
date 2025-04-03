@@ -1,0 +1,136 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 3,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Bool,
+                        vars: [
+                            AstVariable {
+                                name: "i",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 10,
+                                },
+                            },
+                            AstVariable {
+                                name: "j",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 13,
+                                },
+                            },
+                            AstVariable {
+                                name: "k",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 16,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 4,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "k",
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: BinaryOp {
+                                op: LogicalAnd,
+                                left: Location(
+                                    Variable {
+                                        name: "i",
+                                        location: SourceLocation {
+                                            line: 5,
+                                            column: 9,
+                                        },
+                                    },
+                                ),
+                                right: BinaryOp {
+                                    op: LogicalAnd,
+                                    left: Location(
+                                        Variable {
+                                            name: "j",
+                                            location: SourceLocation {
+                                                line: 5,
+                                                column: 14,
+                                            },
+                                        },
+                                    ),
+                                    right: Negation {
+                                        op: Logical,
+                                        expr: Location(
+                                            Variable {
+                                                name: "a",
+                                                location: SourceLocation {
+                                                    line: 5,
+                                                    column: 20,
+                                                },
+                                            },
+                                        ),
+                                        location: SourceLocation {
+                                            line: 5,
+                                            column: 19,
+                                        },
+                                    },
+                                    location: SourceLocation {
+                                        line: 5,
+                                        column: 16,
+                                    },
+                                },
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 11,
+                                },
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 1,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 1,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 5, column 19: Type mismatch, expected 'boolean' but found 'int'

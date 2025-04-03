@@ -1,0 +1,59 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Int,
+            name: "f",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 1,
+                    column: 9,
+                },
+            },
+            location: SourceLocation {
+                line: 1,
+                column: 5,
+            },
+        },
+        AstMethodDef {
+            return_type: Long,
+            name: "g",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 5,
+                    column: 10,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 9,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 9,
+                column: 6,
+            },
+        },
+    ],
+}
+CFG visualization saved to cfg.dot
+()

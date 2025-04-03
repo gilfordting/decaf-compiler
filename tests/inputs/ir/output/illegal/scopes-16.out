@@ -1,0 +1,89 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    WhileLoop(
+                        AstWhileLoop {
+                            condition: Literal(
+                                Bool {
+                                    value: True,
+                                    location: SourceLocation {
+                                        line: 4,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                            body: AstBlock {
+                                fields: [
+                                    AstFieldDecl {
+                                        type_name: Int,
+                                        vars: [
+                                            AstVariable {
+                                                name: "i",
+                                                array_size: None,
+                                                location: SourceLocation {
+                                                    line: 5,
+                                                    column: 13,
+                                                },
+                                            },
+                                        ],
+                                        location: SourceLocation {
+                                            line: 5,
+                                            column: 9,
+                                        },
+                                    },
+                                ],
+                                statements: [],
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 18,
+                                },
+                            },
+                            location: SourceLocation {
+                                line: 4,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "i",
+                                location: SourceLocation {
+                                    line: 7,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Int {
+                                    raw_str: "0",
+                                    location: SourceLocation {
+                                        line: 7,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 3,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 3,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 7, column 5: Undefined variable 'i'

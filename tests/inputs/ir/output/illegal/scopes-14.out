@@ -1,0 +1,105 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    ForLoop(
+                        AstForLoop {
+                            loop_var: "i",
+                            initial_val: Literal(
+                                Int {
+                                    raw_str: "0",
+                                    location: SourceLocation {
+                                        line: 3,
+                                        column: 14,
+                                    },
+                                },
+                            ),
+                            loop_check: BinaryOp {
+                                op: LessThan,
+                                left: Location(
+                                    Variable {
+                                        name: "i",
+                                        location: SourceLocation {
+                                            line: 3,
+                                            column: 17,
+                                        },
+                                    },
+                                ),
+                                right: Literal(
+                                    Int {
+                                        raw_str: "100",
+                                        location: SourceLocation {
+                                            line: 3,
+                                            column: 21,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 19,
+                                },
+                            },
+                            loop_update: Increment {
+                                var: Variable {
+                                    name: "i",
+                                    location: SourceLocation {
+                                        line: 3,
+                                        column: 26,
+                                    },
+                                },
+                                op: Increment,
+                            },
+                            loop_body: AstBlock {
+                                fields: [],
+                                statements: [
+                                    MethodCall(
+                                        AstMethodCall {
+                                            name: "print",
+                                            args: [
+                                                StringLiteral {
+                                                    raw_str: "\"nah\"",
+                                                    location: SourceLocation {
+                                                        line: 4,
+                                                        column: 15,
+                                                    },
+                                                },
+                                            ],
+                                            location: SourceLocation {
+                                                line: 4,
+                                                column: 9,
+                                            },
+                                        },
+                                    ),
+                                ],
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 31,
+                                },
+                            },
+                            location: SourceLocation {
+                                line: 3,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 1,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 1,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 3, column 5: Undefined variable 'i'

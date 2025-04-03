@@ -8,7 +8,6 @@ pub struct CfgBlock {
     pub next_false_block_index: Option<usize>,
 }
 
-
 impl CfgBlock {
     pub fn new() -> Self {
         CfgBlock {
@@ -48,7 +47,6 @@ pub struct CfgIrArrayWrite {
     pub index: CfgIrValue,
     pub value: CfgIrValue,
 }
-
 
 #[derive(Debug, Clone)]
 pub struct CfgIrVariable {

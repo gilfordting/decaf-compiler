@@ -1,0 +1,162 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 9,
+                                },
+                            },
+                            AstVariable {
+                                name: "b",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 12,
+                                },
+                            },
+                            AstVariable {
+                                name: "c",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 4,
+                                            column: 17,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 15,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 4,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Long,
+                        vars: [
+                            AstVariable {
+                                name: "x",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 10,
+                                },
+                            },
+                            AstVariable {
+                                name: "y",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 13,
+                                },
+                            },
+                            AstVariable {
+                                name: "z",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 5,
+                                            column: 18,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 16,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 5,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Bool,
+                        vars: [
+                            AstVariable {
+                                name: "m",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 10,
+                                },
+                            },
+                            AstVariable {
+                                name: "n",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 15,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 13,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 6,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "c",
+                                location: SourceLocation {
+                                    line: 7,
+                                    column: 5,
+                                },
+                            },
+                            op: TimesEqual,
+                            value: Location(
+                                Variable {
+                                    name: "x",
+                                    location: SourceLocation {
+                                        line: 7,
+                                        column: 10,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 3,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 3,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 7, column 5: Cannot access non-array variable 'c' with index

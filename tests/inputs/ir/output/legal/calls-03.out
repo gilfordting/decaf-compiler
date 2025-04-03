@@ -1,0 +1,308 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Int,
+            name: "integer",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                Literal(
+                                    Int {
+                                        raw_str: "1",
+                                        location: SourceLocation {
+                                            line: 4,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                            ),
+                            location: SourceLocation {
+                                line: 4,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 3,
+                    column: 15,
+                },
+            },
+            location: SourceLocation {
+                line: 3,
+                column: 5,
+            },
+        },
+        AstMethodDef {
+            return_type: Long,
+            name: "longNum",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                Literal(
+                                    Long {
+                                        raw_str: "20L",
+                                        location: SourceLocation {
+                                            line: 8,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                            ),
+                            location: SourceLocation {
+                                line: 8,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 7,
+                    column: 16,
+                },
+            },
+            location: SourceLocation {
+                line: 7,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Bool,
+            name: "truthiness",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                Literal(
+                                    Bool {
+                                        value: True,
+                                        location: SourceLocation {
+                                            line: 12,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                            ),
+                            location: SourceLocation {
+                                line: 12,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 11,
+                    column: 19,
+                },
+            },
+            location: SourceLocation {
+                line: 11,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "nothing",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 15,
+                    column: 16,
+                },
+            },
+            location: SourceLocation {
+                line: 15,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 20,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Long,
+                        vars: [
+                            AstVariable {
+                                name: "b",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 21,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 21,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Bool,
+                        vars: [
+                            AstVariable {
+                                name: "c",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 22,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 22,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "a",
+                                location: SourceLocation {
+                                    line: 23,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: BinaryOp {
+                                op: Plus,
+                                left: MethodCall(
+                                    AstMethodCall {
+                                        name: "integer",
+                                        args: [],
+                                        location: SourceLocation {
+                                            line: 23,
+                                            column: 9,
+                                        },
+                                    },
+                                ),
+                                right: Cast {
+                                    type_name: Int,
+                                    expr: MethodCall(
+                                        AstMethodCall {
+                                            name: "longNum",
+                                            args: [],
+                                            location: SourceLocation {
+                                                line: 23,
+                                                column: 25,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 23,
+                                        column: 21,
+                                    },
+                                },
+                                location: SourceLocation {
+                                    line: 23,
+                                    column: 19,
+                                },
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "c",
+                                location: SourceLocation {
+                                    line: 24,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: BinaryOp {
+                                op: LogicalAnd,
+                                left: MethodCall(
+                                    AstMethodCall {
+                                        name: "truthiness",
+                                        args: [],
+                                        location: SourceLocation {
+                                            line: 24,
+                                            column: 9,
+                                        },
+                                    },
+                                ),
+                                right: Negation {
+                                    op: Logical,
+                                    expr: MethodCall(
+                                        AstMethodCall {
+                                            name: "truthiness",
+                                            args: [],
+                                            location: SourceLocation {
+                                                line: 24,
+                                                column: 26,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 24,
+                                        column: 25,
+                                    },
+                                },
+                                location: SourceLocation {
+                                    line: 24,
+                                    column: 22,
+                                },
+                            },
+                        },
+                    ),
+                    MethodCall(
+                        AstMethodCall {
+                            name: "nothing",
+                            args: [],
+                            location: SourceLocation {
+                                line: 25,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 19,
+                    column: 14,
+                },
+            },
+            location: SourceLocation {
+                line: 19,
+                column: 6,
+            },
+        },
+    ],
+}
+CFG visualization saved to cfg.dot
+()
