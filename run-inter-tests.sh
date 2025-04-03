@@ -6,12 +6,12 @@ RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 # Directory containing test files
-TEST_DIR="tests/ir"
+TEST_DIR="tests/inputs/ir"
 LEGAL_DIR="$TEST_DIR/legal"
 ILLEGAL_DIR="$TEST_DIR/illegal"
 
 # Output directories
-OUTPUT_DIR="tests/ir/output"
+OUTPUT_DIR="tests/inputs/ir/output"
 LEGAL_OUTPUT_DIR="$OUTPUT_DIR/legal"
 ILLEGAL_OUTPUT_DIR="$OUTPUT_DIR/illegal"
 

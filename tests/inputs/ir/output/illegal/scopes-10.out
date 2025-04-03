@@ -1,0 +1,67 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 3,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Long,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 4,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 4,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [],
+                location: SourceLocation {
+                    line: 2,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 2,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 4, column 10: Duplicate variable declaration 'a'
