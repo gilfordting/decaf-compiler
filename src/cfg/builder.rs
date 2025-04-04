@@ -6,6 +6,7 @@ use crate::ir::types::*;
 
 pub struct CfgBuilder {
     pub blocks: BTreeMap<usize, CfgBlock>,
+    pub processed_blocks: BTreeMap<usize, CfgBlockProcessed>,
     pub methods: HashMap<String, (usize, CfgIrMethodInformation)>, // name -> index of block for beginning of method in program
     pub method_ordered_list: Vec<(String, usize)>, // name -> index of block for beginning of method in program
     current_block: usize,
@@ -18,12 +19,52 @@ impl CfgBuilder {
     pub fn new() -> Self {
         Self {
             blocks: BTreeMap::new(),
+            processed_blocks: BTreeMap::new(),
             methods: HashMap::new(),
             method_ordered_list: Vec::new(),
             current_block: 0,
             break_to: 0,
             continue_to: 0,
             next_temp_id: 0,
+        }
+    }
+
+    pub fn process_blocks(&mut self) {
+        self.processed_blocks.clear();
+        for (&index, block) in &self.blocks {
+            let mut args = Vec::new();
+            let mut variable_allocations = Vec::new();
+            let mut instructions = Vec::new();
+            
+            // Separate instructions into different categories
+            for instruction in &block.instructions {
+                match instruction {
+                    CfgIrInstruction::AllocateArgument(_) => {
+                        args.push(instruction.clone());
+                    },
+                    CfgIrInstruction::AllocVariable(_) | CfgIrInstruction::AllocArray(_) => {
+                        variable_allocations.push(instruction.clone());
+                    },
+                    _ => {
+                        instructions.push(instruction.clone());
+                    }
+                }
+            }
+            
+            // Create processed block with separated instructions
+            let processed_block = CfgBlockProcessed {
+                args,
+                variable_allocations,
+                instructions,
+                true_parent_blocks: block.true_parent_blocks.clone(),
+                false_parent_blocks: block.false_parent_blocks.clone(),
+                method_name: block.method_name.clone(),
+                method_index: block.method_index,
+                next_true_block_index: block.next_true_block_index,
+                next_false_block_index: block.next_false_block_index,
+            };
+            
+            self.processed_blocks.insert(index, processed_block);
         }
     }
 
@@ -83,6 +124,7 @@ impl CfgBuilder {
         self.blocks.get_mut(&1).unwrap().next_true_block_index = main_block_index;        // parse the program
         self.annotate_method_blocks();
         self.clean_cfg();
+        self.process_blocks();
         Ok(())
     }
 

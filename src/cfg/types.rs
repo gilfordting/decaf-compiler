@@ -12,6 +12,18 @@ pub struct CfgBlock {
     pub next_false_block_index: Option<usize>,
 }
 
+pub struct CfgBlockProcessed {
+    pub args: Vec<CfgIrInstruction>,
+    pub variable_allocations: Vec<CfgIrInstruction>,
+    pub instructions: Vec<CfgIrInstruction>,
+    pub true_parent_blocks: Vec<usize>,
+    pub false_parent_blocks: Vec<usize>,
+    pub method_name: String,
+    pub method_index: usize,
+    pub next_true_block_index: usize,
+    pub next_false_block_index: Option<usize>,
+}
+
 impl CfgBlock {
     pub fn new() -> Self {
         CfgBlock {
