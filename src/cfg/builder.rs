@@ -8,6 +8,7 @@ pub struct CfgBuilder {
     pub blocks: BTreeMap<usize, CfgBlock>,
     pub processed_blocks: BTreeMap<usize, CfgBlockProcessed>,
     pub methods: HashMap<String, (usize, CfgIrMethodInformation)>, // name -> index of block for beginning of method in program
+    pub method_allocations: HashMap<String, Vec<CfgIrInstruction>>, // name -> variables allocated in method
     pub method_ordered_list: Vec<(String, usize)>, // name -> index of block for beginning of method in program
     current_block: usize,
     break_to: usize,
@@ -21,6 +22,7 @@ impl CfgBuilder {
             blocks: BTreeMap::new(),
             processed_blocks: BTreeMap::new(),
             methods: HashMap::new(),
+            method_allocations: HashMap::new(),
             method_ordered_list: Vec::new(),
             current_block: 0,
             break_to: 0,
@@ -124,6 +126,7 @@ impl CfgBuilder {
         self.blocks.get_mut(&1).unwrap().next_true_block_index = main_block_index;        // parse the program
         self.annotate_method_blocks();
         self.clean_cfg();
+        self.collect_all_allocations_in_program()?;
         self.process_blocks();
         Ok(())
     }
@@ -188,6 +191,81 @@ impl CfgBuilder {
                 }
             }
         }
+    }
+
+
+   fn collect_all_allocations_in_program(&mut self) -> Result<(), String> {
+    // First collect all method names to avoid borrowing conflict
+    let method_names: Vec<String> = self.methods.keys().cloned().collect();
+    
+    // Now iterate over the collected names
+    for method_name in method_names {
+        self.collect_all_allocations_in_method(&method_name)?;
+    }
+    Ok(())
+   }
+
+    
+    fn collect_all_allocations_in_method(&mut self, method_name: &str) -> Result<(), String> {
+        // Initialize an empty vector for this method's variables if it doesn't exist
+        self.method_allocations.entry(method_name.to_string()).or_insert_with(Vec::new);
+        
+        // First pass: collect all variables
+        for (_, block) in &self.blocks {
+            // Skip blocks that don't belong to this method
+            if block.method_name != method_name {
+                continue;
+            }
+            
+            // Process all instructions to collect variables
+            for instruction in &block.instructions {
+                match instruction {
+                    CfgIrInstruction::AllocVariable(alloc) => {
+                        // Add the variable allocation to the method's allocations list
+                        self.method_allocations.entry(method_name.to_string())
+                            .or_insert_with(Vec::new)
+                            .push(instruction.clone());
+                    },
+                    CfgIrInstruction::AllocArray(alloc) => {
+                        // Add the array allocation to the method's allocations list
+                        self.method_allocations.entry(method_name.to_string())
+                            .or_insert_with(Vec::new)
+                            .push(instruction.clone());
+                    },
+                    CfgIrInstruction::AllocateArgument(alloc) => {
+                        // Add the argument allocation to the method's allocations list
+                        self.method_allocations.entry(method_name.to_string())
+                            .or_insert_with(Vec::new)
+                            .push(instruction.clone());
+                    },
+                    _ => {} // Ignore other instruction types
+                }
+            }
+        }
+        
+        // Second pass: remove allocation instructions
+        let block_indices: Vec<usize> = self.blocks
+            .iter()
+            .filter(|(_, block)| block.method_name == method_name)
+            .map(|(&idx, _)| idx)
+            .collect();
+        
+        for block_index in block_indices {
+            if let Some(block) = self.blocks.get_mut(&block_index) {
+                // Filter out allocation instructions
+                block.instructions.retain(|instruction| {
+                    match instruction {
+                        CfgIrInstruction::AllocVariable(_) => false,
+                        CfgIrInstruction::AllocArray(_) => false,
+                        CfgIrInstruction::AllocateArgument(_) => false,
+                        _ => true
+                    }
+                });
+            }
+        }
+        
+        
+        Ok(())
     }
 
     fn clean_cfg(&mut self) {
@@ -349,9 +427,12 @@ impl CfgBuilder {
             match symbol {
                 Symbol::Import(_, _) => {
                     // imports are handled in the imports block
+                    // no need to add imports actually
+                    /*
                     imports.push(CfgIrInstruction::Import(CfgIrImport {
                         name: name.clone(),
                     }));
+                    */
                 },
                 Symbol::Variable(descriptor, unique_id) => {
                     // add allocation to block
@@ -453,8 +534,9 @@ impl CfgBuilder {
                         name: format!("t{}", self.next_temp_id),
                         var_type: resolved_type.clone(),
                 };
-                self.next_temp_id += 1;
                 println!("HERE I AM! binary op Allocating temp variable for return with index {}", self.next_temp_id);
+                self.next_temp_id += 1;
+                
                 
                 // Add allocation for the temp variable
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -595,10 +677,13 @@ impl CfgBuilder {
         let mut instructions = Vec::new();
         
         // Add allocation for the result variable
+        /*
+        // THIS MIGHT BE IMPORTANT?
         instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
             variable: result_var.clone(),
             var_type: result_var.var_type.clone(),
         }));
+        */
         
         match expression {
             IrExpression::BinaryOp { op, left, right, resolved_type } => {

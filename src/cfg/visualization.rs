@@ -30,6 +30,20 @@ impl CfgBuilder {
             
             // Add instructions
             for instruction in &block.instructions {
+                // Check if instruction is an allocation type
+                match instruction {
+                    CfgIrInstruction::AllocVariable(_) => {
+                        println!("AllocVariable called here what in block {}", idx);
+                    },
+                    CfgIrInstruction::AllocArray(_) => {
+                        println!("AllocArray called here what in block {}", idx);
+                    },
+                    CfgIrInstruction::AllocateArgument(_) => {
+                        println!("AllocateArgument called here what in block {}", idx);
+                    },
+                    _ => {}
+                }
+                
                 label.push_str(&format_instruction(instruction).replace("\"", "\\\""));
                 label.push_str("\\n");
             }
@@ -117,11 +131,13 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
                   format_arg_value(&array_write.value))
         }
         CfgIrInstruction::AllocVariable(alloc_var) => {
+            println!("AllocVariable called here");
             format!("alloc {} : {}", 
                    alloc_var.variable.name,
                    format_type(&alloc_var.var_type))
         }
         CfgIrInstruction::AllocArray(alloc_array) => {
+            println!("AllocArray called here");
             format!("alloc {}[{}] : {}", 
                    alloc_array.array.name,
                    alloc_array.size,
@@ -154,6 +170,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             format!("ERROR: Control flow dropped in method {}", error.method_name)
         }
         CfgIrInstruction::AllocateArgument(alloc_arg) => {
+            println!("AllocateArgument: {:?}", alloc_arg);
             format!("alloc arg {} : {} (index {})", 
                    alloc_arg.dest.name,
                    format_type(&alloc_arg.result_type),
