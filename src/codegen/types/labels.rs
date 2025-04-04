@@ -6,9 +6,6 @@ pub struct Label {
     pub name: String,
 }
 
-// TODO: to_x86_str or whatever
-// TODO: do they have associated Vecs of instructions?
-
 // TODO: make this actually useful
 pub struct BlockLabelMapping {
     block_to_label: std::collections::HashMap<usize, String>,

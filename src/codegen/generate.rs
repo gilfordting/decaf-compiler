@@ -2,19 +2,20 @@ use crate::codegen::types::registers::{RegisterId, RegisterSize};
 
 use super::{
     traits::{ToX86, ToX86Suffixed},
+    types::program::*,
     types::{
         immediates::Immediate,
         instructions::*,
         labels::Label,
         locations::Location,
         memory::{MemoryLocation, MemoryOffset},
-        program::{CodeBlock, CodeSection, DataSection, MethodBody, Program},
         registers::Register,
     },
 };
 
 // Top-level: after converting CFG to Program, call `to_x86()` on it to get the full assembly program in a String object.
 
+// TODO: CfgProgram.to_asm_program()
 impl ToX86 for Program {
     fn to_x86(&self) -> String {
         let data_prefix = match &self.data {
@@ -25,6 +26,7 @@ impl ToX86 for Program {
     }
 }
 
+// TODO: make this somewhere
 impl ToX86 for DataSection {
     fn to_x86(&self) -> String {
         let defs = self
@@ -37,6 +39,7 @@ impl ToX86 for DataSection {
     }
 }
 
+// TODO: make this somewhere
 impl ToX86 for CodeSection {
     fn to_x86(&self) -> String {
         let methods = self
@@ -49,6 +52,7 @@ impl ToX86 for CodeSection {
     }
 }
 
+// TODO: make this somewhere
 impl ToX86 for MethodBody {
     fn to_x86(&self) -> String {
         let first_section = self
@@ -76,6 +80,7 @@ impl ToX86 for MethodBody {
     }
 }
 
+// TODO: make this somewhere
 impl ToX86 for CodeBlock {
     fn to_x86(&self) -> String {
         let instructions = self
@@ -112,7 +117,6 @@ impl ToX86 for Instruction {
             Instruction::Conditional(inst) => inst.to_x86(),
             Instruction::ProcCall(inst) => inst.to_x86(),
             Instruction::Directive(inst) => inst.to_x86(),
-            Instruction::Return => String::from("ret"),
         }
     }
 }

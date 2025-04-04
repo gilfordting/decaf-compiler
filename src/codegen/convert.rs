@@ -7,7 +7,6 @@ use super::{
 };
 
 // Convert our CfgProgram into a Program.
-
 impl CfgProgram {
     pub fn to_asm_program(&self) -> Program {
         // This location table is used to look up variable locations. Will throw an error if a variable name was already used (i.e. duplicate variable names are disallowed).
@@ -51,6 +50,12 @@ impl CfgProgram {
         }
     }
 }
+
+// Program
+// DataSection
+// CodeSection
+// MethodBody
+// CodeBlock
 
 impl CfgMethodBlock {
     pub fn to_method_body(&self, table: &mut AsmLookupTable, mappings: &BlockLabelMapping) -> MethodBody {

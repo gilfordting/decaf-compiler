@@ -1,10 +1,9 @@
 use crate::cfg::types::{CfgIrImport, CfgIrMethodCall, CfgIrReturn};
-use crate::codegen::traits::{Assemble, AssembleSections};
+use crate::codegen::traits::Assemble;
 use crate::codegen::types::immediates::Immediate;
 use crate::codegen::types::instructions::{ArithOpInst, BinaryOp, InstOpSize};
 use crate::codegen::types::labels::{BlockLabelMapping, Label};
 use crate::codegen::types::locations::{AsmLookupTable, Location};
-use crate::codegen::types::program::CodeSection;
 
 use super::super::types::instructions::{
     DataMoveInst, InstOpValue, Instruction, JumpTarget, ProcCallInst,
@@ -42,7 +41,7 @@ impl Assemble for CfgIrReturn {
         }
 
         // Call the `ret` instruction
-        instructions.push(Instruction::Return);
+        instructions.push(Instruction::ProcCall(ProcCallInst::Ret));
 
         instructions
     }
@@ -72,22 +71,6 @@ impl Assemble for CfgIrMethodCall {
         function_caller_sequence(func_label, dest_location, args, regs_to_save)
     }
 }
-
-// impl AssembleSections for CfgMethodBody {
-//     fn to_inst_sections(
-//         &self,
-//         table: &AsmLookupTable,
-//         mapping: &BlockLabelMapping,
-//     ) -> Vec<CodeSection> {
-//         // The first code section is special, because it's the start of the method.
-//         // Function call ritual with rbp and rsp.
-//         // Then, move registers to stack.
-//         // Then, save callee-saved registers.
-
-//         // The very last section is the cleanup ritual.
-//         vec![]
-//     }
-// }
 
 // Generates a sequence of x86 instructions that correspond to a function call.
 // Places the first 6 integer/pointer parameters in registers %rdi, %rsi, %rdx, %rcx, %r8, %r9; other parameters are pushed onto the stack.
