@@ -56,6 +56,7 @@ impl Assemble for CfgIrMethodCall {
         let func_label = Label {
             name: self.name.clone(),
         };
+
         let args: Vec<InstOpValue> = self
             .args
             .iter()
@@ -86,6 +87,7 @@ pub fn function_caller_sequence(
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
     // First, we need to save all caller-saved registers, as specified in regs_to_save.
+    instructions.push(Instruction::Comment(format!("save caller-saved registers")));
     for reg in &regs_to_save {
         assert!(reg.id.is_caller_saved());
         instructions.push(Instruction::DataMovement {

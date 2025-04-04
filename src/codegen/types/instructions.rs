@@ -43,6 +43,7 @@ pub enum Instruction {
     Conditional(CondInst), // accessing condition codes, as set by comparison/test instructions: setne, jmp, cmovs, etc.
     ProcCall(ProcCallInst), // procedure calls: call, leave, ret, etc.
     Directive(DirectiveInst), // directives: string allocation, array allocation, etc
+    Comment(String),       // inline comments
 }
 
 #[derive(Debug, Clone, PartialEq)]

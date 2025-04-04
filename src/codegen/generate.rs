@@ -117,6 +117,7 @@ impl ToX86 for Instruction {
             Instruction::Conditional(inst) => inst.to_x86(),
             Instruction::ProcCall(inst) => inst.to_x86(),
             Instruction::Directive(inst) => inst.to_x86(),
+            Instruction::Comment(s) => format!("# {}", s),
         }
     }
 }

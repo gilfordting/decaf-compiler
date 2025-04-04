@@ -32,9 +32,13 @@ impl Assemble for CfgIrBinaryOp {
         table: &AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
+        let mut instructions = vec![Instruction::Comment(format!(
+            "binary operation result for variable {}",
+            self.dest.name.clone()
+        ))];
         let dest_location = table.get_var_location(self.dest.name.clone());
         let (left_val, right_val) = self.to_inst_op_values(table);
-        match self.op.clone() {
+        instructions.extend(match self.op.clone() {
             IrBinaryOperator::Arithmetic(op) => {
                 arith_inst_sequence(&op, &dest_location, &left_val, &right_val)
             }
@@ -44,7 +48,8 @@ impl Assemble for CfgIrBinaryOp {
             IrBinaryOperator::Comparison(op) => {
                 compare_op_sequence(&op, &dest_location, &left_val, &right_val)
             }
-        }
+        });
+        instructions
     }
 }
 

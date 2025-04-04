@@ -23,13 +23,16 @@ impl Assemble for CfgIrAssign {
     ) -> Vec<Instruction> {
         let val = self.source.to_inst_op_value(table);
         let location = table.get_var_location(self.dest.name.clone());
-        vec![Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord,
-            inst: DataMoveInst::Move {
-                source: val,
-                dest: location,
+        vec![
+            Instruction::Comment(format!("assigning variable {}", self.dest.name.clone())),
+            Instruction::DataMovement {
+                suffix: InstOpSize::QuadWord,
+                inst: DataMoveInst::Move {
+                    source: val,
+                    dest: location,
+                },
             },
-        }]
+        ]
     }
 }
 
