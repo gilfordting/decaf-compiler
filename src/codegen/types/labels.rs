@@ -1,6 +1,5 @@
 use crate::cfg::types::CfgBlockProcessed;
 
-// TODO: flesh this out more (how to handle indentation? is this considered an instruction by itself? etc)
 #[derive(Debug, Clone, PartialEq)]
 pub struct Label {
     pub name: String,
@@ -11,6 +10,8 @@ pub struct BlockLabelMapping {
     block_to_label: std::collections::HashMap<usize, String>,
 }
 
+// Should return a unique label identifier for a block, given its block number/index.
+// TODO: finish, and use when processing blocks and assigning them labels that will be jump targets.
 impl BlockLabelMapping {
     pub fn new(processed_blocks: &std::collections::BTreeMap<usize, CfgBlockProcessed>) -> Self {
         let mut block_to_label = std::collections::HashMap::new();

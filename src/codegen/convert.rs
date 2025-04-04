@@ -6,6 +6,8 @@ use super::{
     },
 };
 
+// This is the initial attempt at turning the new CfgProgram type into the Program type that we want.
+
 // Convert our CfgProgram into a Program.
 impl CfgProgram {
     pub fn to_asm_program(&self) -> Program {

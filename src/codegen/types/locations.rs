@@ -59,8 +59,3 @@ impl AsmLookupTable {
         self.locations.insert(name, location);
     }
 }
-
-// pub enum LocOrFlags {
-//     Location(Location),
-//     Flags,
-// }

@@ -6,7 +6,7 @@ use super::types::{
     locations::AsmLookupTable,
 };
 
-// Assemble operates on CfgIr types
+// Assemble operates on CfgIr types, turning them into useful datatypes that can be turned into x86 instructions.
 pub trait Assemble {
     fn to_inst_sequence(
         &self,

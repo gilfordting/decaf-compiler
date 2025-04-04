@@ -197,16 +197,3 @@ pub fn function_caller_sequence(
 
     instructions
 }
-
-// TODO: how do we put this under a label,
-// pub fn function_callee_sequence()
-
-// to write a function, need to write some code to create and destroy the stack frame
-// save callee-saved registers
-
-// pub fn function_body_sequence(
-//     func_name: Label,
-//     regs_to_save: Vec<Register>,
-// )
-// TODO: finish
-// callee
