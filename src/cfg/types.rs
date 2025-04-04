@@ -4,7 +4,8 @@ use crate::ir::types::*;
 pub struct CfgBlock {
     // sequence of statements
     pub instructions: Vec<CfgIrInstruction>,
-    pub parent_blocks: Vec<usize>,
+    pub true_parent_blocks: Vec<usize>,
+    pub false_parent_blocks: Vec<usize>,
     pub method_name: String,
     pub method_index: usize,
     pub next_true_block_index: usize,
@@ -16,7 +17,8 @@ impl CfgBlock {
         CfgBlock {
             // initialize with empty/default values
             instructions: Vec::new(),
-            parent_blocks: Vec::new(),
+            true_parent_blocks: Vec::new(),
+            false_parent_blocks: Vec::new(),
             method_name: String::new(),
             method_index: 0,
             next_true_block_index: 0,
@@ -82,6 +84,28 @@ pub struct CfgIrJumpConditional {
     pub true_target: usize,
     pub false_target: usize,
 }
+
+#[derive(Debug, Clone)]
+pub enum IrBoolOperation {
+    And,
+    Or,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrBool {
+    pub operation: IrBoolOperation,
+    pub left: CfgIrValue,
+    pub right: CfgIrValue,
+}
+
+#[derive(Debug, Clone)]
+pub enum CfgIrVarType {
+    Int,
+    Long,
+    Bool,
+    None, // Added for void method calls used in expressions
+}
+
 #[derive(Debug, Clone)]
 pub struct CfgIrBinaryOp {
     pub dest: CfgIrVariable,
