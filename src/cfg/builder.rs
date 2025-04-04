@@ -31,45 +31,6 @@ impl CfgBuilder {
         }
     }
 
-    pub fn process_blocks(&mut self) {
-        self.processed_blocks.clear();
-        for (&index, block) in &self.blocks {
-            let mut args = Vec::new();
-            let mut variable_allocations = Vec::new();
-            let mut instructions = Vec::new();
-            
-            // Separate instructions into different categories
-            for instruction in &block.instructions {
-                match instruction {
-                    CfgIrInstruction::AllocateArgument(_) => {
-                        args.push(instruction.clone());
-                    },
-                    CfgIrInstruction::AllocVariable(_) | CfgIrInstruction::AllocArray(_) => {
-                        variable_allocations.push(instruction.clone());
-                    },
-                    _ => {
-                        instructions.push(instruction.clone());
-                    }
-                }
-            }
-            
-            // Create processed block with separated instructions
-            let processed_block = CfgBlockProcessed {
-                args,
-                variable_allocations,
-                instructions,
-                true_parent_blocks: block.true_parent_blocks.clone(),
-                false_parent_blocks: block.false_parent_blocks.clone(),
-                method_name: block.method_name.clone(),
-                method_index: block.method_index,
-                next_true_block_index: block.next_true_block_index,
-                next_false_block_index: block.next_false_block_index,
-            };
-            
-            self.processed_blocks.insert(index, processed_block);
-        }
-    }
-
     pub fn program_to_cfg(&mut self, program: &IrProgram) -> Result<(), String> {
         // Exit block
         println!("what the hell is going on");
@@ -125,10 +86,50 @@ impl CfgBuilder {
         }));
         self.blocks.get_mut(&1).unwrap().next_true_block_index = main_block_index;        // parse the program
         self.annotate_method_blocks();
-        self.clean_cfg();
         self.collect_all_allocations_in_program()?;
+        self.clean_cfg();
+        self.add_jumps_to_blocks();
         self.process_blocks();
         Ok(())
+    }
+
+    pub fn process_blocks(&mut self) {
+        self.processed_blocks.clear();
+        for (&index, block) in &self.blocks {
+            let mut args = Vec::new();
+            let mut variable_allocations = Vec::new();
+            let mut instructions = Vec::new();
+            
+            // Separate instructions into different categories
+            for instruction in &block.instructions {
+                match instruction {
+                    CfgIrInstruction::AllocateArgument(_) => {
+                        args.push(instruction.clone());
+                    },
+                    CfgIrInstruction::AllocVariable(_) | CfgIrInstruction::AllocArray(_) => {
+                        variable_allocations.push(instruction.clone());
+                    },
+                    _ => {
+                        instructions.push(instruction.clone());
+                    }
+                }
+            }
+            
+            // Create processed block with separated instructions
+            let processed_block = CfgBlockProcessed {
+                args,
+                variable_allocations,
+                instructions,
+                true_parent_blocks: block.true_parent_blocks.clone(),
+                false_parent_blocks: block.false_parent_blocks.clone(),
+                method_name: block.method_name.clone(),
+                method_index: block.method_index,
+                next_true_block_index: block.next_true_block_index,
+                next_false_block_index: block.next_false_block_index,
+            };
+            
+            self.processed_blocks.insert(index, processed_block);
+        }
     }
 
     fn annotate_method_blocks(&mut self) {
@@ -193,6 +194,41 @@ impl CfgBuilder {
         }
     }
 
+    fn add_jumps_to_blocks(&mut self) {
+        // Get all block indices to avoid borrowing conflicts
+        let block_indices: Vec<usize> = self.blocks.keys().cloned().collect();
+        
+        for block_idx in block_indices {
+            if let Some(block) = self.blocks.get_mut(&block_idx) {
+                // Check if the block has any instructions
+                if !block.instructions.is_empty() {
+                    // Get the last instruction
+                    let last_instruction = block.instructions.last().unwrap();
+                    
+                    // Check if the last instruction is not a jump or jump conditional
+                    match last_instruction {
+                        CfgIrInstruction::Jump(_) | CfgIrInstruction::JumpConditional(_) | 
+                        CfgIrInstruction::Return(_) | CfgIrInstruction::ControlDroppedError(_) | CfgIrInstruction::Exit => {
+                            // Already has a jump, return, or error - no need to add a jump
+                        },
+                        _ => {
+                            // Add a jump to the next_true_block_index
+                            let jump = CfgIrInstruction::Jump(CfgIrJump {
+                                target: block.next_true_block_index,
+                            });
+                            block.instructions.push(jump);
+                        }
+                    }
+                } else {
+                    // Empty block, add a jump to the next_true_block_index
+                    let jump = CfgIrInstruction::Jump(CfgIrJump {
+                        target: block.next_true_block_index,
+                    });
+                    block.instructions.push(jump);
+                }
+            }
+        }
+    }
 
    fn collect_all_allocations_in_program(&mut self) -> Result<(), String> {
     // First collect all method names to avoid borrowing conflict
@@ -205,7 +241,6 @@ impl CfgBuilder {
     Ok(())
    }
 
-    
     fn collect_all_allocations_in_method(&mut self, method_name: &str) -> Result<(), String> {
         // Initialize an empty vector for this method's variables if it doesn't exist
         self.method_allocations.entry(method_name.to_string()).or_insert_with(Vec::new);
@@ -302,26 +337,59 @@ impl CfgBuilder {
         let mut empty_blocks = Vec::new();
         for (&index, block) in self.blocks.iter() {
             if block.instructions.is_empty() && block.next_false_block_index.is_none() {
-                empty_blocks.push((index, block.next_true_block_index));
+                // println!("Block {} is empty and has next true block {}", index, block.next_true_block_index);
+                empty_blocks.push(index);
             }
         }
+        
         // Then update all parent blocks to point directly to the targets
-        for (empty_index, next_index) in empty_blocks {
+        for empty_index in empty_blocks {
+            let next_index = self.blocks.get(&empty_index).unwrap().next_true_block_index;
+            // println!("Empty block {} has next true block {}, currently getting removed", empty_index, next_index);
+            
             // Get all parent blocks of this empty block
+            let mut true_parents = Vec::new();
+            let mut false_parents = Vec::new();
+            
+            // We need to collect parents before modifying the blocks
             if let Some(empty_block) = self.blocks.get(&empty_index) {
-                let true_parents = empty_block.true_parent_blocks.clone();
-                let false_parents = empty_block.false_parent_blocks.clone();
+                true_parents = empty_block.true_parent_blocks.clone();
+                false_parents = empty_block.false_parent_blocks.clone();
+            }
+            
+            // Update true parent blocks to point to the target
+            for parent_index in &true_parents {
+                if let Some(parent_block) = self.blocks.get_mut(parent_index) {
+                    parent_block.next_true_block_index = next_index;
+                    // println!("Block {} now has next true block {}", parent_index, parent_block.next_true_block_index);
+                }
+            }
+            // println!("Block 37 now has next true block {}... i am confused", self.blocks.get(&37).unwrap().next_true_block_index);
+            
+            // Update false parent blocks to point to the target
+            for parent_index in &false_parents {
+                if let Some(parent_block) = self.blocks.get_mut(parent_index) {
+                    parent_block.next_false_block_index = Some(next_index);
+                }
+            }
+
+            // Update the target block's parent lists
+            if let Some(target_block) = self.blocks.get_mut(&next_index) {
+                // println!("currently updating parents of block {}", next_index);
+                // Remove the empty block from the target's parent lists
+                target_block.true_parent_blocks.retain(|&idx| idx != empty_index);
+                target_block.false_parent_blocks.retain(|&idx| idx != empty_index);
                 
-                // Update true parent blocks to point to the target
-                for parent_index in true_parents {
-                    if let Some(parent_block) = self.blocks.get_mut(&parent_index) {
-                        parent_block.next_true_block_index = next_index;
+                // Add the empty block's parents to the target's parent lists
+                for &parent_idx in &true_parents {
+                    if !target_block.true_parent_blocks.contains(&parent_idx) {
+                        target_block.true_parent_blocks.push(parent_idx);
                     }
                 }
-                // Update false parent blocks to point to the target
-                for parent_index in false_parents {
-                    if let Some(parent_block) = self.blocks.get_mut(&parent_index) {
-                        parent_block.next_false_block_index = Some(next_index);
+                
+                for &parent_idx in &false_parents {
+                    if !target_block.false_parent_blocks.contains(&parent_idx) {
+                        target_block.false_parent_blocks.push(parent_idx);
                     }
                 }
             }
