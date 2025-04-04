@@ -14,7 +14,7 @@ impl CfgBuilder {
         
         // Add method entry points
         dot_content.push_str("  // Method entry points\n");
-        for (name, block_idx) in &self.methods {
+        for (name, (block_idx, method_info)) in &self.methods {
             dot_content.push_str(&format!("  \"method_{}\" [shape=ellipse, style=filled, fillcolor=lightblue, label=\"{}\"];\n", block_idx, name));
             dot_content.push_str(&format!("  \"method_{}\" -> {};\n", block_idx, block_idx));
         }
@@ -152,6 +152,12 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
         }
         CfgIrInstruction::ControlDroppedError(error) => {
             format!("ERROR: Control flow dropped in method {}", error.method_name)
+        }
+        CfgIrInstruction::AllocateArgument(alloc_arg) => {
+            format!("alloc arg {} : {} (index {})", 
+                   alloc_arg.dest.name,
+                   format_type(&alloc_arg.result_type),
+                   alloc_arg.arg_index)
         }
     }
 }

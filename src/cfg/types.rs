@@ -27,6 +27,12 @@ impl CfgBlock {
     }
 }
 
+pub struct CfgIrMethodInformation {
+    pub name: String,
+    pub args: Vec<CfgIrVariable>,
+    pub result_type: IrReturnType,
+}
+
 #[derive(Debug, Clone)]
 pub struct CfgIrMethodCall {
     pub dest: Option<CfgIrVariable>,
@@ -145,6 +151,13 @@ pub struct CfgIrControlDroppedError {
 }
 
 #[derive(Debug, Clone)]
+pub struct CfgIrAllocateArgument {
+    pub dest: CfgIrVariable,
+    pub arg_index: usize,
+    pub result_type: IrVarType,
+}
+
+#[derive(Debug, Clone)]
 pub enum CfgIrInstruction {
     Jump(CfgIrJump),
     JumpConditional(CfgIrJumpConditional),
@@ -155,6 +168,7 @@ pub enum CfgIrInstruction {
     ArrayWrite(CfgIrArrayWrite),
     AllocVariable(CfgIrAllocVariable),
     AllocArray(CfgIrAllocArray),
+    AllocateArgument(CfgIrAllocateArgument),
     Return(CfgIrReturn),
     Cast(CfgIrCast),
     StringAssign(CfgIrStringAssign),

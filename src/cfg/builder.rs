@@ -6,7 +6,7 @@ use crate::ir::types::*;
 
 pub struct CfgBuilder {
     pub blocks: BTreeMap<usize, CfgBlock>,
-    pub methods: HashMap<String, usize>, // name -> index of block for beginning of method in program
+    pub methods: HashMap<String, (usize, CfgIrMethodInformation)>, // name -> index of block for beginning of method in program
     pub method_ordered_list: Vec<(String, usize)>, // name -> index of block for beginning of method in program
     current_block: usize,
     break_to: usize,
@@ -40,32 +40,112 @@ impl CfgBuilder {
         self.blocks.insert(1, imports_and_fields_block);
         println!("Created imports/fields block with index 1");
         
-        let instructions = self.add_field_allocation(&program.global_symbols)?;
+        let instructions = self.add_field_allocation(&program.global_symbols, None)?;
         self.blocks.get_mut(&1).unwrap().instructions.extend(instructions);
         let mut main_block_index = 0;
 
         for method in &program.methods {
             let method_block_index = *self.blocks.keys().max().unwrap() + 1;
             println!("Creating method block '{}' with index {}", method.name, method_block_index);
-            if method.name == "main" {
-                main_block_index = method_block_index;
-            }
             let mut method_block = CfgBlock::new();
             method_block.method_name = method.name.clone();
             method_block.method_index = method_block_index;
             // somehow add function signature to method block
             self.blocks.insert(method_block_index, method_block);
             self.current_block = method_block_index;
-            self.build_cfg_block(&method.body, 0)?;
-            self.methods.insert(method.name.clone(), method_block_index);
+            let mut args = Vec::new();
+            for param in &method.descriptor.params {
+                let symbol = method.local_symbols.lookup_symbol(param.0.as_str()).unwrap();
+                let unique_name = format!("{}_{}", param.0, symbol.get_index());
+                args.push(CfgIrVariable {
+                    name: unique_name,
+                    var_type: param.1.clone(),
+                });
+            }
+            let method_info = CfgIrMethodInformation {
+                name: method.name.clone(),
+                args: args,
+                result_type: method.descriptor.return_type.clone(),
+            };
+
+            
+            self.build_cfg_block(&method.body, 0, Some(&method_info))?;
+            self.methods.insert(method.name.clone(), (method_block_index, method_info));
             self.method_ordered_list.push((method.name.clone(), method_block_index));
+            if method.name == "main" {
+                main_block_index = method_block_index;
+                break;
+            }
         }
         self.blocks.get_mut(&1).unwrap().instructions.push(CfgIrInstruction::Jump(CfgIrJump {
             target: main_block_index,
         }));
         self.blocks.get_mut(&1).unwrap().next_true_block_index = main_block_index;        // parse the program
+        self.annotate_method_blocks();
         self.clean_cfg();
         Ok(())
+    }
+
+    fn annotate_method_blocks(&mut self) {
+        // Process each method in the ordered list
+        for (method_name, method_entry_index) in &self.method_ordered_list {
+            // Create a queue of blocks to process for this method
+            let mut queue = Vec::new();
+            let mut visited = std::collections::HashSet::new();
+            
+            // Start with the method entry block
+            queue.push(*method_entry_index);
+            visited.insert(*method_entry_index);
+            
+            // Process all blocks reachable from the method entry
+            while let Some(block_index) = queue.pop() {
+                // Skip the exit block (block 0)
+                if block_index == 0 {
+                    continue;
+                }
+                
+                // Annotate this block with the method name
+                if let Some(block) = self.blocks.get_mut(&block_index) {
+                    block.method_name = method_name.clone();
+                    
+                    // Check if this block has exit block (0) as a child
+                    if block.next_true_block_index == 0 || block.next_false_block_index == Some(0) {
+                        // Find the method descriptor to check return type
+                        if let Some((_, method)) = self.methods.get(method_name) {
+                            // If method returns void, add a return instruction
+                            if method.result_type == IrReturnType::Void {
+                                block.instructions.push(CfgIrInstruction::Return(CfgIrReturn {
+                                    value: None,
+                                    result_type: method.result_type.clone(),
+                                }));
+                            } else {
+                                // Otherwise, add a control dropped error
+                                block.instructions.push(CfgIrInstruction::ControlDroppedError(
+                                    CfgIrControlDroppedError {
+                                        method_name: method_name.clone(),
+                                    }
+                                ));
+                            }
+                        }
+                    }
+                    
+                    // Add true branch to queue if not visited
+                    let true_target = block.next_true_block_index;
+                    if true_target != 0 && !visited.contains(&true_target) {
+                        queue.push(true_target);
+                        visited.insert(true_target);
+                    }
+                    
+                    // Add false branch to queue if it exists and not visited
+                    if let Some(false_target) = block.next_false_block_index {
+                        if false_target != 0 && !visited.contains(&false_target) {
+                            queue.push(false_target);
+                            visited.insert(false_target);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fn clean_cfg(&mut self) {
@@ -129,14 +209,14 @@ impl CfgBuilder {
         
     }
 
-    fn build_cfg_block(&mut self, ir_block: &IrBlock, end_index: usize) -> Result<(), String> {
+    fn build_cfg_block(&mut self, ir_block: &IrBlock, end_index: usize, method_info: Option<&CfgIrMethodInformation>) -> Result<(), String> {
         /*
         let mut block = match self.blocks.get_mut(&self.current_block) {
             Some(block) => block,
             None => return Err(format!("Block with index {} not found", self.current_block)),
         };
         */
-        let instructions = self.add_field_allocation(&ir_block.local_symbols)?;
+        let instructions = self.add_field_allocation(&ir_block.local_symbols, method_info)?;
         self.blocks.get_mut(&self.current_block).unwrap().instructions.extend(instructions);
         for statement in ir_block.clone().statements {
             // make sure we're updating the correct block (current_block may have been changed by statements)
@@ -219,7 +299,7 @@ impl CfgBuilder {
         Ok(())
     }
 
-    fn add_field_allocation(&mut self, symbol_table: &SymbolTable) -> Result<Vec<CfgIrInstruction>, String> {
+    fn add_field_allocation(&mut self, symbol_table: &SymbolTable, method_info: Option<&CfgIrMethodInformation>) -> Result<Vec<CfgIrInstruction>, String> {
         let mut instructions = Vec::new();
         let mut imports = Vec::new();
         let mut variables = Vec::new();
@@ -243,20 +323,44 @@ impl CfgBuilder {
                             size: descriptor.array_size.unwrap(),
                         }));
                     } else {
-                        variables.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
-                            variable: CfgIrVariable {
-                                name: format!("{}_{}", name, unique_id),
+                        // Check if this variable is a method parameter
+                        let is_method_param = if let Some(method_info) = method_info {
+                            // Find the index of this variable in the method arguments
+                            let arg_index = method_info.args.iter().position(|arg| {
+                                arg.name == format!("{}_{}", name, unique_id)
+                            });
+                            
+                            if let Some(index) = arg_index {
+                                // This is a method parameter, use AllocateArgument
+                                variables.push(CfgIrInstruction::AllocateArgument(CfgIrAllocateArgument {
+                                    dest: CfgIrVariable {
+                                        name: format!("{}_{}", name, unique_id),
+                                        var_type: descriptor.var_type.clone(),
+                                    },
+                                    arg_index: index,
+                                    result_type: descriptor.var_type.clone(),
+                                }));
+                                true
+                            } else {
+                                false
+                            }
+                        } else {
+                            false
+                        };
+                        
+                        // If not a method parameter, use regular variable allocation
+                        if !is_method_param {
+                            variables.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
+                                variable: CfgIrVariable {
+                                    name: format!("{}_{}", name, unique_id),
+                                    var_type: descriptor.var_type.clone(),
+                                },
                                 var_type: descriptor.var_type.clone(),
-                            },
-                            var_type: descriptor.var_type.clone(),
-                        }));
+                            }));
+                        }
                     }
                 },
-                Symbol::Method(descriptor, unique_id) => {
-                    // methods are handled later?
-                    // yea idk how to do methods
-                },
-                _ => {}
+                _ => {},
             }
         }
         instructions.extend(imports);
@@ -618,11 +722,11 @@ impl CfgBuilder {
         let _ = self.build_short_circuit_cfg(&if_else.condition, header_index, true_index, false_index);
         // recursively build cfg for true block
         self.current_block = true_index;
-        self.build_cfg_block(&if_else.if_block, after_index)?;
+        self.build_cfg_block(&if_else.if_block, after_index, None)?;
 
         if let Some(else_block) = &if_else.else_block {
             self.current_block = false_index;
-            self.build_cfg_block(&else_block, after_index)?;
+            self.build_cfg_block(&else_block, after_index, None)?;
         }
 
         // continue building the cfg for the block
@@ -650,7 +754,7 @@ impl CfgBuilder {
         self.break_to = after_index;
         self.continue_to = header_index;
         println!("Setting break to after index {}, and continue to {}", self.break_to, self.continue_to);
-        self.build_cfg_block(&while_loop.body, header_index)?;
+        self.build_cfg_block(&while_loop.body, header_index, None)?;
         self.current_block = after_index;
         Ok(())
     }
@@ -701,7 +805,7 @@ impl CfgBuilder {
         self.break_to = after_index;
         self.continue_to = update_index;
         println!("Setting break to after index {}, and continue to {}", self.break_to, self.continue_to);
-        self.build_cfg_block(&for_loop.body, update_index)?;
+        self.build_cfg_block(&for_loop.body, update_index, None)?;
         self.current_block = after_index;
 
         
