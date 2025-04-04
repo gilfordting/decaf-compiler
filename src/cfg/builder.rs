@@ -477,18 +477,19 @@ impl CfgBuilder {
                         name: format!("t{}", self.next_temp_id),
                         var_type: literal.resolved_type.clone(),
                     };
-                    println!("HERE I AM! Literal Allocating temp variable for return with index {}", self.next_temp_id);
+                    println!("HERE I AM! Literal Allocating temp variable for return with index {} and value {}", self.next_temp_id, string_value);
                     self.next_temp_id += 1;
-                    instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
-                        variable: temp_var.clone(),
-                        var_type: literal.resolved_type.clone(),
-                    }));
-                    instructions.push(CfgIrInstruction::StringAssign(CfgIrStringAssign {
+                    // First, create the instruction
+                    let string_assign = CfgIrInstruction::StringAssign(CfgIrStringAssign {
                         dest: temp_var.clone(),
                         value: string_value.clone(),
-                    }));
+                    });
+                    // Then push to block 1
+                    self.blocks.get_mut(&1).unwrap().instructions.push(string_assign);
+
                     return Ok(CfgIrValue::Variable(temp_var));
                 }
+                println!("variable was a literal with type {:?}", literal.resolved_type);
                 Ok(CfgIrValue::Literal(CfgIrLiteral {
                     value: literal.value.clone(),
                     var_type: literal.resolved_type.clone(),
