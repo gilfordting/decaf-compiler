@@ -1202,10 +1202,10 @@ impl IrBuilder {
                             IrVarType::Int | IrVarType::Long | IrVarType::Bool => {
                                 let ir_op = match op {
                                     AstBinaryOperator::Equal => {
-                                        IrBinaryOperator::Equal(IrEqualOp::Equal)
+                                        IrBinaryOperator::Comparison(IrComparisonOp::Equal)
                                     }
                                     AstBinaryOperator::NotEqual => {
-                                        IrBinaryOperator::Equal(IrEqualOp::NotEqual)
+                                        IrBinaryOperator::Comparison(IrComparisonOp::NotEqual)
                                     }
                                     _ => unreachable!(),
                                 };
@@ -1364,7 +1364,7 @@ impl IrBuilder {
                         }
                         // Convert !x to (x == false)
                         Ok(Box::new(IrExpression::BinaryOp {
-                            op: IrBinaryOperator::Equal(IrEqualOp::Equal),
+                            op: IrBinaryOperator::Comparison(IrComparisonOp::Equal),
                             left: inner_expr,
                             right: Box::new(IrExpression::Literal(IrLiteral {
                                 value: IrValue::Bool(false),

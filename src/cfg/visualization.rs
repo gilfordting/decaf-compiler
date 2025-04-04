@@ -198,18 +198,14 @@ fn format_binary_op(op: &IrBinaryOperator) -> String {
                 IrComparisonOp::LessThanEqual => "<=".to_string(),
                 IrComparisonOp::GreaterThan => ">".to_string(),
                 IrComparisonOp::GreaterThanEqual => ">=".to_string(),
+                IrComparisonOp::Equal => "==".to_string(),
+                IrComparisonOp::NotEqual => "!=".to_string(),
             }
         }
         IrBinaryOperator::Logical(log_op) => {
             match log_op {
                 IrLogicalOp::And => "&&".to_string(),
                 IrLogicalOp::Or => "||".to_string(),
-            }
-        }
-        IrBinaryOperator::Equal(eq_op) => {
-            match eq_op {
-                IrEqualOp::Equal => "==".to_string(),
-                IrEqualOp::NotEqual => "!=".to_string(),
             }
         }
     }
