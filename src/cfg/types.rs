@@ -39,6 +39,7 @@ impl CfgBlock {
     }
 }
 
+#[derive(Debug, Clone)]
 pub struct CfgIrMethodInformation {
     pub name: String,
     pub args: Vec<CfgIrVariable>,
@@ -150,7 +151,6 @@ pub struct CfgIrStringAssign {
     pub dest: CfgIrVariable,
     pub value: String,
 }
-
 
 #[derive(Debug, Clone)]
 pub struct CfgIrImport {
