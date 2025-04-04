@@ -129,7 +129,6 @@ pub enum IrBinaryOperator {
     Arithmetic(IrArithmeticOp),
     Comparison(IrComparisonOp),
     Logical(IrLogicalOp),
-    Equal(IrEqualOp),
 }
 
 #[derive(Debug, Clone)]
@@ -147,10 +146,6 @@ pub enum IrComparisonOp {
     LessThanEqual,
     GreaterThan,
     GreaterThanEqual,
-}
-
-#[derive(Debug, Clone)]
-pub enum IrEqualOp {
     Equal,
     NotEqual,
 }
