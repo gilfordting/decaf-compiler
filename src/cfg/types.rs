@@ -86,19 +86,6 @@ pub struct CfgIrJumpConditional {
 }
 
 #[derive(Debug, Clone)]
-pub enum IrBoolOperation {
-    And,
-    Or,
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrBool {
-    pub operation: IrBoolOperation,
-    pub left: CfgIrValue,
-    pub right: CfgIrValue,
-}
-
-#[derive(Debug, Clone)]
 pub enum CfgIrVarType {
     Int,
     Long,

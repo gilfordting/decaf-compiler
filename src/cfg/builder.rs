@@ -350,7 +350,6 @@ impl CfgBuilder {
             }
             IrExpression::Location(location) => {
                 // Handle array access if this is an array location
-
                 match location {
                     IrLocation::Variable { name, unique_name, descriptor } => {
                         Ok(CfgIrValue::Variable(CfgIrVariable {
@@ -383,7 +382,6 @@ impl CfgBuilder {
                         Ok(CfgIrValue::Variable(temp_var))
                     }
                 }
-
             }
             IrExpression::MethodCall(method_call) => {
                 let temp_var = CfgIrVariable {
@@ -573,33 +571,6 @@ impl CfgBuilder {
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         // Add the method call instruction to the current block
         current_block.instructions.push(call_instruction);
-        
-        /* 
-        // If we need to store the result, create an assignment
-        if let Some(location) = &store_location {
-            // Create a temporary variable for the result if needed
-            let result_var = CfgIrVariable {
-                name: format!("t{}", self.next_temp_id),
-                var_type: match method_call.resolved_type {
-                    IrReturnType::Int => IrVarType::Int,
-                    IrReturnType::Long => IrVarType::Long,
-                    IrReturnType::Bool => IrVarType::Bool,
-                    IrReturnType::Void => return Err("Cannot store void return value".to_string()),
-                },
-            };
-            self.next_temp_id += 1;
-            
-            // Create an assignment to store the result
-            // Note: This assumes there's an Assign variant in CfgIrInstruction
-            // If not, you'll need to adjust this to match your actual instruction set
-            // TODO: fix this. there's currently no assign instruction
-            current_block.instructions.push(CfgIrInstruction::Assign(CfgIrAssign {
-                dest: location.clone(),
-                source: CfgIrValue::Variable(result_var.clone()),
-                result_type: result_var.var_type.clone(),
-            }));
-        }
-        */
         Ok(())
     }
 
