@@ -11,6 +11,6 @@ pub struct MemoryLocation {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum MemoryOffset {
-    Constant(usize),
+    Constant(i32),
     ArrayBase(String), // array name?
 }

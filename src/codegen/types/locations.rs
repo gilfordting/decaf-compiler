@@ -13,12 +13,20 @@ pub enum Location {
 }
 
 impl Location {
+    // for global constants
     pub fn make_constant(name: String) -> Location {
         Location::Memory(MemoryLocation {
             offset: MemoryOffset::ArrayBase(name.clone()),
             base: None,
             index: None,
             scale: None,
+        })
+    }
+
+    // for local variables; 
+    pub fn make_variable(location: i32) -> Location {
+        Location::Memory(MemoryLocation{
+            offset: MemoryOffset::Constant(location)
         })
     }
 }
@@ -59,3 +67,8 @@ impl AsmLookupTable {
         self.locations.insert(name, location);
     }
 }
+
+// pub enum LocOrFlags {
+//     Location(Location),
+//     Flags,
+// }

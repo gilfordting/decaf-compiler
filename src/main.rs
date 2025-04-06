@@ -92,7 +92,6 @@ fn main() {
             writeln!(writer, "{:#?}", cfg).unwrap();
         }
         utils::cli::CompilerAction::Assembly => {
-            todo!("assembly");
         }
     }
 }

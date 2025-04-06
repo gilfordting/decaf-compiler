@@ -86,6 +86,7 @@ pub fn function_caller_sequence(
     regs_to_save: Vec<Register>,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
+    let mut num_stack_pushes = 0;
     // First, we need to save all caller-saved registers, as specified in regs_to_save.
     instructions.push(Instruction::Comment(format!("save caller-saved registers")));
     for reg in &regs_to_save {
@@ -96,6 +97,7 @@ pub fn function_caller_sequence(
                 source: InstOpValue::Writable(Location::Register(reg.clone())),
             },
         });
+        num_stack_pushes += 1;
     }
 
     // Next, move arguments into their respective places (registers or stack).
@@ -112,7 +114,6 @@ pub fn function_caller_sequence(
 
     // Store function arguments in registers and stack
     // If we store stuff on the stack, record how many times we pushed.
-    let mut num_stack_pushes = 0;
     for (i, arg) in args.iter().enumerate() {
         if i < arg_registers.len() {
             instructions.push(Instruction::DataMovement {

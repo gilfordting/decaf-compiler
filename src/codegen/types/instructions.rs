@@ -190,3 +190,15 @@ pub enum DirectiveInst {
     ArrayAlloc { name: String, length: usize },
     VarAlloc { name: String },
 }
+
+// impl Instruction {
+//     pub fn stack_pointer_decr(offset: i32) -> Instruction {
+//         Instruction::ArithOp {
+//             suffix: InstOpSize::QuadWord,
+//             inst: ArithOpInst::Binary {
+//                 op: BinaryOp::Subtract,
+
+//             }
+//         }
+//     }
+// }
