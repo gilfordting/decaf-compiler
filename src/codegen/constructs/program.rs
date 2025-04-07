@@ -105,45 +105,49 @@ impl AssembleBlock for CfgBlockProcessed {
             num_alloc += 1;
         }
 
-        // Allocate space on the stack, decrementing the stack pointer
-        instructions.push(Instruction::Comment(format!(
-            "make space on stack for {} variables",
-            num_vars
-        )));
-        instructions.push(Instruction::alloc_stack_var_space(num_vars));
+        // Only bother with stack management if there are a nonzero number of variables
+        if num_vars > 0 {
+            // Allocate space on the stack, decrementing the stack pointer
+            instructions.push(Instruction::Comment(format!(
+                "make space on stack for {} variables",
+                num_vars
+            )));
+            instructions.push(Instruction::alloc_stack_var_space(num_vars));
 
-        // Modify the lookup table: first locations for args, then local vars, then arrays
-        table.allocate_vars(args.clone());
-        table.allocate_vars(local_vars.clone());
-        num_alloc += 2;
-        for (name, length) in local_arrays.clone() {
-            table.allocate_array(name, length);
-            num_alloc += 1;
-        }
+            // Modify the lookup table: first locations for args, then local vars, then arrays
+            table.allocate_vars(args.clone());
+            table.allocate_vars(local_vars.clone());
+            num_alloc += 2;
+            for (name, length) in local_arrays.clone() {
+                table.allocate_array(name, length);
+                num_alloc += 1;
+            }
 
-        // TODO: what if allocate_vars, and allocate_array arguments are empty lists?
+            // TODO: what if allocate_vars, and allocate_array arguments are empty lists?
 
-        // All argument values must end up on the stack, so we need to explicitly move them
-        for (i, arg_name) in args.iter().enumerate() {
-            if i < ARGUMENT_REGISTERS.len() {
-                // Move arguments from the first 6 registers to their stack locations
-                instructions.extend(Instruction::move_sequence(
-                    InstOpValue::make_register(ARGUMENT_REGISTERS[i]),
-                    table.get_var_location(arg_name.clone()),
-                ));
-            } else {
-                // Arguments beyond the 6th were pushed onto the stack, with the first one topmost; must read from *original* stack position and move to new allocated position
-                let num_stack_args = args.len() - NUM_REG_VARS;
-                let stack_arg_index = i - NUM_REG_VARS;
+            // All argument values must end up on the stack, so we need to explicitly move them
+            for (i, arg_name) in args.iter().enumerate() {
+                if i < ARGUMENT_REGISTERS.len() {
+                    // Move arguments from the first 6 registers to their stack locations
+                    instructions.extend(Instruction::move_sequence(
+                        InstOpValue::make_register(ARGUMENT_REGISTERS[i]),
+                        table.get_var_location(arg_name.clone()),
+                    ));
+                } else {
+                    // Arguments beyond the 6th were pushed onto the stack, with the first one topmost; must read from *original* stack position and move to new allocated position
+                    let num_stack_args = args.len() - NUM_REG_VARS;
+                    let stack_arg_index = i - NUM_REG_VARS;
 
-                // TODO past Phase 3: get rid of 8
-                let base_offset_bytes = (num_vars * 8) as i32; // This is how much the stack pointer was decremented by, so we need to add this back to get to the base frame before stack space allocation
-                let arg_offset = (num_stack_args - 1) - stack_arg_index; // the 0th stack argument has the greatest offset, since the stack grows top down
-                let arg_offset_bytes = (arg_offset * 8) as i32;
+                    // TODO past Phase 3: get rid of 8
+                    let base_offset_bytes = (num_vars * 8) as i32; // This is how much the stack pointer was decremented by, so we need to add this back to get to the base frame before stack space allocation
+                    let arg_offset = (num_stack_args - 1) - stack_arg_index; // the 0th stack argument has the greatest offset, since the stack grows top down
+                    let arg_offset_bytes = (arg_offset * 8) as i32;
 
-                let source = InstOpValue::make_stack_variable(base_offset_bytes + arg_offset_bytes);
-                let dest = table.get_var_location(arg_name.clone());
-                instructions.extend(Instruction::move_sequence(source, dest));
+                    let source =
+                        InstOpValue::make_stack_variable(base_offset_bytes + arg_offset_bytes);
+                    let dest = table.get_var_location(arg_name.clone());
+                    instructions.extend(Instruction::move_sequence(source, dest));
+                }
             }
         }
 
@@ -210,8 +214,10 @@ impl AssembleBlock for CfgBlockProcessed {
             for _ in 0..num_alloc {
                 total_num_vars += table.deallocate_latest();
             }
-            // Once all instructions have been processed, restore stack pointer
-            instructions.push(Instruction::dealloc_stack_var_space(total_num_vars));
+            if total_num_vars > 0 {
+                // Once all instructions have been processed, restore stack pointer
+                instructions.push(Instruction::dealloc_stack_var_space(total_num_vars));
+            }
             // void main() must store $0 in %rax, according to C convention
             if void_return && self.method_name == "main" {
                 instructions.push(Instruction::Comment(String::from(
