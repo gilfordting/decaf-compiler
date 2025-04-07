@@ -44,10 +44,11 @@ impl AssembleBlock for CfgBlockProcessed {
             // println!("Args: {:?}", self.args);
             // First, perform the pre-call ritual
             instructions.extend(Instruction::pre_call_ritual());
-            instructions.push(Instruction::Comment(String::from(
-                "Allocating dummy variable because pre call ritual changes stack",
-            )));
-            table.allocate_dummy_var();
+            // TODO: don't actually need?
+            // instructions.push(Instruction::Comment(String::from(
+            //     "Allocating dummy variable because pre call ritual changes stack",
+            // )));
+            // table.allocate_dummy_var();
             // TODO: callee-saved registers
         }
         // `args` is empty for blocks not at the top of the method declaration.
@@ -259,26 +260,29 @@ impl AssembleBlock for CfgBlockProcessed {
             // TODO: restore caller-saved
             instructions.extend(Instruction::post_call_ritual());
             instructions.push(Instruction::func_return());
-            instructions.push(Instruction::Comment(String::from(
-                "Deallocating one dummy variables because post call ritual changes stack",
-            )));
-            let num_dealloc_1 = table.deallocate_latest(); // deallocate when popq
-            instructions.push(Instruction::Comment(format!(
-                "Deallocating one variable groups of size {}",
-                num_dealloc_1
-            )));
+            // TODO: is this right?
+            // got rid of precall ritual one, so yeah
+            // instructions.push(Instruction::Comment(String::from(
+            //     "Deallocating one dummy variables because post call ritual changes stack",
+            // )));
+            // let num_dealloc_1 = table.deallocate_latest(); // deallocate when popq
+            // instructions.push(Instruction::Comment(format!(
+            //     "Deallocating one variable groups of size {}",
+            //     num_dealloc_1
+            // )));
 
+            // TODO: we don't actually need to do this, because we got rid of the one for `call`
             // If not main method, we also deallocate another one
-            if !(void_return && self.method_name == "main") {
-                instructions.push(Instruction::Comment(String::from(
-                    "Deallocating another dummy variable because of what `call` did to stack",
-                )));
-                let num_dealloc_2 = table.deallocate_latest(); // deallocate when ret
-                instructions.push(Instruction::Comment(format!(
-                    "Deallocating another variable group of size {}",
-                    num_dealloc_2
-                )));
-            }
+            // if !(void_return && self.method_name == "main") {
+            //     instructions.push(Instruction::Comment(String::from(
+            //         "Deallocating another dummy variable because of what `call` did to stack",
+            //     )));
+            //     let num_dealloc_2 = table.deallocate_latest(); // deallocate when ret
+            //     instructions.push(Instruction::Comment(format!(
+            //         "Deallocating another variable group of size {}",
+            //         num_dealloc_2
+            //     )));
+            // }
         }
         (
             CodeBlock {

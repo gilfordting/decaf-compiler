@@ -159,10 +159,12 @@ pub fn function_caller_sequence(
     // Call the function!
     instructions.push(Instruction::call_func(func_label.clone()));
     // `call` implicitly puts stuff on the stack, so we need to add dummies
-    instructions.push(Instruction::Comment(String::from(
-        "Allocating dummy variable because `call` changes stack",
-    )));
-    table.allocate_dummy_var();
+    // TODO: we don't actually need to, because after this instruction we need to assume that it returned properly.
+    // instructions.push(Instruction::Comment(String::from(
+    //     "Allocating dummy variable because `call` changes stack",
+    // )));
+    //
+    // table.allocate_dummy_var();
     // This gets deallocated by `ret` later
 
     // Use the return value; move from %rax to destination location

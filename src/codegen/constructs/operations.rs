@@ -1,7 +1,7 @@
 use crate::{
     cfg::types::*,
     codegen::{
-        traits::Assemble,
+        traits::{Assemble, ToX86},
         types::{
             immediates::Immediate,
             instructions::*,
@@ -64,6 +64,12 @@ fn arith_inst_sequence(
     let mut instructions = Vec::new();
     // If we need to do division, logic is different
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
+        instructions.push(Instruction::Comment(format!(
+            "{} <- {} divop {}",
+            dest_location.to_x86(),
+            left.to_x86(),
+            right.to_x86(),
+        )));
         // Here, we will need the idiv instruction, which will overwrite %rax and %rdx. Move the left operand into the %rax register.
         instructions.push(Instruction::move_to_rax(left.clone()));
         // Sign-extend %rax into %rdx:%rax
