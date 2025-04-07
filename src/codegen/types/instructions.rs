@@ -201,7 +201,7 @@ impl Instruction {
         // movq  %rsp, %rbp
         vec![
             Instruction::Comment(String::from("pre-call ritual")),
-            Instruction::push_stack_dummy(),
+            // Instruction::push_stack_dummy(),
             Instruction::stack_push(InstOpValue::make_register(RegisterId::Rbp)),
             Instruction::register_transfer(RegisterId::Rsp, RegisterId::Rbp),
         ]
