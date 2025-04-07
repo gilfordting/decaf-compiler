@@ -18,7 +18,7 @@ use crate::{
 impl Assemble for CfgIrAssign {
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         Instruction::move_sequence(
@@ -38,7 +38,7 @@ impl Assemble for CfgIrArrayRead {
     // mov that thing into dest location
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         let mut instructions = Vec::new();
@@ -92,7 +92,7 @@ impl Assemble for CfgIrArrayRead {
 impl Assemble for CfgIrArrayWrite {
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         let mut instructions = Vec::new();

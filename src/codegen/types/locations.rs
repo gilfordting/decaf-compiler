@@ -225,6 +225,9 @@ impl AsmLookupTable {
 
         // Add mappings to locations HashMap
         for name in names {
+            if name == "DUMMY VARIABLE" {
+                continue;
+            }
             // println!("Saving variable {}", name);
             self.locations.insert(name, group_index);
         }

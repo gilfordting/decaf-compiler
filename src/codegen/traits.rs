@@ -11,7 +11,7 @@ use super::types::{
 pub trait Assemble {
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
     ) -> Vec<Instruction>;
 }
@@ -23,7 +23,7 @@ pub trait AssembleGlobal {
 pub trait AssembleBlock {
     fn to_code_block(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
         num_alloc_cumulative: usize,
     ) -> (CodeBlock, usize, AsmLookupTable, bool);

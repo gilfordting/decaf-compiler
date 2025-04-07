@@ -28,7 +28,7 @@ impl Assemble for CfgIrBinaryOp {
 
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         let mut instructions = vec![Instruction::Comment(format!(
@@ -183,7 +183,7 @@ fn compare_op_sequence(
 impl Assemble for CfgIrCast {
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         vec![]

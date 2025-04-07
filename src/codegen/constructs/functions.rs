@@ -11,7 +11,7 @@ use super::super::types::registers::{Register, RegisterId, ARGUMENT_REGISTERS};
 impl Assemble for CfgIrImport {
     fn to_inst_sequence(
         &self,
-        _table: &AsmLookupTable,
+        _table: &mut AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         vec![]
@@ -21,7 +21,7 @@ impl Assemble for CfgIrImport {
 impl Assemble for CfgIrReturn {
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         let mut instructions = Vec::new();
@@ -49,7 +49,7 @@ impl Assemble for CfgIrReturn {
 impl Assemble for CfgIrMethodCall {
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         let func_label = Label {
@@ -78,7 +78,7 @@ impl Assemble for CfgIrMethodCall {
         // TODO past phase 3: save caller-saved registers
         let regs_to_save = vec![];
 
-        function_caller_sequence(func_label, dest_location, args, regs_to_save)
+        function_caller_sequence(table, func_label, dest_location, args, regs_to_save)
     }
 }
 
@@ -89,6 +89,7 @@ impl Assemble for CfgIrMethodCall {
 
 // Before this function, the stack pointer must be 16-byte aligned. Guaranteed to return back to the original stack pointer after this.
 pub fn function_caller_sequence(
+    table: &mut AsmLookupTable,
     func_label: Label,
     dest_location: Option<Location>,
     args: Vec<(InstOpValue, bool)>, // InstOpValue, and if it's a string
@@ -157,6 +158,12 @@ pub fn function_caller_sequence(
 
     // Call the function!
     instructions.push(Instruction::call_func(func_label.clone()));
+    // `call` implicitly puts stuff on the stack, so we need to add dummies
+    instructions.push(Instruction::Comment(String::from(
+        "Allocating dummy variable because `call` changes stack",
+    )));
+    table.allocate_dummy_var();
+    // This gets deallocated by `ret` later
 
     // Use the return value; move from %rax to destination location
     if let Some(loc) = dest_location {

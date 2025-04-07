@@ -6,7 +6,7 @@ use crate::{
 impl Assemble for CfgIrJump {
     fn to_inst_sequence(
         &self,
-        _table: &AsmLookupTable,
+        _table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         let mut instructions = Vec::new();
@@ -28,7 +28,7 @@ impl Assemble for CfgIrJump {
 impl Assemble for CfgIrJumpConditional {
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         let mut instructions = Vec::new();

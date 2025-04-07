@@ -13,7 +13,7 @@ use crate::codegen::types::registers::{ARGUMENT_REGISTERS, NUM_REG_VARS};
 impl Assemble for CfgIrControlDroppedError {
     fn to_inst_sequence(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         vec![]
@@ -27,7 +27,7 @@ impl Assemble for CfgIrControlDroppedError {
 impl AssembleBlock for CfgBlockProcessed {
     fn to_code_block(
         &self,
-        table: &AsmLookupTable,
+        table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
         num_alloc_cumulative: usize,
     ) -> (CodeBlock, usize, AsmLookupTable, bool) {
@@ -44,6 +44,10 @@ impl AssembleBlock for CfgBlockProcessed {
             // println!("Args: {:?}", self.args);
             // First, perform the pre-call ritual
             instructions.extend(Instruction::pre_call_ritual());
+            instructions.push(Instruction::Comment(String::from(
+                "Allocating dummy variable because pre call ritual changes stack",
+            )));
+            table.allocate_dummy_var();
             // TODO: callee-saved registers
         }
         // `args` is empty for blocks not at the top of the method declaration.
@@ -147,7 +151,7 @@ impl AssembleBlock for CfgBlockProcessed {
                     // TODO past Phase 3: get rid of 8
                     let base_offset_bytes = (num_vars * 8) as i32; // This is how much the stack pointer was decremented by, so we need to add this back to get to the base frame before stack space allocation
                     let arg_offset = (num_stack_args - 1) - stack_arg_index; // the 0th stack argument has the greatest offset, since the stack grows top down
-                    let arg_offset_bytes = (arg_offset * 8) as i32;
+                    let arg_offset_bytes = ((arg_offset + 1) * 8) as i32;
 
                     let source =
                         InstOpValue::make_stack_variable(base_offset_bytes + arg_offset_bytes);
@@ -178,24 +182,24 @@ impl AssembleBlock for CfgBlockProcessed {
         for inst in self.instructions.iter() {
             instructions.extend(match inst {
                 // Variables
-                CfgIrInstruction::Assign(assign) => assign.to_inst_sequence(&table, mapping),
+                CfgIrInstruction::Assign(assign) => assign.to_inst_sequence(&mut table, mapping),
                 CfgIrInstruction::ArrayRead(array_read) => {
-                    array_read.to_inst_sequence(&table, mapping)
+                    array_read.to_inst_sequence(&mut table, mapping)
                 }
                 CfgIrInstruction::ArrayWrite(array_write) => {
-                    array_write.to_inst_sequence(&table, mapping)
+                    array_write.to_inst_sequence(&mut table, mapping)
                 }
                 // Operations
-                CfgIrInstruction::BinaryOp(binary_op) => binary_op.to_inst_sequence(&table, mapping),
-                CfgIrInstruction::Cast(cast) => cast.to_inst_sequence(&table, mapping),
+                CfgIrInstruction::BinaryOp(binary_op) => binary_op.to_inst_sequence(&mut table, mapping),
+                CfgIrInstruction::Cast(cast) => cast.to_inst_sequence(&mut table, mapping),
                 // Function calls
-                CfgIrInstruction::Import(import) => import.to_inst_sequence(&table, mapping),
-                CfgIrInstruction::Call(call) => call.to_inst_sequence(&table, mapping),
+                CfgIrInstruction::Import(import) => import.to_inst_sequence(&mut table, mapping),
+                CfgIrInstruction::Call(call) => call.to_inst_sequence(&mut table, mapping),
                 //  Control flow
-                CfgIrInstruction::Jump(jump) => jump.to_inst_sequence(&table, mapping),
-                CfgIrInstruction::JumpConditional(jump_cond) => jump_cond.to_inst_sequence(&table, mapping),
+                CfgIrInstruction::Jump(jump) => jump.to_inst_sequence(&mut table, mapping),
+                CfgIrInstruction::JumpConditional(jump_cond) => jump_cond.to_inst_sequence(&mut table, mapping),
                 // Errors
-                CfgIrInstruction::ControlDroppedError(error) => error.to_inst_sequence(&table, mapping),
+                CfgIrInstruction::ControlDroppedError(error) => error.to_inst_sequence(&mut table, mapping),
                 // Exit block
                 // TODO: fix this?
                 CfgIrInstruction::Exit => {
@@ -217,7 +221,7 @@ impl AssembleBlock for CfgBlockProcessed {
                 CfgIrInstruction::Return(ret) => {
                     return_found = true;
                     void_return = ret.value.is_none();
-                    ret.to_inst_sequence(&table, mapping)
+                    ret.to_inst_sequence(&mut table, mapping)
                 }
             });
             // Start cleanup
@@ -248,7 +252,16 @@ impl AssembleBlock for CfgBlockProcessed {
             }
             // TODO: restore caller-saved
             instructions.extend(Instruction::post_call_ritual());
-            instructions.push(Instruction::func_return())
+            instructions.push(Instruction::func_return());
+            instructions.push(Instruction::Comment(String::from(
+                "Deallocating two dummy variables because post call ritual changes stack",
+            )));
+            let num_dealloc_1 = table.deallocate_latest(); // deallocate when popq
+            let num_dealloc_2 = table.deallocate_latest(); // deallocate when ret
+            instructions.push(Instruction::Comment(format!(
+                "Deallocating two variable groups of size {} and {}",
+                num_dealloc_1, num_dealloc_2
+            )));
         }
 
         (
@@ -298,8 +311,9 @@ impl AssembleProgram for CfgBuilder {
             // println!("Processing method: {}", method_name);
 
             // BFS queue starting from method's entry block
+            let table_clone = table.clone();
             let mut queue: Vec<(usize, usize, AsmLookupTable)> =
-                vec![(*start_block_index, 0, table.clone())];
+                vec![(*start_block_index, 0, table_clone)];
             let mut visited = HashSet::new();
 
             while let Some((current_index, num_alloc_cumulative, table)) = queue.pop() {
@@ -316,7 +330,7 @@ impl AssembleProgram for CfgBuilder {
                     // );
                     // println!("Bindings before to_code_block(): {:?}", table.all_vars());
                     let (current_block, num_alloc_next, next_table, done) =
-                        block.to_code_block(&table, mapping, num_alloc_cumulative);
+                        block.to_code_block(&mut table.clone(), mapping, num_alloc_cumulative);
                     // println!("Bindings after: {:?}", table.all_vars());
 
                     blocks.push(current_block);
