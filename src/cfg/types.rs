@@ -22,6 +22,7 @@ pub struct CfgBlockProcessed {
     pub method_index: usize,
     pub next_true_block_index: usize,
     pub next_false_block_index: Option<usize>,
+    pub block_index: usize,
 }
 
 impl CfgBlock {

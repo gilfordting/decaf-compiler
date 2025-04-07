@@ -51,6 +51,7 @@ impl Location {
 }
 
 // For the purposes of stack allocation, a "group of variables" can either be a collection of non-array variables, or a single array
+#[derive(Debug, Clone)]
 enum VarGroup {
     Array { base_name: String, length: usize },
     VarSequence { names: Vec<String> },
@@ -71,6 +72,8 @@ impl VarGroup {
         }
     }
 }
+
+#[derive(Debug, Clone)]
 
 pub struct AsmLookupTable {
     constants: HashSet<String>,        // global constants
@@ -98,6 +101,17 @@ impl AsmLookupTable {
             var_groups: Vec::new(),
             locations: HashMap::new(),
         }
+    }
+
+    pub fn has_var_binding(&self, name: String) -> bool {
+        self.locations.contains_key(&name)
+    }
+
+    pub fn all_vars(&self) -> Vec<String> {
+        self.var_groups
+            .iter()
+            .flat_map(|group| group.collect_names())
+            .collect()
     }
 
     // Constants: global constants, strings, arrays
@@ -181,16 +195,20 @@ impl AsmLookupTable {
         self.locations.insert(name, group_index);
     }
 
-    // This must be called in an order consistent in the way allocate_* was called
-    pub fn deallocate_latest(&mut self) {
+    // This must be called in an order consistent in the way allocate_* was called.
+    // Returns the number of variables that were deallocated.
+    pub fn deallocate_latest(&mut self) -> usize {
         // Get all names from the last group
         let last_group = self
             .var_groups
             .pop()
             .expect("No variable groups to deallocate");
 
+        let num_vars = last_group.num_vars();
+
         // Remove all mappings for those names and verify they exist
         for name in last_group.collect_names() {
+            println!("Deallocating {}", name);
             assert!(
                 self.locations.contains_key(&name),
                 "Variable {} not found in locations map - inconsistent state",
@@ -198,5 +216,7 @@ impl AsmLookupTable {
             );
             self.locations.remove(&name);
         }
+
+        num_vars
     }
 }

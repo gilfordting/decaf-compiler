@@ -21,7 +21,12 @@ pub trait AssembleGlobal {
 }
 
 pub trait AssembleBlock {
-    fn to_code_block(&self, table: &mut AsmLookupTable, mapping: &BlockLabelMapping) -> CodeBlock;
+    fn to_code_block(
+        &self,
+        table: &AsmLookupTable,
+        mapping: &BlockLabelMapping,
+        num_alloc_cumulative: usize,
+    ) -> (CodeBlock, usize, AsmLookupTable, bool);
 }
 
 pub trait AssembleProgram {

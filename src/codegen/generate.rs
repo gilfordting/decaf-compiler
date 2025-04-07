@@ -248,7 +248,7 @@ impl ToX86 for DirectiveInst {
     fn to_x86(&self) -> String {
         match self {
             DirectiveInst::StringAlloc { name, value } => {
-                format!("{}:\n\t.string \"{}\"\n\t.align 4", name, value)
+                format!("{}:\n\t.string {}\n\t.align 4", name, value)
             }
             DirectiveInst::ArrayAlloc { name, length } => {
                 format!("{}:\n\t.zero {}\n\t.align 4", name, length * 8) // 8 bytes per array element
@@ -419,6 +419,7 @@ impl ToX86 for MemoryLocation {
         };
         let base_index_scale = match (self.base, self.index, self.scale) {
             (None, None, None) => "".to_string(),
+            (Some(base), None, None) => format!("({})", base.to_x86()),
             (base, index, scale) => {
                 let base_str = base.map_or(String::from(""), |r| r.to_x86());
                 let index_str = index.map_or(String::from(""), |r| r.to_x86());

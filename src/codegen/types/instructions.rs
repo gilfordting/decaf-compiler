@@ -45,7 +45,7 @@ impl InstOpValue {
     }
 
     pub fn make_rcx() -> InstOpValue {
-        InstOpValue::Writable(Location::make_rax())
+        InstOpValue::Writable(Location::make_rcx())
     }
 
     pub fn make_rsp() -> InstOpValue {
@@ -157,7 +157,7 @@ impl Instruction {
     pub fn dealloc_stack_var_space(num_vars: usize) -> Instruction {
         Instruction::ArithOp {
             suffix: InstOpSize::QuadWord,
-            inst: ArithOpInst::alloc_stack_var_space(num_vars),
+            inst: ArithOpInst::dealloc_stack_var_space(num_vars),
         }
     }
 

@@ -1,10 +1,11 @@
 use std::collections::HashSet;
+use std::thread::current;
 
 use crate::cfg::builder::CfgBuilder;
 use crate::cfg::types::{CfgBlockProcessed, CfgIrControlDroppedError, CfgIrInstruction};
 use crate::codegen::traits::{Assemble, AssembleBlock, AssembleGlobal, AssembleProgram};
 use crate::codegen::types::instructions::{InstOpValue, Instruction};
-use crate::codegen::types::labels::BlockLabelMapping;
+use crate::codegen::types::labels::{BlockLabelMapping, Label};
 use crate::codegen::types::locations::AsmLookupTable;
 use crate::codegen::types::program::{CodeBlock, CodeSection, DataSection, Program};
 use crate::codegen::types::registers::{ARGUMENT_REGISTERS, NUM_REG_VARS};
@@ -23,20 +24,32 @@ impl Assemble for CfgIrControlDroppedError {
 // TODO: handle control dropped error
 // TODO: handle Exit instruction (is this only in Block 0?)
 // Should only be called on blocks that are not global declarations or the exit block?
+// returns a codeblock, the number of allocations in the prefix, and a new lookup table
 impl AssembleBlock for CfgBlockProcessed {
-    fn to_code_block(&self, table: &mut AsmLookupTable, mapping: &BlockLabelMapping) -> CodeBlock {
+    fn to_code_block(
+        &self,
+        table: &AsmLookupTable,
+        mapping: &BlockLabelMapping,
+        num_alloc_cumulative: usize,
+    ) -> (CodeBlock, usize, AsmLookupTable, bool) {
+        let mut table = table.clone();
         let mut instructions = Vec::new();
+        let mut num_alloc = num_alloc_cumulative; // Keep track of number of allocations
 
-        let is_func = !self.args.is_empty();
+        let is_func = !self.args.is_empty() && self.block_index == self.method_index;
 
         if is_func {
+            println!("Block {} is apparently a function", self.block_index);
+            println!("Args: {:?}", self.args);
             // First, perform the pre-call ritual
             instructions.extend(Instruction::pre_call_ritual());
             // TODO: callee-saved registers
         }
         // `args` is empty for blocks not at the top of the method declaration.
         // We need to allocate space on the stack for these as well, because they need to be moved from the registers into the stack.
-        let args: Vec<String> = {
+        let args: Vec<String> = if !is_func {
+            vec![]
+        } else {
             let mut arg_slots: Vec<(usize, String)> = self
                 .args
                 .iter()
@@ -63,10 +76,16 @@ impl AssembleBlock for CfgBlockProcessed {
         for alloc in &self.variable_allocations {
             match alloc {
                 CfgIrInstruction::AllocVariable(var_alloc) => {
-                    local_vars.push(var_alloc.variable.name.clone());
+                    let var_name = var_alloc.variable.name.clone();
+                    if !table.has_var_binding(var_name.clone()) {
+                        local_vars.push(var_name.clone());
+                    }
                 }
                 CfgIrInstruction::AllocArray(array_alloc) => {
-                    local_arrays.push((array_alloc.array.name.clone(), array_alloc.size));
+                    let array_name = array_alloc.array.name.clone();
+                    if !table.has_var_binding(array_name.clone()) {
+                        local_arrays.push((array_name.clone(), array_alloc.size));
+                    }
                 }
                 _ => panic!("Expected allocation instruction, found: {:?}", alloc),
             }
@@ -83,8 +102,10 @@ impl AssembleBlock for CfgBlockProcessed {
         // Modify the lookup table: first locations for args, then local vars, then arrays
         table.allocate_vars(args.clone());
         table.allocate_vars(local_vars.clone());
+        num_alloc += 2;
         for (name, length) in local_arrays.clone() {
             table.allocate_array(name, length);
+            num_alloc += 1;
         }
 
         // TODO: what if allocate_vars, and allocate_array arguments are empty lists?
@@ -119,24 +140,24 @@ impl AssembleBlock for CfgBlockProcessed {
         for inst in self.instructions.iter() {
             instructions.extend(match inst {
                 // Variables
-                CfgIrInstruction::Assign(assign) => assign.to_inst_sequence(table, mapping),
+                CfgIrInstruction::Assign(assign) => assign.to_inst_sequence(&table, mapping),
                 CfgIrInstruction::ArrayRead(array_read) => {
-                    array_read.to_inst_sequence(table, mapping)
+                    array_read.to_inst_sequence(&table, mapping)
                 }
                 CfgIrInstruction::ArrayWrite(array_write) => {
-                    array_write.to_inst_sequence(table, mapping)
+                    array_write.to_inst_sequence(&table, mapping)
                 }
                 // Operations
-                CfgIrInstruction::BinaryOp(binary_op) => binary_op.to_inst_sequence(table, mapping),
-                CfgIrInstruction::Cast(cast) => cast.to_inst_sequence(table, mapping),
+                CfgIrInstruction::BinaryOp(binary_op) => binary_op.to_inst_sequence(&table, mapping),
+                CfgIrInstruction::Cast(cast) => cast.to_inst_sequence(&table, mapping),
                 // Function calls
-                CfgIrInstruction::Import(import) => import.to_inst_sequence(table, mapping),
-                CfgIrInstruction::Call(call) => call.to_inst_sequence(table, mapping),
+                CfgIrInstruction::Import(import) => import.to_inst_sequence(&table, mapping),
+                CfgIrInstruction::Call(call) => call.to_inst_sequence(&table, mapping),
                 //  Control flow
-                CfgIrInstruction::Jump(jump) => jump.to_inst_sequence(table, mapping),
-                CfgIrInstruction::JumpConditional(jump_cond) => jump_cond.to_inst_sequence(table, mapping),
+                CfgIrInstruction::Jump(jump) => jump.to_inst_sequence(&table, mapping),
+                CfgIrInstruction::JumpConditional(jump_cond) => jump_cond.to_inst_sequence(&table, mapping),
                 // Errors
-                CfgIrInstruction::ControlDroppedError(error) => error.to_inst_sequence(table, mapping),
+                CfgIrInstruction::ControlDroppedError(error) => error.to_inst_sequence(&table, mapping),
                 // Exit block
                 // TODO: fix this?
                 CfgIrInstruction::Exit => {
@@ -158,7 +179,7 @@ impl AssembleBlock for CfgBlockProcessed {
                 CfgIrInstruction::Return(ret) => {
                     return_found = true;
                     void_return = ret.value.is_none();
-                    ret.to_inst_sequence(table, mapping)
+                    ret.to_inst_sequence(&table, mapping)
                 }
             });
             // Start cleanup
@@ -169,17 +190,20 @@ impl AssembleBlock for CfgBlockProcessed {
 
         // TODO: what if we don't finish processing all but we hit a return statement?
 
-        // Once all instructions have been processed, restore stack pointer
-        instructions.push(Instruction::dealloc_stack_var_space(num_vars));
-        // deallocate each array, group of local vars, group of args
-        for _ in 0..(local_arrays.clone().len() + 2) {
-            table.deallocate_latest();
-        }
-
         // If we're returning from a function, there are some extra steps
         if return_found {
+            // Restore the stack pointer
+            let mut total_num_vars = 0;
+            for _ in 0..num_alloc {
+                total_num_vars += table.deallocate_latest();
+            }
+            // Once all instructions have been processed, restore stack pointer
+            instructions.push(Instruction::dealloc_stack_var_space(total_num_vars));
             // void main() must store $0 in %rax, according to C convention
             if void_return && self.method_name == "main" {
+                instructions.push(Instruction::Comment(String::from(
+                    "C convention: main must return 0",
+                )));
                 instructions.push(Instruction::zero_rax());
             }
             // TODO: restore caller-saved
@@ -187,18 +211,32 @@ impl AssembleBlock for CfgBlockProcessed {
             instructions.push(Instruction::func_return())
         }
 
-        CodeBlock {
-            label: mapping.get_label(self.method_index),
-            body: instructions,
-        }
+        (
+            CodeBlock {
+                // label: mapping.get_label(self.method_index),
+                label: Label {
+                    name: if self.block_index == self.method_index {
+                        self.method_name.clone()
+                    } else {
+                        format!("{}_{}", self.method_name, self.block_index)
+                    },
+                },
+                body: instructions,
+            },
+            num_alloc, // TODO: sussed out
+            table,
+            return_found, // TODO: this is a band-aid fix for return statements going to non-exit block
+        )
     }
 }
 
 impl AssembleProgram for CfgBuilder {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
+        println!("Generating data section");
         let first_block = &self.processed_blocks[&1];
         let mut defs = Vec::new();
         for instruction in &first_block.instructions {
+            println!("{:?}", instruction);
             defs.push(match instruction {
                 CfgIrInstruction::StringAssign(assign) => assign.to_directive(table),
                 CfgIrInstruction::AllocVariable(alloc) => alloc.to_directive(table),
@@ -220,11 +258,11 @@ impl AssembleProgram for CfgBuilder {
             println!("Processing method: {}", method_name);
 
             // BFS queue starting from method's entry block
-            let mut queue = vec![*start_block_index];
+            let mut queue: Vec<(usize, usize, AsmLookupTable)> =
+                vec![(*start_block_index, 0, table.clone())];
             let mut visited = HashSet::new();
 
-            while let Some(current_index) = queue.pop() {
-                println!("Got to block {} in method {}", current_index, method_name);
+            while let Some((current_index, num_alloc_cumulative, table)) = queue.pop() {
                 // Skip if already visited or if it's the exit block
                 if !visited.insert(current_index) || current_index == 0 {
                     continue;
@@ -232,12 +270,27 @@ impl AssembleProgram for CfgBuilder {
 
                 // Get current block and process it
                 if let Some(block) = self.processed_blocks.get(&current_index) {
-                    blocks.push(block.to_code_block(table, mapping));
+                    println!(
+                        "Got to block {} in method {}, which has name {}",
+                        current_index, method_name, block.method_name
+                    );
+                    println!("Bindings before to_code_block(): {:?}", table.all_vars());
+                    let (current_block, num_alloc_next, next_table, done) =
+                        block.to_code_block(&table, mapping, num_alloc_cumulative);
+                    println!("Bindings after: {:?}", table.all_vars());
 
+                    blocks.push(current_block);
                     // Add next blocks to queue if they exist
-                    queue.push(block.next_true_block_index);
+                    if done {
+                        continue;
+                    }
+                    queue.push((
+                        block.next_true_block_index,
+                        num_alloc_next,
+                        next_table.clone(),
+                    ));
                     if let Some(false_block) = block.next_false_block_index {
-                        queue.push(false_block);
+                        queue.push((false_block, num_alloc_next, next_table.clone()));
                     }
                 }
             }

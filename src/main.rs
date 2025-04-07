@@ -111,7 +111,7 @@ fn main() {
                 }
             };
             let ast = parse_tree.to_ast();
-            writeln!(writer, "{:#?}", ast).unwrap();
+            // writeln!(writer, "{:#?}", ast).unwrap();
             let mut ir_builder = ir::ir_builder::IrBuilder::new();
             let ir = match ir_builder.build_program(&ast) {
                 Ok(ir) => ir,
