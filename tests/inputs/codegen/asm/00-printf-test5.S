@@ -13,6 +13,7 @@ do_print:
 	# one dummy variable needed for stack alignment
 	# make space on stack for 2 variables: [], ["a_3"], []
 	subq $16, %rsp
+	# variable locations: args=[], locals=[("a_3", "(%rsp)")], arrays=[]
 	movq $10, (%rsp)
 	# save caller-saved registers
 	# storing 1 function arguments in registers

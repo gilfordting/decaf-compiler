@@ -33,6 +33,7 @@ main:
 	movq %rsp, %rbp
 	# make space on stack for 10 variables: [], ["i1_3", "t1", "t3", "t5", "t7", "t9", "t11", "t12", "t14", "t15"], []
 	subq $80, %rsp
+	# variable locations: args=[], locals=[("i1_3", "(%rsp)"), ("t1", "8(%rsp)"), ("t3", "16(%rsp)"), ("t5", "24(%rsp)"), ("t7", "32(%rsp)"), ("t9", "40(%rsp)"), ("t11", "48(%rsp)"), ("t12", "56(%rsp)"), ("t14", "64(%rsp)"), ("t15", "72(%rsp)")], arrays=[]
 	# binary operation result for variable i1_3
 	movq $-2147483647, (%rsp)
 	subq $1, (%rsp)

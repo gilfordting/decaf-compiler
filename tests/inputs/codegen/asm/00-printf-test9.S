@@ -21,6 +21,7 @@ do_print:
 	movq %r9, 40(%rsp)
 	movq 64(%rsp), %rax
 	movq %rax, 48(%rsp)
+	# variable locations: args=[("a_3", "(%rsp)"), ("b_4", "8(%rsp)"), ("c_5", "16(%rsp)"), ("d_6", "24(%rsp)"), ("g_7", "32(%rsp)"), ("h_8", "40(%rsp)"), ("i_9", "48(%rsp)")], locals=[], arrays=[]
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t0(%rip), %rdi

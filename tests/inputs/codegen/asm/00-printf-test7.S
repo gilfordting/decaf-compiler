@@ -14,6 +14,7 @@ do_print:
 	# make space on stack for 2 variables: ["a_3"], [], []
 	subq $16, %rsp
 	movq %rdi, (%rsp)
+	# variable locations: args=[("a_3", "(%rsp)")], locals=[], arrays=[]
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t0(%rip), %rdi
