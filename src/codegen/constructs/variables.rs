@@ -6,11 +6,9 @@ use crate::{
     codegen::{
         traits::{Assemble, AssembleGlobal},
         types::{
-            instructions::{DataMoveInst, DirectiveInst, InstOpSize, InstOpValue, Instruction},
+            instructions::{DirectiveInst, InstOpValue, Instruction},
             labels::BlockLabelMapping,
             locations::{AsmLookupTable, Location},
-            memory::{MemoryLocation, MemoryOffset},
-            registers::{Register, RegisterId},
         },
     },
 };
@@ -21,25 +19,16 @@ impl Assemble for CfgIrAssign {
         table: &AsmLookupTable,
         _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
-        let val = self.source.to_inst_op_value(table);
-        let location = table.get_var_location(self.dest.name.clone());
-        vec![
-            Instruction::Comment(format!("assigning variable {}", self.dest.name.clone())),
-            Instruction::DataMovement {
-                suffix: InstOpSize::QuadWord,
-                inst: DataMoveInst::Move {
-                    source: val,
-                    dest: location,
-                },
-            },
-        ]
+        Instruction::move_sequence(
+            self.source.to_inst_op_value(table),
+            table.get_var_location(self.dest.name.clone()),
+        )
     }
 }
 
 impl Assemble for CfgIrArrayRead {
-    // looks like:
     // index gets stored in rdi
-    // rdi is used as array_name(, index, 8)
+    // index is used as array_name(, rdi, 8)
     // mov that thing into dest location
     fn to_inst_sequence(
         &self,
@@ -48,35 +37,14 @@ impl Assemble for CfgIrArrayRead {
     ) -> Vec<Instruction> {
         let mut instructions = Vec::new();
 
-        // move index into rdi
-        let index_value = self.index.to_inst_op_value(table);
-        let rdi_reg = Register::make(RegisterId::Rdi);
-        let rdi_location = Location::Register(rdi_reg);
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord,
-            inst: DataMoveInst::Move {
-                source: index_value,
-                dest: rdi_location,
-            },
-        });
+        // Move index into %rdi
+        instructions.push(Instruction::move_to_rdi(self.index.to_inst_op_value(table)));
 
-        // make a MemoryLocation, and move that into the dest location
-        let mem_loc = InstOpValue::Writable(Location::Memory(MemoryLocation {
-            offset: MemoryOffset::ArrayBase(self.array_name.clone()),
-            base: None,
-            index: Some(rdi_reg),
-            scale: Some(8), // TODO: fix once not all are 8 bytes
-        }));
-        let dest_location = table.get_var_location(self.dest.name.clone());
-
-        // use the MemoryLocation in a mov instruction
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord,
-            inst: DataMoveInst::Move {
-                source: mem_loc,
-                dest: dest_location,
-            },
-        });
+        // Use %rdi for addressing scheme; mem location to array location
+        instructions.extend(Instruction::move_sequence(
+            InstOpValue::make_array_pos(self.array_name.clone()),
+            table.get_var_location(self.dest.name.clone()),
+        ));
 
         instructions
     }
@@ -91,51 +59,33 @@ impl Assemble for CfgIrArrayWrite {
         let mut instructions = Vec::new();
 
         // move index into rdi
-        let index = self.index.to_inst_op_value(table);
-        let rdi_reg = Register::make(RegisterId::Rdi);
-        let rdi_location = Location::Register(rdi_reg);
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord,
-            inst: DataMoveInst::Move {
-                source: index,
-                dest: rdi_location,
-            },
-        });
+        instructions.push(Instruction::move_to_rdi(self.index.to_inst_op_value(table)));
 
-        // make a MemoryLocation, and move value into it
-        let mem_loc = Location::Memory(MemoryLocation {
-            offset: MemoryOffset::ArrayBase(self.array_name.clone()),
-            base: None,
-            index: Some(rdi_reg),
-            scale: Some(8), // TODO: fix once not all are 8 bytes
-        });
-
-        let value = self.value.to_inst_op_value(table);
-
-        // use the MemoryLocation in a mov instruction
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord,
-            inst: DataMoveInst::Move {
-                source: value,
-                dest: mem_loc,
-            },
-        });
+        // move variable into array location
+        instructions.extend(Instruction::move_sequence(
+            self.value.to_inst_op_value(table),
+            Location::make_array_pos(self.array_name.clone()),
+        ));
 
         instructions
     }
 }
 
+// TODO: revisit after Phase 3
+// We actually *should not* do allocations at the individual level. Let's instead aggregate at the block level and group together variable allocations.
+// If we refactor later, we should define Assemble for CfgIrAllocVariable and CfgIrAllocArray.
+
+// Assembly equivalents for allocating *global* stuff
+// All of these make the directive (that goes in .data) that corresponds to the right kind of allocation, and records the constant name in the AsmLookupTable as well.
+
 impl AssembleGlobal for CfgIrAllocArray {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
         let arr_name = self.array.name.clone();
-        // Make the directive that corresponds to an array allocation,
-        // and change the AsmLookupTable.
-
-        table.set_var_location(arr_name.clone(), Location::make_constant(arr_name.clone()));
+        table.save_constant(arr_name.clone());
 
         DirectiveInst::ArrayAlloc {
             name: arr_name.clone(),
-            length: self.size.clone(),
+            length: self.size,
         }
     }
 }
@@ -143,41 +93,22 @@ impl AssembleGlobal for CfgIrAllocArray {
 impl AssembleGlobal for CfgIrAllocVariable {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
         let var_name = self.variable.name.clone();
-        // Make the directive that corresponds to an array allocation,
-        // and change the AsmLookupTable.
-
-        table.set_var_location(var_name.clone(), Location::make_constant(var_name.clone()));
+        table.save_constant(var_name.clone());
 
         DirectiveInst::VarAlloc {
             name: var_name.clone(),
         }
     }
 }
+
 impl AssembleGlobal for CfgIrStringAssign {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
         let str_name = self.dest.name.clone();
-        // Make the directive that corresponds to a string assignment,
-        // and change the AsmLookupTable.
-
-        table.set_var_location(str_name.clone(), Location::make_constant(str_name.clone()));
+        table.save_constant(str_name.clone());
 
         DirectiveInst::StringAlloc {
             name: str_name.clone(),
             value: self.value.clone(),
         }
-    }
-}
-
-// This needs to go in the .data section
-impl Assemble for CfgIrStringAssign {
-    fn to_inst_sequence(
-        &self,
-        _table: &AsmLookupTable,
-        _mapping: &BlockLabelMapping,
-    ) -> Vec<Instruction> {
-        vec![Instruction::Directive(DirectiveInst::StringAlloc {
-            name: self.dest.name.clone(),
-            value: self.value.clone(),
-        })]
     }
 }

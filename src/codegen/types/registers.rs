@@ -1,3 +1,37 @@
+// Static array of argument registers in the order they are used for function arguments
+pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
+    RegisterId::Rdi, // First argument
+    RegisterId::Rsi, // Second argument
+    RegisterId::Rdx, // Third argument
+    RegisterId::Rcx, // Fourth argument
+    RegisterId::R8,  // Fifth argument
+    RegisterId::R9,  // Sixth argument
+];
+
+pub static NUM_REG_VARS: usize = ARGUMENT_REGISTERS.len();
+
+pub static CALLEE_SAVED_REGISTERS: [RegisterId; 6] = [
+    RegisterId::Rbx, // base pointer for memory addressing
+    RegisterId::Rbp, // base pointer for stack frame
+    RegisterId::R12, // general purpose
+    RegisterId::R13, // general purpose
+    RegisterId::R14, // general purpose
+    RegisterId::R15, // general purpose
+];
+
+pub static CALLER_SAVED_REGISTERS: [RegisterId; 10] = [
+    RegisterId::Rax, // accumulator
+    RegisterId::Rcx, // counter
+    RegisterId::Rdx, // data
+    RegisterId::Rsi, // source index
+    RegisterId::Rdi, // destination index
+    RegisterId::Rsp, // stack pointer
+    RegisterId::R8,  // general purpose
+    RegisterId::R9,  // general purpose
+    RegisterId::R10, // general purpose
+    RegisterId::R11, // general purpose
+];
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RegisterId {
     Rax, // accumulator: arith ops; func return value; caller-saved
@@ -20,23 +54,11 @@ pub enum RegisterId {
 
 impl RegisterId {
     pub fn is_caller_saved(&self) -> bool {
-        matches!(
-            self,
-            RegisterId::Rax
-                | RegisterId::Rcx
-                | RegisterId::Rdx
-                | RegisterId::Rsi
-                | RegisterId::Rdi
-                | RegisterId::Rsp
-                | RegisterId::R8
-                | RegisterId::R9
-                | RegisterId::R10
-                | RegisterId::R11
-        )
+        CALLER_SAVED_REGISTERS.contains(self)
     }
 
     pub fn is_callee_saved(&self) -> bool {
-        !self.is_caller_saved()
+        CALLEE_SAVED_REGISTERS.contains(self)
     }
 }
 
@@ -66,7 +88,31 @@ impl Register {
     pub fn make(id: RegisterId) -> Self {
         Register {
             id,
-            size: RegisterSize::QuadWord,
+            size: RegisterSize::QuadWord, // adjust
         }
+    }
+
+    pub fn make_rax() -> Self {
+        Register::make(RegisterId::Rax)
+    }
+
+    pub fn make_rcx() -> Self {
+        Register::make(RegisterId::Rcx)
+    }
+
+    pub fn make_rdi() -> Self {
+        Register::make(RegisterId::Rdi)
+    }
+
+    pub fn make_rsp() -> Self {
+        Register::make(RegisterId::Rsp)
+    }
+
+    pub fn is_callee_saved(&self) -> bool {
+        self.id.is_callee_saved()
+    }
+
+    pub fn is_caller_saved(&self) -> bool {
+        self.id.is_caller_saved()
     }
 }

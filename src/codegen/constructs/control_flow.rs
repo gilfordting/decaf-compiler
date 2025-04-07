@@ -1,6 +1,6 @@
 use crate::{
     cfg::types::*, codegen::traits::*, codegen::types::instructions::*, codegen::types::labels::*,
-    codegen::types::locations::*, codegen::types::registers::*,
+    codegen::types::locations::*,
 };
 
 impl Assemble for CfgIrJump {
@@ -19,7 +19,7 @@ impl Assemble for CfgIrJump {
         )));
 
         // just jump straight to label
-        instructions.push(Instruction::Jump(JumpTarget::Label(label)));
+        instructions.push(Instruction::jump_to_label(label));
 
         instructions
     }
@@ -36,28 +36,18 @@ impl Assemble for CfgIrJumpConditional {
         let true_label = mapping.get_label(self.true_target);
         let false_label = mapping.get_label(self.false_target);
 
+        // Load the condition variable into %rax
         let cond_var_loc = table.get_var_location(self.variable.clone());
-
-        // Load in the variable into rax
-        let rax_loc = Location::Register(Register::make(RegisterId::Rax));
-        let rax_loc_val = InstOpValue::Writable(rax_loc.clone());
-        instructions.push(Instruction::Comment(format!(
-            "loading {} into %rax",
-            self.variable
-        )));
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord,
-            inst: DataMoveInst::Move {
-                source: InstOpValue::Writable(cond_var_loc),
-                dest: rax_loc.clone(),
-            },
-        });
+        instructions.push(Instruction::make_mov(
+            InstOpValue::make_location(cond_var_loc),
+            Location::make_rax(),
+        ));
 
         // test rax, rax
         instructions.push(Instruction::CompareTest {
             op: ComparisonOp::Test,
-            source_2: rax_loc_val.clone(),
-            source_1: rax_loc_val.clone(),
+            source_2: InstOpValue::make_rax(),
+            source_1: InstOpValue::make_rax(),
         });
 
         // jz false_label
@@ -65,17 +55,14 @@ impl Assemble for CfgIrJumpConditional {
             "jump to block {}'s label, for false case",
             self.false_target
         )));
-        instructions.push(Instruction::Conditional(CondInst::Jump {
-            req: CondCodeReq::Zero,
-            label: false_label,
-        }));
+        instructions.push(Instruction::jump_if_zero(false_label));
 
         // jmp true_label
         instructions.push(Instruction::Comment(format!(
             "jump to block {}'s label, for true case",
             self.true_target
         )));
-        instructions.push(Instruction::Jump(JumpTarget::Label(true_label)));
+        instructions.push(Instruction::jump_to_label(true_label));
 
         instructions
     }

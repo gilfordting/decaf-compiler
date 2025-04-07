@@ -15,20 +15,22 @@ use super::{
 
 // Top-level: after converting CFG to Program, call `to_x86()` on it to get the full assembly program in a String object.
 
-// TODO: CfgProgram.to_asm_program()
 impl ToX86 for Program {
     fn to_x86(&self) -> String {
-        let data_prefix = match &self.data {
-            None => String::from(""),
-            Some(section) => format!("{}\n", section.to_x86()),
-        };
-        format!("{}{}", data_prefix, self.code.to_x86())
+        let data = self.data.to_x86();
+        let code = self.code.to_x86();
+        if data.is_empty() {
+            return code;
+        }
+        format!("{}\n\n{}", data, code)
     }
 }
 
-// TODO: make this somewhere
 impl ToX86 for DataSection {
     fn to_x86(&self) -> String {
+        if self.defs.is_empty() {
+            return String::from("");
+        }
         let defs = self
             .defs
             .iter()
@@ -39,46 +41,56 @@ impl ToX86 for DataSection {
     }
 }
 
-// TODO: make this somewhere
 impl ToX86 for CodeSection {
-    fn to_x86(&self) -> String {
-        let methods = self
-            .methods
-            .iter()
-            .map(|m| m.to_x86())
-            .collect::<Vec<String>>()
-            .join("\n");
-        format!(".text\n{}\n.globl main\n{}", methods, self.main.to_x86())
-    }
-}
+    // TODO: bring back
+    // fn to_x86(&self) -> String {
+    //     let methods = self
+    //         .methods
+    //         .iter()
+    //         .map(|m| m.to_x86())
+    //         .collect::<Vec<String>>()
+    //         .join("\n");
+    //     format!(".text\n{}\n.globl main\n{}", methods, self.main.to_x86())
+    // }
 
-// TODO: make this somewhere
-impl ToX86 for MethodBody {
     fn to_x86(&self) -> String {
-        let first_section = self
-            .first_section
-            .iter()
-            .map(|inst| format!("\t{}", inst.to_x86()))
-            .collect::<Vec<String>>()
-            .join("\n");
-        let extra_blocks = self
-            .extra_blocks
+        let blocks = self
+            .blocks
             .iter()
             .map(|block| block.to_x86())
             .collect::<Vec<String>>()
-            .join("\n");
-        let cleanup_section = self
-            .cleanup
-            .iter()
-            .map(|inst| format!("\t{}", inst.to_x86()))
-            .collect::<Vec<String>>()
-            .join("\n");
-        format!(
-            "{}:\n{}\n{}\n{}_cleanup:\n{}",
-            self.label.name, first_section, extra_blocks, self.label.name, cleanup_section
-        )
+            .join("\n\n");
+        format!(".text\n.globl main\n\n{}", blocks)
     }
 }
+
+// TODO: bring this back
+// impl ToX86 for MethodBody {
+//     fn to_x86(&self) -> String {
+//         let first_section = self
+//             .first_section
+//             .iter()
+//             .map(|inst| format!("\t{}", inst.to_x86()))
+//             .collect::<Vec<String>>()
+//             .join("\n");
+//         let extra_blocks = self
+//             .extra_blocks
+//             .iter()
+//             .map(|block| block.to_x86())
+//             .collect::<Vec<String>>()
+//             .join("\n");
+//         let cleanup_section = self
+//             .cleanup
+//             .iter()
+//             .map(|inst| format!("\t{}", inst.to_x86()))
+//             .collect::<Vec<String>>()
+//             .join("\n");
+//         format!(
+//             "{}:\n{}\n{}\n{}_cleanup:\n{}",
+//             self.label.name, first_section, extra_blocks, self.label.name, cleanup_section
+//         )
+//     }
+// }
 
 // TODO: make this somewhere
 impl ToX86 for CodeBlock {
@@ -403,7 +415,7 @@ impl ToX86 for MemoryLocation {
                     val.to_string()
                 }
             }
-            MemoryOffset::ArrayBase(arr_name) => arr_name,
+            MemoryOffset::GlobalLabel(label) => label.name,
         };
         let base_index_scale = match (self.base, self.index, self.scale) {
             (None, None, None) => "".to_string(),

@@ -25,12 +25,13 @@ impl BlockLabelMapping {
     }
 
     pub fn get_label(&self, block_num: usize) -> Label {
+        let label = self
+            .block_to_label
+            .get(&block_num)
+            .unwrap_or_else(|| panic!("No label found for block {}", block_num));
+
         Label {
-            name: self
-                .block_to_label
-                .get(&block_num)
-                .expect(&format!("No label found for block {}", block_num))
-                .clone(),
+            name: format!("{}_{}", label, block_num),
         }
     }
 }

@@ -171,20 +171,27 @@ pub struct CfgIrAllocateArgument {
 
 #[derive(Debug, Clone)]
 pub enum CfgIrInstruction {
-    Jump(CfgIrJump),
-    JumpConditional(CfgIrJumpConditional),
-    Call(CfgIrMethodCall),
-    BinaryOp(CfgIrBinaryOp),
+    // --- variables.rs ---
+    // Assemble
     Assign(CfgIrAssign),
     ArrayRead(CfgIrArrayRead),
     ArrayWrite(CfgIrArrayWrite),
-    AllocVariable(CfgIrAllocVariable),
-    AllocArray(CfgIrAllocArray),
-    AllocateArgument(CfgIrAllocateArgument),
-    Return(CfgIrReturn),
-    Cast(CfgIrCast),
+    // AssembleGlobal
     StringAssign(CfgIrStringAssign),
+    AllocVariable(CfgIrAllocVariable), // does not have trait directly, used for CfgBlockProcessed trait
+    AllocArray(CfgIrAllocArray), // does not have trait directly, used for CfgBlockProcessed trait
+    // --- operations.rs ---
+    BinaryOp(CfgIrBinaryOp),
+    Cast(CfgIrCast),
+    // --- functions.rs ---
     Import(CfgIrImport),
+    Call(CfgIrMethodCall),
+    Return(CfgIrReturn),
+    // --- control_flow.rs ---
+    Jump(CfgIrJump),                       // conversion in control_flow.rs
+    JumpConditional(CfgIrJumpConditional), // conversion in control_flow.rs
+    // -- program.rs ---
+    AllocateArgument(CfgIrAllocateArgument), // does not have trait directly, used for CfgBlockProcessed trait
     ControlDroppedError(CfgIrControlDroppedError),
     Exit,
 }

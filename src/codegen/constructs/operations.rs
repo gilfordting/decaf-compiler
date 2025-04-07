@@ -53,6 +53,8 @@ impl Assemble for CfgIrBinaryOp {
     }
 }
 
+// TODO: refactor, use factory functions.
+
 // will overwrite %rax and %rdx if op is Divide or Modulo
 fn arith_inst_sequence(
     op: &IrArithmeticOp,
@@ -64,57 +66,26 @@ fn arith_inst_sequence(
     // If we need to do division, logic is different
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
         // Here, we will need the idiv instruction, which will overwrite %rax and %rdx. Move the left operand into the %rax register.
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord, // TODO: fix if non-long
-            inst: DataMoveInst::Move {
-                source: left.clone(),
-                dest: Location::Register(Register {
-                    id: RegisterId::Rax,
-                    size: RegisterSize::QuadWord, // TODO: fix if non-long
-                }),
-            },
-        });
+        instructions.push(Instruction::move_to_rax(left.clone()));
         // Sign-extend %rax into %rdx:%rax
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord,
-            inst: DataMoveInst::ConvertQtoO,
-        });
+        instructions.push(Instruction::rax_sign_extend());
         // Use idiv, dividing %rax by right
-        instructions.push(Instruction::ArithOp {
-            suffix: InstOpSize::QuadWord,
-            inst: ArithOpInst::Special {
-                op: SpecialOp::Divide,
-                source: right.clone(),
-            },
-        });
+        instructions.push(Instruction::idivide(right.clone()));
         // Take %rax for quotient and %rdx for remainder
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::QuadWord,
-            inst: DataMoveInst::Move {
-                source: InstOpValue::Writable(Location::Register(Register {
-                    id: match op {
-                        IrArithmeticOp::Divide => RegisterId::Rax,
-                        IrArithmeticOp::Modulo => RegisterId::Rdx,
-                        _ => unreachable!(),
-                    },
-                    size: RegisterSize::QuadWord,
-                })),
-                dest: dest_location.clone(),
-            },
+        instructions.push(match op {
+            IrArithmeticOp::Divide => Instruction::take_quotient(dest_location.clone()),
+            IrArithmeticOp::Modulo => Instruction::take_remainder(dest_location.clone()),
+            _ => unreachable!(),
         });
-
         return instructions;
     }
 
     // Otherwise, we don't need to modify any locations beyond what was passed in.
     // Move the left operand into the destination location
-    instructions.push(Instruction::DataMovement {
-        suffix: InstOpSize::QuadWord,
-        inst: DataMoveInst::Move {
-            source: left.clone(),
-            dest: dest_location.clone(),
-        },
-    });
+    instructions.extend(Instruction::move_sequence(
+        left.clone(),
+        dest_location.clone(),
+    ));
     // Perform the requisite instruction on the destination location
     instructions.push(Instruction::ArithOp {
         suffix: InstOpSize::QuadWord,
@@ -145,20 +116,8 @@ fn logical_op_sequence(
     let rax_location = Location::Register(Register::make(RegisterId::Rax));
     let rcx_location = Location::Register(Register::make(RegisterId::Rcx));
     // Move left into rax, and right into rcx.
-    instructions.push(Instruction::DataMovement {
-        suffix: InstOpSize::QuadWord,
-        inst: DataMoveInst::Move {
-            source: left.clone(),
-            dest: rax_location.clone(),
-        },
-    });
-    instructions.push(Instruction::DataMovement {
-        suffix: InstOpSize::QuadWord,
-        inst: DataMoveInst::Move {
-            source: right.clone(),
-            dest: rcx_location.clone(),
-        },
-    });
+    instructions.push(Instruction::move_to_rax(left.clone()));
+    instructions.push(Instruction::move_to_rcx(right.clone()));
     // Perform either AND or OR on rax, rcx
     instructions.push(Instruction::ArithOp {
         suffix: InstOpSize::QuadWord,
@@ -173,11 +132,7 @@ fn logical_op_sequence(
     });
 
     // Test the result: rax, rax
-    instructions.push(Instruction::CompareTest {
-        op: ComparisonOp::Test,
-        source_2: InstOpValue::Writable(rax_location.clone()),
-        source_1: InstOpValue::Writable(rax_location.clone()),
-    });
+    instructions.push(Instruction::test_rax());
 
     // Move in 0 if zero, and 1 if nonzero
     instructions.push(Instruction::Conditional(CondInst::Move {
@@ -203,30 +158,11 @@ fn compare_op_sequence(
     right: &InstOpValue,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
-    // move into rax and rcx
-    let rax_location = Location::Register(Register::make(RegisterId::Rax));
-    let rcx_location = Location::Register(Register::make(RegisterId::Rcx));
     // Move left into rax, and right into rcx.
-    instructions.push(Instruction::DataMovement {
-        suffix: InstOpSize::QuadWord,
-        inst: DataMoveInst::Move {
-            source: left.clone(),
-            dest: rax_location.clone(),
-        },
-    });
-    instructions.push(Instruction::DataMovement {
-        suffix: InstOpSize::QuadWord,
-        inst: DataMoveInst::Move {
-            source: right.clone(),
-            dest: rcx_location.clone(),
-        },
-    });
+    instructions.push(Instruction::move_to_rax(left.clone()));
+    instructions.push(Instruction::move_to_rcx(right.clone()));
     // do cmp on S2 and S1
-    instructions.push(Instruction::CompareTest {
-        op: ComparisonOp::Compare,
-        source_2: InstOpValue::Writable(rax_location.clone()),
-        source_1: InstOpValue::Writable(rcx_location.clone()),
-    });
+    instructions.push(Instruction::test_rax_rcx());
 
     // Based on the comparison flags, cmov 1 into the dest location
     instructions.push(Instruction::Conditional(CondInst::Move {
@@ -243,4 +179,16 @@ fn compare_op_sequence(
     }));
 
     instructions
+}
+
+// TODO: revisit past Phase 3
+// Useless for now, because everything is a 64-bit word
+impl Assemble for CfgIrCast {
+    fn to_inst_sequence(
+        &self,
+        table: &AsmLookupTable,
+        mapping: &BlockLabelMapping,
+    ) -> Vec<Instruction> {
+        vec![]
+    }
 }

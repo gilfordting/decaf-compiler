@@ -1,169 +1,332 @@
-use crate::cfg::types::{CfgBlock, CfgBlockProcessed, CfgIrInstruction, CfgIrMethodInformation};
-use crate::codegen::traits::{Assemble, AssembleGlobal};
-use crate::codegen::types::instructions::{DataMoveInst, DirectiveInst, InstOpSize, InstOpValue, Instruction, JumpTarget, ProcCallInst};
-use crate::codegen::types::labels::{BlockLabelMapping, Label};
-use crate::codegen::types::locations::{AsmLookupTable, Location};
-use crate::codegen::types::program::{CodeBlock, CodeSection, DataSection, MethodBody, Program};
-use crate::codegen::types::registers::{Register, RegisterId, RegisterSize};
-use std::collections::{HashMap, HashSet};
+use crate::cfg::builder::CfgBuilder;
+use crate::cfg::types::{CfgBlockProcessed, CfgIrControlDroppedError, CfgIrInstruction};
+use crate::codegen::traits::{Assemble, AssembleBlock, AssembleGlobal, AssembleProgram};
+use crate::codegen::types::instructions::{InstOpValue, Instruction};
+use crate::codegen::types::labels::BlockLabelMapping;
+use crate::codegen::types::locations::AsmLookupTable;
+use crate::codegen::types::program::{CodeBlock, CodeSection, DataSection, Program};
+use crate::codegen::types::registers::{ARGUMENT_REGISTERS, NUM_REG_VARS};
 
-pub fn cfg_block_to_code_block(
-    block: &CfgBlock,
-    table: &AsmLookupTable,
-    mapping: &BlockLabelMapping,
-) -> CodeBlock {
-    // Convert each instruction in the block to an Instruction except for alloc instructions
-    // Use AsmLookupTable to get the location of the instruction even for assigns
+// TODO: fix this
+impl Assemble for CfgIrControlDroppedError {
+    fn to_inst_sequence(
+        &self,
+        table: &AsmLookupTable,
+        mapping: &BlockLabelMapping,
+    ) -> Vec<Instruction> {
+        vec![]
+    }
 }
 
-// Generates the method body from CFG blocks
-pub fn generate_method_body(
-    method_name: String
-    processed_blocks: Vec<CfgBlockProcessed>,
-    method_ordered_list: Vec<(String, usize)>,
-    method_allocations: Vec<CfgInstruction>,
-    mapping: &BlockLabelMapping,
-    table: &mut AsmLookupTable,
-) -> MethodBody {
-    // Look at allocations and add to AsmLookupTable, also add instruction that decrements stack pointer by that amount*8 aligned to 16 bytes
-    // Then, iterate through all blocks and convert each to a CodeBlock
-    let mut mem_allocated = 0;
-    for allocInstruction in method_allocations {
-        match allocInstruction {
-            CfgIrInstruction::AllocVariable(alloc) {
-                variable_location = Location::make_variable(&mem_allocated);
-                table.locations.insert(variable_location);
-                mem_allocated += 8;
-            },
-            CfgIrInstruction::AllocArray(alloc) {
-                variable_location = Location::make_variable(&mem_allocated);
-                table.locations.insert(variable_location);
-                mem_allocated += alloc.size * 8;
-            },
-            CfgIrInstruction::AllocateArgument(alloc) {
-                variable_locaton = Location::make_variable(&mem_allocated);
-                table.locations.insert(variable_location);
-                mem_allocated += 8;
+// TODO: handle control dropped error
+// TODO: handle Exit instruction (is this only in Block 0?)
+// Should only be called on blocks that are not global declarations or the exit block?
+impl AssembleBlock for CfgBlockProcessed {
+    fn to_code_block(&self, table: &mut AsmLookupTable, mapping: &BlockLabelMapping) -> CodeBlock {
+        let mut instructions = Vec::new();
+
+        let is_func = !self.args.is_empty();
+
+        if is_func {
+            // First, perform the pre-call ritual
+            instructions.extend(Instruction::pre_call_ritual());
+            // TODO: callee-saved registers
+        }
+        // `args` is empty for blocks not at the top of the method declaration.
+        // We need to allocate space on the stack for these as well, because they need to be moved from the registers into the stack.
+        let args: Vec<String> = {
+            let mut arg_slots: Vec<(usize, String)> = self
+                .args
+                .iter()
+                .map(|arg| match arg {
+                    CfgIrInstruction::AllocateArgument(alloc_arg) => {
+                        (alloc_arg.arg_index, alloc_arg.dest.name.clone())
+                    }
+                    _ => panic!(
+                        "Expected AllocateArgument in args section, instead found: {:?}",
+                        arg
+                    ),
+                })
+                .collect();
+
+            // Sort by index to ensure correct order
+            arg_slots.sort_by_key(|(idx, _)| *idx);
+
+            arg_slots.into_iter().map(|(_, name)| name).collect()
+        };
+
+        // Collect variable and array allocations
+        let mut local_vars = Vec::new();
+        let mut local_arrays = Vec::new();
+        for alloc in &self.variable_allocations {
+            match alloc {
+                CfgIrInstruction::AllocVariable(var_alloc) => {
+                    local_vars.push(var_alloc.variable.name.clone());
+                }
+                CfgIrInstruction::AllocArray(array_alloc) => {
+                    local_arrays.push((array_alloc.array.name.clone(), array_alloc.size));
+                }
+                _ => panic!("Expected allocation instruction, found: {:?}", alloc),
             }
         }
-    }
-    let mut first_section = Vec::new();
-    // TODO: add instruction moving stack pointer down by mem_allocated...
-    // then add it to first_section
-    let decrement_stack_pointer_instruction = decrement_stack_pointer(mem_allocated);
-    first_section.push(decrement_stack_pointer_instruction);
-    for allocInstruction in method_allocations {
-        match allocInstruction {
-            CfgIrInstruction::AllocateArgument(alloc) {
-                // based on the index of the argument, move from the right register (if argument 0-5), or from the
-                // stack (argument 6+)
-                if alloc.arg_index < 6 {
-                    let load_instruction = Instruction::DataMovement{
-                        suffix: InstOpSize::QuadWord,
-                        inst: DataMoveInst{
-                            
-                        }
-                    }
-                } else {
 
+        // Number of variables = #args, #local vars, #sum(array lengths)
+        let num_vars = args.len()
+            + local_vars.len()
+            + local_arrays.iter().map(|(_, size)| *size).sum::<usize>();
+
+        // Allocate space on the stack, decrementing the stack pointer
+        instructions.push(Instruction::alloc_stack_var_space(num_vars));
+
+        // Modify the lookup table: first locations for args, then local vars, then arrays
+        table.allocate_vars(args.clone());
+        table.allocate_vars(local_vars.clone());
+        for (name, length) in local_arrays.clone() {
+            table.allocate_array(name, length);
+        }
+
+        // TODO: what if allocate_vars, and allocate_array arguments are empty lists?
+
+        // All argument values must end up on the stack, so we need to explicitly move them
+        for (i, arg_name) in args.iter().enumerate() {
+            if i < ARGUMENT_REGISTERS.len() {
+                // Move arguments from the first 6 registers to their stack locations
+                instructions.extend(Instruction::move_sequence(
+                    InstOpValue::make_register(ARGUMENT_REGISTERS[i]),
+                    table.get_var_location(arg_name.clone()),
+                ));
+            } else {
+                // Arguments beyond the 6th were pushed onto the stack, with the first one topmost; must read from *original* stack position and move to new allocated position
+                let num_stack_args = args.len() - NUM_REG_VARS;
+                let stack_arg_index = i - NUM_REG_VARS;
+
+                // TODO past Phase 3: get rid of 8
+                let base_offset_bytes = (num_vars * 8) as i32; // This is how much the stack pointer was decremented by, so we need to add this back to get to the base frame before stack space allocation
+                let arg_offset = (num_stack_args - 1) - stack_arg_index; // the 0th stack argument has the greatest offset, since the stack grows top down
+                let arg_offset_bytes = (arg_offset * 8) as i32;
+
+                let source = InstOpValue::make_stack_variable(base_offset_bytes + arg_offset_bytes);
+                let dest = table.get_var_location(arg_name.clone());
+                instructions.extend(Instruction::move_sequence(source, dest));
+            }
+        }
+
+        // Now we iterate over all instructions and aggregate instructions!
+        let mut return_found = false;
+        let mut void_return = false;
+        for inst in self.instructions.iter() {
+            instructions.extend(match inst {
+                // Variables
+                CfgIrInstruction::Assign(assign) => assign.to_inst_sequence(table, mapping),
+                CfgIrInstruction::ArrayRead(array_read) => {
+                    array_read.to_inst_sequence(table, mapping)
                 }
-            },
-            _ => {}
+                CfgIrInstruction::ArrayWrite(array_write) => {
+                    array_write.to_inst_sequence(table, mapping)
+                }
+                // Operations
+                CfgIrInstruction::BinaryOp(binary_op) => binary_op.to_inst_sequence(table, mapping),
+                CfgIrInstruction::Cast(cast) => cast.to_inst_sequence(table, mapping),
+                // Function calls
+                CfgIrInstruction::Import(import) => import.to_inst_sequence(table, mapping),
+                CfgIrInstruction::Call(call) => call.to_inst_sequence(table, mapping),
+                //  Control flow
+                CfgIrInstruction::Jump(jump) => jump.to_inst_sequence(table, mapping),
+                CfgIrInstruction::JumpConditional(jump_cond) => jump_cond.to_inst_sequence(table, mapping),
+                // Errors
+                CfgIrInstruction::ControlDroppedError(error) => error.to_inst_sequence(table, mapping),
+                // Exit block
+                // TODO: fix this?
+                CfgIrInstruction::Exit => {
+                    break;
+                }
+                CfgIrInstruction::StringAssign(_) => {
+                    panic!("should not have a string allocation in `instructions` for a non-global block, disallowed")
+                }
+                CfgIrInstruction::AllocVariable(_) => {
+                    panic!("should not have a variable allocation in `instructions` for a non-global block; separate into `variable_allocations`")
+                }
+                CfgIrInstruction::AllocArray(_) => {
+                    panic!("should not have an array allocation in `instructions` for a non-global block; separate into `variable_allocations`")
+                }
+                CfgIrInstruction::AllocateArgument(_) => {
+                    panic!("should not have an argument allocation in `instructions` for a non-global block; ; separate into `args`")
+                }
+                // Return is special
+                CfgIrInstruction::Return(ret) => {
+                    return_found = true;
+                    void_return = ret.value.is_none();
+                    ret.to_inst_sequence(table, mapping)
+                }
+            });
+            // Start cleanup
+            if return_found {
+                break;
+            }
+        }
+
+        // TODO: what if we don't finish processing all but we hit a return statement?
+
+        // Once all instructions have been processed, restore stack pointer
+        instructions.push(Instruction::dealloc_stack_var_space(num_vars));
+        // deallocate each array, group of local vars, group of args
+        for _ in 0..(local_arrays.clone().len() + 2) {
+            table.deallocate_latest();
+        }
+
+        // If we're returning from a function, there are some extra steps
+        if return_found {
+            // void main() must store $0 in %rax, according to C convention
+            if void_return && self.method_name == "main" {
+                instructions.push(Instruction::zero_rax());
+            }
+            // TODO: restore caller-saved
+            instructions.extend(Instruction::post_call_ritual());
+            instructions.push(Instruction::func_return())
+        }
+
+        CodeBlock {
+            label: mapping.get_label(self.method_index),
+            body: instructions,
         }
     }
-    
-
-    // load variables from callee saved things to stack
-    for 
-    // pub struct MethodBody {
-    //     pub label: Label,
-    //     pub first_section: Vec<Instruction>, // pre-call ritual, moving registers to stack, variable allocation, callee-saved registers, as well as any other lines of code that come right after method name
-    //     pub extra_blocks: Vec<CodeBlock>, // extra blocks with specific labels that need to be jumped to
-    //     pub cleanup: Vec<Instruction>, // post-call ritual, restore callee-saved registers, return with `ret` (and put value in %rax, if needed)
-    // }
-
-    for processed_block in processed_blocks {
-        
-    }
-    // Method structure:
-    // 
 }
 
-// Generates a CodeSection from a collection of method bodies
-pub fn generate_code_section(
-    processed_blocks: BTreeMap<usize, CfgBlockProcessed>,
-    method_ordered_list: Vec<(String, usize)>,
-    mapping: &BlockLabelMapping,
-) -> CodeSection {
-    // Iterate through all blocks and convert them to MethodBody
-    // Create CodeSection with methods and main
-    let mut methods = Vec::new();
-    let main_body = generate_method_body("main", processed_blocks, method_ordered_list, mapping, table);
-    for (method_name, method_index) in method_ordered_list {
-        if method_name == "main" {
-            continue;
+impl AssembleProgram for CfgBuilder {
+    fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
+        let first_block = &self.processed_blocks[&1];
+        let mut defs = Vec::new();
+        for instruction in &first_block.instructions {
+            defs.push(match instruction {
+                CfgIrInstruction::StringAssign(assign) => assign.to_directive(table),
+                CfgIrInstruction::AllocVariable(alloc) => alloc.to_directive(table),
+                CfgIrInstruction::AllocArray(alloc) => alloc.to_directive(table),
+                _ => continue,
+            });
         }
-        let method_body = generate_method_body(method_name, processed_blocks, method_ordered_list, mapping, table);
-        methods.push(method_body);
+        DataSection { defs }
     }
-    CodeSection {
-        methods: methods,
-        main: main_body,
+
+    fn gen_code_section(
+        &self,
+        table: &mut AsmLookupTable,
+        mapping: &BlockLabelMapping,
+    ) -> CodeSection {
+        // place blocks haphazardly, for now just same order as blocks
+        let mut blocks = Vec::new();
+        for (&index, block) in self.processed_blocks.iter() {
+            // Skip block 0 (exit block) and block 1 (imports and stuff)
+            if index <= 1 {
+                continue;
+            }
+            blocks.push(block.to_code_block(table, mapping));
+        }
+        CodeSection { blocks }
+    }
+
+    fn to_program(&self) -> Program {
+        let mut table = AsmLookupTable::new();
+        let mapping = BlockLabelMapping::new(&self.processed_blocks);
+
+        Program {
+            data: self.gen_data_section(&mut table),
+            code: self.gen_code_section(&mut table, &mapping),
+        }
     }
 }
 
-// Generates a DataSection from global data
-pub fn generate_data_section(block1: &CfgBlock, table: &mut AsmLookupTable) -> DataSection {
-    // Iterate through block1 and collect all string assignments
-    // Create DataSection with directives
-    let mut directives = Vec::new();
-    for instruction in &block1.instructions {
-        instruction.to_directive(table);
-    }
-    DataSection {
-        defs: directives,
-    }
-}
+// old code down here
+// // Generates the method body from CFG blocks
+// pub fn generate_method_body(
+//     method_name: String,
+//     processed_blocks: Vec<CfgBlockProcessed>,
+//     method_ordered_list: Vec<(String, usize)>,
+//     method_allocations: Vec<CfgInstruction>,
+//     mapping: &BlockLabelMapping,
+//     table: &mut AsmLookupTable,
+// ) -> MethodBody {
+//     // Look at allocations and add to AsmLookupTable, also add instruction that decrements stack pointer by that amount*8 aligned to 16 bytes
+//     // Then, iterate through all blocks and convert each to a CodeBlock
+//     let mut mem_allocated = 0;
+//     for allocInstruction in method_allocations {
+//         match allocInstruction {
+//             CfgIrInstruction::AllocVariable(alloc) {
+//                 variable_location = Location::make_variable(&mem_allocated);
+//                 table.locations.insert(variable_location);
+//                 mem_allocated += 8;
+//             },
+//             CfgIrInstruction::AllocArray(alloc) {
+//                 variable_location = Location::make_variable(&mem_allocated);
+//                 table.locations.insert(variable_location);
+//                 mem_allocated += alloc.size * 8;
+//             },
+//             CfgIrInstruction::AllocateArgument(alloc) {
+//                 variable_locaton = Location::make_variable(&mem_allocated);
+//                 table.locations.insert(variable_location);
+//                 mem_allocated += 8;
+//             }
+//         }
+//     }
+//     let mut first_section = Vec::new();
+//     // TODO: add instruction moving stack pointer down by mem_allocated...
+//     // then add it to first_section
+//     let decrement_stack_pointer_instruction = decrement_stack_pointer(mem_allocated);
+//     first_section.push(decrement_stack_pointer_instruction);
+//     for allocInstruction in method_allocations {
+//         match allocInstruction {
+//             CfgIrInstruction::AllocateArgument(alloc) {
+//                 // based on the index of the argument, move from the right register (if argument 0-5), or from the
+//                 // stack (argument 6+)
+//                 if alloc.arg_index < 6 {
+//                     let load_instruction = Instruction::DataMovement{
+//                         suffix: InstOpSize::QuadWord,
+//                         inst: DataMoveInst{
 
-// Generates a complete Program from CFG blocks
-pub fn generate_program(
-    pub blocks: BTreeMap<usize, CfgBlock>,
-    pub processed_blocks: BTreeMap<usize, CfgBlockProcessed>,
-    pub methods: HashMap<String, (usize, CfgIrMethodInformation)>,
-    pub method_ordered_list: Vec<(String, usize)>,
-) -> Program {
-    // Make BlockLabelMapping and AsmLookupTable
-    // Generate DataSection
-    // Generate CodeSectio
-    // Create Program
-    let mapping = BlockLabelMapping::new(&processed_blocks);
-    let table = AsmLookupTable::new();
-    let data_section = generate_data_section(&processed_blocks[1], &mut table);
-    let code_section = generate_code_section(&processed_blocks, &method_ordered_list, &mapping, &mut table);
-    Program {
-        data: data_section,
-        code: code_section,
-    }
-}
+//                         }
+//                     }
+//                 } else {
 
-fn decrement_stack_pointer(mem_allocated: usize) -> Instruction {
-    Instruction::ArithOp {
-        suffix: InstOpSize::QuadWord,
-        inst: ArithOpInst::Binary {
-            op: BinaryOp::Subtract,
-            source: InstOpValue::Constant(Immediate { value: mem_allocated as i32 }),
-            dest: Location::Register(Register::make(RegisterId::Rsp)),
-        },
-    }
-}
+//                 }
+//             },
+//             _ => {}
+//         }
+//     }
 
-fn increment_stack_pointer(mem_allocated: usize) -> Instruction {
-    Instruction::ArithOp {
-        suffix: InstOpSize::QuadWord,
-        inst: ArithOpInst::Binary {
-            op: BinaryOp::Add,
-            source: InstOpValue::Constant(Immediate { value: mem_allocated as i32 }),
-            dest: Location::Register(Register::make(RegisterId::Rsp)),
-        },
-    }
-}
+//     // load variables from callee saved things to stack
+//     for
+//     // pub struct MethodBody {
+//     //     pub label: Label,
+//     //     pub first_section: Vec<Instruction>, // pre-call ritual, moving registers to stack, variable allocation, callee-saved registers, as well as any other lines of code that come right after method name
+//     //     pub extra_blocks: Vec<CodeBlock>, // extra blocks with specific labels that need to be jumped to
+//     //     pub cleanup: Vec<Instruction>, // post-call ritual, restore callee-saved registers, return with `ret` (and put value in %rax, if needed)
+//     // }
+
+//     for processed_block in processed_blocks {
+
+//     }
+//     // Method structure:
+//     //
+// }
+
+// // Generates a CodeSection from a collection of method bodies
+// pub fn generate_code_section(
+//     processed_blocks: BTreeMap<usize, CfgBlockProcessed>,
+//     method_ordered_list: Vec<(String, usize)>,
+//     mapping: &BlockLabelMapping,
+// ) -> CodeSection {
+//     // Iterate through all blocks and convert them to MethodBody
+//     // Create CodeSection with methods and main
+//     let mut methods = Vec::new();
+//     let main_body = generate_method_body("main", processed_blocks, method_ordered_list, mapping, table);
+//     for (method_name, method_index) in method_ordered_list {
+//         if method_name == "main" {
+//             continue;
+//         }
+//         let method_body = generate_method_body(method_name, processed_blocks, method_ordered_list, mapping, table);
+//         methods.push(method_body);
+//     }
+//     CodeSection {
+//         methods: methods,
+//         main: main_body,
+//     }
+// }

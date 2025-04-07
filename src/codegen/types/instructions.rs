@@ -1,6 +1,9 @@
+use crate::codegen::types::registers::ARGUMENT_REGISTERS;
+
 use super::immediates::Immediate;
 use super::labels::Label;
 use super::locations::Location;
+use super::registers::RegisterId;
 
 // Operand sizes affect instruction suffixes.
 #[derive(Debug, Clone, PartialEq)]
@@ -20,8 +23,47 @@ pub enum InstOpValue {
     Constant(Immediate),
 }
 
+impl InstOpValue {
+    pub fn make_location(location: Location) -> InstOpValue {
+        InstOpValue::Writable(location)
+    }
+
+    pub fn make_immediate(value: i32) -> InstOpValue {
+        InstOpValue::Constant(Immediate { value })
+    }
+
+    pub fn make_register(id: RegisterId) -> InstOpValue {
+        InstOpValue::Writable(Location::make_register(id))
+    }
+
+    pub fn make_rdi() -> InstOpValue {
+        InstOpValue::Writable(Location::make_rdi())
+    }
+
+    pub fn make_rax() -> InstOpValue {
+        InstOpValue::Writable(Location::make_rax())
+    }
+
+    pub fn make_rsp() -> InstOpValue {
+        InstOpValue::Writable(Location::make_rsp())
+    }
+
+    pub fn make_constant(name: String) -> InstOpValue {
+        InstOpValue::Writable(Location::make_constant(name))
+    }
+
+    pub fn make_stack_variable(offset: i32) -> InstOpValue {
+        InstOpValue::Writable(Location::make_stack_variable(offset))
+    }
+
+    pub fn make_array_pos(array_name: String) -> InstOpValue {
+        InstOpValue::Writable(Location::make_array_pos(array_name))
+    }
+}
+
 // TODO: validation that the suffix given matches the operands in the instruction
 // TODO: for now, we set all suffixes as None, but will need to change in future.
+// TODO: optional suffix
 #[derive(Debug, Clone, PartialEq)]
 pub enum Instruction {
     DataMovement {
@@ -46,6 +88,195 @@ pub enum Instruction {
     Comment(String),       // inline comments
 }
 
+// TODO: edit these once we start working with suffixes
+impl Instruction {
+    pub fn make_mov(source: InstOpValue, dest: Location) -> Instruction {
+        Instruction::DataMovement {
+            suffix: InstOpSize::QuadWord,
+            inst: DataMoveInst::Move { source, dest },
+        }
+    }
+
+    // Returns a sequence of instructions corresponding to moving source -> dest.
+    // In most cases, this returns a single instruction. But if both are memory locations, passes the value through %rax first.
+    pub fn move_sequence(source: InstOpValue, dest: Location) -> Vec<Instruction> {
+        match (&source, &dest) {
+            (InstOpValue::Writable(Location::Memory(_)), Location::Memory(_)) => {
+                // If both source and dest are memory locations, need to go through a register
+                vec![
+                    Instruction::make_mov(source.clone(), Location::make_rax()),
+                    Instruction::make_mov(InstOpValue::make_rax(), dest),
+                ]
+            }
+            _ => {
+                // Direct move is fine
+                vec![Instruction::make_mov(source, dest)]
+            }
+        }
+    }
+
+    pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
+        assert!(arg_num < 6);
+        Instruction::make_mov(source, Location::make_register(ARGUMENT_REGISTERS[arg_num]))
+    }
+
+    pub fn push_stack_dummy() -> Instruction {
+        Instruction::stack_push(InstOpValue::make_immediate(0))
+    }
+
+    pub fn move_to_rax(source: InstOpValue) -> Instruction {
+        Instruction::make_mov(source, Location::make_rax())
+    }
+
+    pub fn move_to_rcx(source: InstOpValue) -> Instruction {
+        Instruction::make_mov(source, Location::make_rcx())
+    }
+
+    pub fn rax_sign_extend() -> Instruction {
+        Instruction::DataMovement {
+            suffix: InstOpSize::QuadWord,
+            inst: DataMoveInst::ConvertQtoO,
+        }
+    }
+
+    pub fn move_to_rdi(source: InstOpValue) -> Instruction {
+        Instruction::make_mov(source, Location::make_rdi())
+    }
+
+    pub fn alloc_stack_var_space(num_vars: usize) -> Instruction {
+        Instruction::ArithOp {
+            suffix: InstOpSize::QuadWord,
+            inst: ArithOpInst::alloc_stack_var_space(num_vars),
+        }
+    }
+
+    pub fn dealloc_stack_var_space(num_vars: usize) -> Instruction {
+        Instruction::ArithOp {
+            suffix: InstOpSize::QuadWord,
+            inst: ArithOpInst::alloc_stack_var_space(num_vars),
+        }
+    }
+
+    pub fn move_to_stack(source: InstOpValue, offset: i32) -> Vec<Instruction> {
+        Instruction::move_sequence(source, Location::make_stack_variable(offset))
+    }
+
+    pub fn stack_push(source: InstOpValue) -> Instruction {
+        Instruction::DataMovement {
+            suffix: InstOpSize::QuadWord,
+            inst: DataMoveInst::stack_push(source),
+        }
+    }
+
+    pub fn stack_pop(dest: Location) -> Instruction {
+        Instruction::DataMovement {
+            suffix: InstOpSize::QuadWord,
+            inst: DataMoveInst::stack_pop(dest),
+        }
+    }
+
+    fn register_transfer(source: RegisterId, dest: RegisterId) -> Instruction {
+        Instruction::make_mov(
+            InstOpValue::make_register(source),
+            Location::make_register(dest),
+        )
+    }
+
+    // movq $0,
+    pub fn zero_rax() -> Instruction {
+        Instruction::make_mov(InstOpValue::make_immediate(0), Location::make_rax())
+    }
+
+    pub fn call_func(label: Label) -> Instruction {
+        Instruction::ProcCall(ProcCallInst::call_label(label))
+    }
+
+    pub fn pre_call_ritual() -> Vec<Instruction> {
+        // pushq %rbp
+        // movq  %rsp, %rbp
+        vec![
+            Instruction::Comment(String::from("pre-call ritual")),
+            Instruction::stack_push(InstOpValue::make_register(RegisterId::Rbp)),
+            Instruction::register_transfer(RegisterId::Rsp, RegisterId::Rbp),
+        ]
+    }
+
+    pub fn post_call_ritual() -> Vec<Instruction> {
+        // movq %rbp, %rsp
+        // popq %rbp
+        vec![
+            Instruction::Comment(String::from("post-call ritual")),
+            Instruction::register_transfer(RegisterId::Rbp, RegisterId::Rsp),
+            Instruction::stack_pop(Location::make_register(RegisterId::Rbp)),
+        ]
+    }
+
+    pub fn func_return() -> Instruction {
+        Instruction::ProcCall(ProcCallInst::Ret)
+    }
+
+    pub fn jump_to_label(label: Label) -> Instruction {
+        Instruction::Jump(JumpTarget::Label(label))
+    }
+
+    pub fn jump_if_zero(label: Label) -> Instruction {
+        Instruction::Conditional(CondInst::jump_if_zero(label))
+    }
+
+    pub fn reg_to_location(id: RegisterId, location: Location) -> Instruction {
+        Instruction::make_mov(InstOpValue::make_register(id), location)
+    }
+
+    pub fn idivide(source: InstOpValue) -> Instruction {
+        Instruction::ArithOp {
+            suffix: InstOpSize::QuadWord,
+            inst: ArithOpInst::Special {
+                op: SpecialOp::Divide,
+                source,
+            },
+        }
+    }
+
+    fn take_div_result(dest: Location, is_quotient: bool) -> Instruction {
+        let id = if is_quotient {
+            RegisterId::Rax
+        } else {
+            RegisterId::Rdx
+        };
+        Instruction::DataMovement {
+            suffix: InstOpSize::QuadWord,
+            inst: DataMoveInst::Move {
+                source: InstOpValue::make_register(id),
+                dest,
+            },
+        }
+    }
+
+    pub fn take_quotient(dest: Location) -> Instruction {
+        Self::take_div_result(dest, true)
+    }
+
+    pub fn take_remainder(dest: Location) -> Instruction {
+        Self::take_div_result(dest, false)
+    }
+
+    pub fn test_rax() -> Instruction {
+        Instruction::CompareTest {
+            op: ComparisonOp::Test,
+            source_2: InstOpValue::make_rax(),
+            source_1: InstOpValue::make_rax(),
+        }
+    }
+
+    pub fn test_rax_rcx() -> Instruction {
+        Instruction::CompareTest {
+            op: ComparisonOp::Test,
+            source_2: InstOpValue::make_rax(),
+            source_1: InstOpValue::make_rcx(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum DataMoveInst {
     Move { source: InstOpValue, dest: Location }, // mov S, D: move source to destination
@@ -58,6 +289,16 @@ pub enum DataMoveInst {
     ConvertWToD, // cwtl: convert word to doubleword (sign extend), %ax -> %eax
     ConvertDtoQ, // cltq: convert doubleword to quadword (sign extend), %eax -> %rax
     ConvertQtoO, // cqto: convert quadword to octoword, %rdx:%rax (TODO: is this sign extended? yes i think)
+}
+
+impl DataMoveInst {
+    fn stack_push(source: InstOpValue) -> DataMoveInst {
+        DataMoveInst::PushOntoStack { source }
+    }
+
+    fn stack_pop(dest: Location) -> DataMoveInst {
+        DataMoveInst::PopOffStack { dest }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -80,6 +321,27 @@ pub enum ArithOpInst {
         op: SpecialOp,
         source: InstOpValue,
     },
+}
+
+impl ArithOpInst {
+    // TODO: fix past Phase 3
+    pub fn alloc_stack_var_space(num_vars: usize) -> ArithOpInst {
+        let num_bytes = 4 * num_vars;
+        ArithOpInst::Binary {
+            op: BinaryOp::Subtract,
+            source: InstOpValue::make_immediate(num_bytes as i32),
+            dest: Location::make_rsp(),
+        }
+    }
+
+    pub fn dealloc_stack_var_space(num_vars: usize) -> ArithOpInst {
+        let num_bytes = 4 * num_vars;
+        ArithOpInst::Binary {
+            op: BinaryOp::Add,
+            source: InstOpValue::make_immediate(num_bytes as i32),
+            dest: Location::make_rsp(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -149,6 +411,15 @@ pub enum CondInst {
     },
 }
 
+impl CondInst {
+    pub fn jump_if_zero(label: Label) -> CondInst {
+        CondInst::Jump {
+            req: CondCodeReq::NotZero,
+            label,
+        }
+    }
+}
+
 // Here, we don't need to make a distinction between signed and unsigned, because Decaf doesn't have signed numeric types
 // Used for set, jump, and move instructions.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -184,21 +455,15 @@ pub enum ProcCallInst {
     Ret,              // pop return address from stack, jump there
 }
 
+impl ProcCallInst {
+    pub fn call_label(label: Label) -> ProcCallInst {
+        ProcCallInst::Call(JumpTarget::Label(label))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum DirectiveInst {
     StringAlloc { name: String, value: String },
     ArrayAlloc { name: String, length: usize },
     VarAlloc { name: String },
 }
-
-// impl Instruction {
-//     pub fn stack_pointer_decr(offset: i32) -> Instruction {
-//         Instruction::ArithOp {
-//             suffix: InstOpSize::QuadWord,
-//             inst: ArithOpInst::Binary {
-//                 op: BinaryOp::Subtract,
-
-//             }
-//         }
-//     }
-// }

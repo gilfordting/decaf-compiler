@@ -1,8 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{
-    memory::{MemoryLocation, MemoryOffset},
-    registers::Register,
+    memory::MemoryLocation,
+    registers::{Register, RegisterId},
 };
 
 // For regular labels, use MemoryLocation
@@ -13,62 +13,187 @@ pub enum Location {
 }
 
 impl Location {
-    // for global constants
-    pub fn make_constant(name: String) -> Location {
-        Location::Memory(MemoryLocation {
-            offset: MemoryOffset::ArrayBase(name.clone()),
-            base: None,
-            index: None,
-            scale: None,
-        })
+    // Accessing registers straightaway
+    pub fn make_register(id: RegisterId) -> Location {
+        Location::Register(Register::make(id))
     }
 
-    // for local variables; 
-    pub fn make_variable(location: i32) -> Location {
-        Location::Memory(MemoryLocation{
-            offset: MemoryOffset::Constant(location)
-        })
+    pub fn make_rdi() -> Location {
+        Location::Register(Register::make_rdi())
+    }
+
+    pub fn make_rax() -> Location {
+        Location::Register(Register::make_rax())
+    }
+
+    pub fn make_rcx() -> Location {
+        Location::Register(Register::make_rcx())
+    }
+
+    pub fn make_rsp() -> Location {
+        Location::Register(Register::make_rsp())
+    }
+
+    // Global constants
+    pub fn make_constant(name: String) -> Location {
+        Location::Memory(MemoryLocation::make_global(name))
+    }
+
+    // Local variables
+    pub fn make_stack_variable(offset: i32) -> Location {
+        Location::Memory(MemoryLocation::make_offset_stack(offset))
+    }
+
+    // Array indexing -- assumes index is stored in %rdi
+    pub fn make_array_pos(array_name: String) -> Location {
+        Location::Memory(MemoryLocation::make_array_indexed(array_name))
+    }
+}
+
+// For the purposes of stack allocation, a "group of variables" can either be a collection of non-array variables, or a single array
+enum VarGroup {
+    Array { base_name: String, length: usize },
+    VarSequence { names: Vec<String> },
+}
+
+impl VarGroup {
+    fn num_vars(&self) -> usize {
+        match self {
+            VarGroup::VarSequence { names } => names.len(),
+            VarGroup::Array { length: size, .. } => *size,
+        }
+    }
+
+    fn collect_names(&self) -> Vec<String> {
+        match self {
+            VarGroup::VarSequence { names } => names.clone(),
+            VarGroup::Array { base_name, .. } => vec![base_name.clone()],
+        }
     }
 }
 
 pub struct AsmLookupTable {
-    locations: HashMap<String, Location>,
+    constants: HashSet<String>,        // global constants
+    var_groups: Vec<VarGroup>, // stack grows from top down; the order of the variables here goes bottom up (so offset 0, then 8, then 16, etc)
+    locations: HashMap<String, usize>, // mapping of variable name to index of its group in var_groups
+}
+
+impl Default for AsmLookupTable {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 // This data structure needs to be able to take in mappings of (unique) variable names to memory locations. For now, these are just stack locations.
 // If a new batch of variables needs to be allocated on the stack, the stack pointer is decremented.
 // This data structure needs to be able to get the location of previous variables under this new stack.
-// For example, suppose we store x at -4(%rsp). Then if we decrement %rsp, asking for the stack location of x should not return -4(%rsp) again, but something that's consistent with the new stack pointer.
+// For example, suppose we store x at -4(%rsp). Then if we decrement %rsp, asking for the stack location of x should not return -4(%rsp) again, but instead something that's consistent with the new stack pointer.
+
+// TODO: make sure all the indexing stuff is correct. it might be off
+// TODO: be careful about empty arrays being passed in
 impl AsmLookupTable {
     pub fn new() -> Self {
         Self {
+            constants: HashSet::new(),
+            var_groups: Vec::new(),
             locations: HashMap::new(),
         }
     }
 
+    // Constants: global constants, strings, arrays
+    pub fn save_constant(&mut self, name: String) {
+        // If we try to insert and it turns it out was already there, we should complain
+        if !self.constants.insert(name.clone()) {
+            panic!("Constant {} already exists", name);
+        }
+    }
+
+    // TODO: adjust past phase 3
+    // Get the *stack* location of a given variable name.
+    // If an array name is passed in, returns base address.
     pub fn get_var_location(&self, name: String) -> Location {
-        self.locations
+        // First, check if this is a global constant
+        if self.constants.contains(&name) {
+            return Location::make_constant(name);
+        }
+        // Find the index of the variable group this index is in; it might be in the past
+        let group_index = *self
+            .locations
             .get(&name)
-            .expect("Variable not found")
-            .clone()
+            .unwrap_or_else(|| panic!("Variable {} not previously allocated", name));
+        let total_offset = {
+            let base_offset = self.var_groups[group_index + 1..]
+                .iter()
+                .map(|group| group.num_vars())
+                .sum::<usize>();
+            let var_group = &self.var_groups[group_index];
+            let var_index = var_group
+                .collect_names()
+                .iter()
+                .position(|n| n == &name)
+                .expect("Variable not found in group");
+            base_offset + var_index
+        };
+        Location::make_stack_variable(8 * total_offset as i32)
     }
 
+    // All variable names in `names` must be *entirely new* names.
+    pub fn allocate_vars(&mut self, names: Vec<String>) {
+        // First, verify all names are new
+        for name in &names {
+            assert!(
+                !self.locations.contains_key(name),
+                "Regular variable {} already has a location binding",
+                name
+            );
+        }
 
-    pub fn add_var_batch(&mut self, mappings: Vec<(String, Location)) {
+        // Create new group and add to var_groups
+        let new_group = VarGroup::VarSequence {
+            names: names.clone(),
+        };
+        let group_index = self.var_groups.len();
+        self.var_groups.push(new_group);
 
+        // Add mappings to locations HashMap
+        for name in names {
+            self.locations.insert(name, group_index);
+        }
     }
 
-    pub fn set_var_location(&mut self, name: String, location: Location) {
+    pub fn allocate_array(&mut self, name: String, length: usize) {
         assert!(
             !self.locations.contains_key(&name),
-            "Variable {} already has a location binding",
+            "Array variable {} already has a location binding",
             name
         );
-        self.locations.insert(name, location);
+
+        // Create new group; add to var_groups and locations
+        let new_group = VarGroup::Array {
+            base_name: name.clone(),
+            length,
+        };
+        let group_index = self.var_groups.len();
+        self.var_groups.push(new_group);
+        self.locations.insert(name, group_index);
+    }
+
+    // This must be called in an order consistent in the way allocate_* was called
+    pub fn deallocate_latest(&mut self) {
+        // Get all names from the last group
+        let last_group = self
+            .var_groups
+            .pop()
+            .expect("No variable groups to deallocate");
+
+        // Remove all mappings for those names and verify they exist
+        for name in last_group.collect_names() {
+            assert!(
+                self.locations.contains_key(&name),
+                "Variable {} not found in locations map - inconsistent state",
+                name
+            );
+            self.locations.remove(&name);
+        }
     }
 }
-
-// pub enum LocOrFlags {
-//     Location(Location),
-//     Flags,
-// }
