@@ -1,0 +1,131 @@
+AstProgram {
+    imports: [
+        AstImport {
+            name: "print",
+            location: SourceLocation {
+                line: 3,
+                column: 8,
+            },
+        },
+    ],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "i",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 6,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    ForLoop(
+                        AstForLoop {
+                            loop_var: "i",
+                            initial_val: Literal(
+                                Int {
+                                    raw_str: "0",
+                                    location: SourceLocation {
+                                        line: 7,
+                                        column: 14,
+                                    },
+                                },
+                            ),
+                            loop_check: BinaryOp {
+                                op: Plus,
+                                left: Literal(
+                                    Int {
+                                        raw_str: "34",
+                                        location: SourceLocation {
+                                            line: 7,
+                                            column: 17,
+                                        },
+                                    },
+                                ),
+                                right: Literal(
+                                    Int {
+                                        raw_str: "69",
+                                        location: SourceLocation {
+                                            line: 7,
+                                            column: 22,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 7,
+                                    column: 20,
+                                },
+                            },
+                            loop_update: Increment {
+                                var: Variable {
+                                    name: "i",
+                                    location: SourceLocation {
+                                        line: 7,
+                                        column: 26,
+                                    },
+                                },
+                                op: Increment,
+                            },
+                            loop_body: AstBlock {
+                                fields: [],
+                                statements: [
+                                    MethodCall(
+                                        AstMethodCall {
+                                            name: "print",
+                                            args: [
+                                                StringLiteral {
+                                                    raw_str: "\"bad loop check\"",
+                                                    location: SourceLocation {
+                                                        line: 8,
+                                                        column: 15,
+                                                    },
+                                                },
+                                            ],
+                                            location: SourceLocation {
+                                                line: 8,
+                                                column: 9,
+                                            },
+                                        },
+                                    ),
+                                ],
+                                location: SourceLocation {
+                                    line: 7,
+                                    column: 31,
+                                },
+                            },
+                            location: SourceLocation {
+                                line: 7,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 5,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 7, column 5: Type mismatch, expected 'boolean' but found 'int'

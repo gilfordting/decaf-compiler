@@ -1,0 +1,416 @@
+AstProgram {
+    imports: [],
+    fields: [
+        AstFieldDecl {
+            type_name: Long,
+            vars: [
+                AstVariable {
+                    name: "time",
+                    array_size: None,
+                    location: SourceLocation {
+                        line: 1,
+                        column: 6,
+                    },
+                },
+            ],
+            location: SourceLocation {
+                line: 1,
+                column: 1,
+            },
+        },
+    ],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "calc",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "i",
+                    location: SourceLocation {
+                        line: 4,
+                        column: 15,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "time",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 5,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "time",
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Location(
+                                Variable {
+                                    name: "i",
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 4,
+                    column: 18,
+                },
+            },
+            location: SourceLocation {
+                line: 4,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 9,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 9,
+                column: 6,
+            },
+        },
+    ],
+}
+IrProgram {
+    global_symbols: SymbolTable {
+        symbols: {
+            "calc": Method(
+                MethodDescriptor {
+                    return_type: Void,
+                    params: [
+                        (
+                            "i",
+                            Int,
+                        ),
+                    ],
+                    location: SourceLocation {
+                        line: 4,
+                        column: 6,
+                    },
+                },
+            ),
+            "time": Variable(
+                VariableDescriptor {
+                    var_type: Long,
+                    is_array: false,
+                    array_size: None,
+                    location: SourceLocation {
+                        line: 1,
+                        column: 6,
+                    },
+                },
+            ),
+            "main": Method(
+                MethodDescriptor {
+                    return_type: Void,
+                    params: [],
+                    location: SourceLocation {
+                        line: 9,
+                        column: 6,
+                    },
+                },
+            ),
+        },
+        parent: None,
+    },
+    methods: [
+        IrMethodDef {
+            name: "calc",
+            descriptor: MethodDescriptor {
+                return_type: Void,
+                params: [
+                    (
+                        "i",
+                        Int,
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 4,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {
+                    "i": Variable(
+                        VariableDescriptor {
+                            var_type: Int,
+                            is_array: false,
+                            array_size: None,
+                            location: SourceLocation {
+                                line: 4,
+                                column: 15,
+                            },
+                        },
+                    ),
+                },
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "calc": Method(
+                                MethodDescriptor {
+                                    return_type: Void,
+                                    params: [
+                                        (
+                                            "i",
+                                            Int,
+                                        ),
+                                    ],
+                                    location: SourceLocation {
+                                        line: 4,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "time": Variable(
+                                VariableDescriptor {
+                                    var_type: Long,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 1,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {
+                        "time": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 9,
+                                },
+                            },
+                        ),
+                        "i": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 15,
+                                },
+                            },
+                        ),
+                    },
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "calc": Method(
+                                    MethodDescriptor {
+                                        return_type: Void,
+                                        params: [
+                                            (
+                                                "i",
+                                                Int,
+                                            ),
+                                        ],
+                                        location: SourceLocation {
+                                            line: 4,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "time": Variable(
+                                    VariableDescriptor {
+                                        var_type: Long,
+                                        is_array: false,
+                                        array_size: None,
+                                        location: SourceLocation {
+                                            line: 1,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    Assignment(
+                        IrAssignment {
+                            target: Variable {
+                                name: "time",
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 5,
+                                        column: 9,
+                                    },
+                                },
+                            },
+                            value: Location(
+                                Variable {
+                                    name: "i",
+                                    descriptor: VariableDescriptor {
+                                        var_type: Int,
+                                        is_array: false,
+                                        array_size: None,
+                                        location: SourceLocation {
+                                            line: 4,
+                                            column: 15,
+                                        },
+                                    },
+                                },
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                ],
+            },
+        },
+        IrMethodDef {
+            name: "main",
+            descriptor: MethodDescriptor {
+                return_type: Void,
+                params: [],
+                location: SourceLocation {
+                    line: 9,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "calc": Method(
+                                MethodDescriptor {
+                                    return_type: Void,
+                                    params: [
+                                        (
+                                            "i",
+                                            Int,
+                                        ),
+                                    ],
+                                    location: SourceLocation {
+                                        line: 4,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "time": Variable(
+                                VariableDescriptor {
+                                    var_type: Long,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 1,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "main": Method(
+                                MethodDescriptor {
+                                    return_type: Void,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 9,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {},
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "calc": Method(
+                                    MethodDescriptor {
+                                        return_type: Void,
+                                        params: [
+                                            (
+                                                "i",
+                                                Int,
+                                            ),
+                                        ],
+                                        location: SourceLocation {
+                                            line: 4,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "time": Variable(
+                                    VariableDescriptor {
+                                        var_type: Long,
+                                        is_array: false,
+                                        array_size: None,
+                                        location: SourceLocation {
+                                            line: 1,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "main": Method(
+                                    MethodDescriptor {
+                                        return_type: Void,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 9,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [],
+            },
+        },
+    ],
+}

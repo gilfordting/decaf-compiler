@@ -1,0 +1,143 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Bool,
+                        vars: [
+                            AstVariable {
+                                name: "i",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 4,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "count",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 5,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    ForLoop(
+                        AstForLoop {
+                            loop_var: "i",
+                            initial_val: Literal(
+                                Bool {
+                                    value: True,
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 14,
+                                    },
+                                },
+                            ),
+                            loop_check: Location(
+                                Variable {
+                                    name: "i",
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 20,
+                                    },
+                                },
+                            ),
+                            loop_update: EqualAssign {
+                                var: Variable {
+                                    name: "i",
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 23,
+                                    },
+                                },
+                                op: Equal,
+                                value: Negation {
+                                    op: Logical,
+                                    expr: Location(
+                                        Variable {
+                                            name: "i",
+                                            location: SourceLocation {
+                                                line: 6,
+                                                column: 28,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 27,
+                                    },
+                                },
+                            },
+                            loop_body: AstBlock {
+                                fields: [],
+                                statements: [
+                                    Assignment(
+                                        EqualAssign {
+                                            var: Variable {
+                                                name: "count",
+                                                location: SourceLocation {
+                                                    line: 7,
+                                                    column: 9,
+                                                },
+                                            },
+                                            op: Equal,
+                                            value: Literal(
+                                                Int {
+                                                    raw_str: "5",
+                                                    location: SourceLocation {
+                                                        line: 7,
+                                                        column: 17,
+                                                    },
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                ],
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 31,
+                                },
+                            },
+                            location: SourceLocation {
+                                line: 6,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 3,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 3,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 6, column 5: Type mismatch, expected 'int' but found 'boolean'

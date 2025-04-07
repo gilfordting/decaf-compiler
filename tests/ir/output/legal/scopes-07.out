@@ -1,0 +1,354 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "i",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 2,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 2,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    ForLoop(
+                        AstForLoop {
+                            loop_var: "i",
+                            initial_val: Literal(
+                                Int {
+                                    raw_str: "0",
+                                    location: SourceLocation {
+                                        line: 3,
+                                        column: 14,
+                                    },
+                                },
+                            ),
+                            loop_check: BinaryOp {
+                                op: LessThan,
+                                left: Location(
+                                    Variable {
+                                        name: "i",
+                                        location: SourceLocation {
+                                            line: 3,
+                                            column: 17,
+                                        },
+                                    },
+                                ),
+                                right: Literal(
+                                    Int {
+                                        raw_str: "100",
+                                        location: SourceLocation {
+                                            line: 3,
+                                            column: 21,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 19,
+                                },
+                            },
+                            loop_update: Increment {
+                                var: Variable {
+                                    name: "i",
+                                    location: SourceLocation {
+                                        line: 3,
+                                        column: 26,
+                                    },
+                                },
+                                op: Increment,
+                            },
+                            loop_body: AstBlock {
+                                fields: [
+                                    AstFieldDecl {
+                                        type_name: Int,
+                                        vars: [
+                                            AstVariable {
+                                                name: "i",
+                                                array_size: None,
+                                                location: SourceLocation {
+                                                    line: 4,
+                                                    column: 13,
+                                                },
+                                            },
+                                        ],
+                                        location: SourceLocation {
+                                            line: 4,
+                                            column: 9,
+                                        },
+                                    },
+                                ],
+                                statements: [],
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 31,
+                                },
+                            },
+                            location: SourceLocation {
+                                line: 3,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 1,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 1,
+                column: 6,
+            },
+        },
+    ],
+}
+IrProgram {
+    global_symbols: SymbolTable {
+        symbols: {
+            "main": Method(
+                MethodDescriptor {
+                    return_type: Void,
+                    params: [],
+                    location: SourceLocation {
+                        line: 1,
+                        column: 6,
+                    },
+                },
+            ),
+        },
+        parent: None,
+    },
+    methods: [
+        IrMethodDef {
+            name: "main",
+            descriptor: MethodDescriptor {
+                return_type: Void,
+                params: [],
+                location: SourceLocation {
+                    line: 1,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "main": Method(
+                                MethodDescriptor {
+                                    return_type: Void,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 1,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {
+                        "i": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 2,
+                                    column: 9,
+                                },
+                            },
+                        ),
+                    },
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "main": Method(
+                                    MethodDescriptor {
+                                        return_type: Void,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 1,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    ForLoop(
+                        IrForLoop {
+                            loop_var: Variable {
+                                name: "i",
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 2,
+                                        column: 9,
+                                    },
+                                },
+                            },
+                            initial_val: Literal(
+                                IrLiteral {
+                                    value: Int(
+                                        0,
+                                    ),
+                                    resolved_type: Int,
+                                },
+                            ),
+                            condition: BinaryOp {
+                                op: Comparison(
+                                    LessThan,
+                                ),
+                                left: Location(
+                                    Variable {
+                                        name: "i",
+                                        descriptor: VariableDescriptor {
+                                            var_type: Int,
+                                            is_array: false,
+                                            array_size: None,
+                                            location: SourceLocation {
+                                                line: 2,
+                                                column: 9,
+                                            },
+                                        },
+                                    },
+                                ),
+                                right: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            100,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                resolved_type: Bool,
+                            },
+                            update: IrAssignment {
+                                target: Variable {
+                                    name: "i",
+                                    descriptor: VariableDescriptor {
+                                        var_type: Int,
+                                        is_array: false,
+                                        array_size: None,
+                                        location: SourceLocation {
+                                            line: 2,
+                                            column: 9,
+                                        },
+                                    },
+                                },
+                                value: BinaryOp {
+                                    op: Arithmetic(
+                                        Add,
+                                    ),
+                                    left: Location(
+                                        Variable {
+                                            name: "i",
+                                            descriptor: VariableDescriptor {
+                                                var_type: Int,
+                                                is_array: false,
+                                                array_size: None,
+                                                location: SourceLocation {
+                                                    line: 2,
+                                                    column: 9,
+                                                },
+                                            },
+                                        },
+                                    ),
+                                    right: Literal(
+                                        IrLiteral {
+                                            value: Int(
+                                                1,
+                                            ),
+                                            resolved_type: Int,
+                                        },
+                                    ),
+                                    resolved_type: Int,
+                                },
+                                resolved_type: Int,
+                            },
+                            body: IrBlock {
+                                local_symbols: SymbolTable {
+                                    symbols: {
+                                        "i": Variable(
+                                            VariableDescriptor {
+                                                var_type: Int,
+                                                is_array: false,
+                                                array_size: None,
+                                                location: SourceLocation {
+                                                    line: 4,
+                                                    column: 13,
+                                                },
+                                            },
+                                        ),
+                                    },
+                                    parent: Some(
+                                        SymbolTable {
+                                            symbols: {
+                                                "i": Variable(
+                                                    VariableDescriptor {
+                                                        var_type: Int,
+                                                        is_array: false,
+                                                        array_size: None,
+                                                        location: SourceLocation {
+                                                            line: 2,
+                                                            column: 9,
+                                                        },
+                                                    },
+                                                ),
+                                            },
+                                            parent: Some(
+                                                SymbolTable {
+                                                    symbols: {
+                                                        "main": Method(
+                                                            MethodDescriptor {
+                                                                return_type: Void,
+                                                                params: [],
+                                                                location: SourceLocation {
+                                                                    line: 1,
+                                                                    column: 6,
+                                                                },
+                                                            },
+                                                        ),
+                                                    },
+                                                    parent: None,
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                                statements: [],
+                            },
+                        },
+                    ),
+                ],
+            },
+        },
+    ],
+}

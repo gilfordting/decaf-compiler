@@ -1,7 +1,7 @@
 use crate::{
     cfg::types::*,
     codegen::{
-        traits::Assemble,
+        traits::{Assemble, ToX86},
         types::{
             immediates::Immediate,
             instructions::*,
@@ -64,12 +64,20 @@ fn arith_inst_sequence(
     let mut instructions = Vec::new();
     // If we need to do division, logic is different
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
+        instructions.push(Instruction::Comment(format!(
+            "{} <- {} divop {}",
+            dest_location.to_x86(),
+            left.to_x86(),
+            right.to_x86(),
+        )));
         // Here, we will need the idiv instruction, which will overwrite %rax and %rdx. Move the left operand into the %rax register.
         instructions.push(Instruction::move_to_rax(left.clone()));
         // Sign-extend %rax into %rdx:%rax
         instructions.push(Instruction::rax_sign_extend());
-        // Use idiv, dividing %rax by right
-        instructions.push(Instruction::idivide(right.clone()));
+        // Move the right source into %rcx
+        instructions.push(Instruction::move_to_rcx(right.clone()));
+        // Use idiv, dividing %rax by %rcx
+        instructions.push(Instruction::idivide(InstOpValue::make_rcx()));
         // Take %rax for quotient and %rdx for remainder
         instructions.push(match op {
             IrArithmeticOp::Divide => Instruction::take_quotient(dest_location.clone()),
@@ -80,12 +88,11 @@ fn arith_inst_sequence(
     }
 
     // Otherwise, we don't need to modify any locations beyond what was passed in.
-    // Move the left operand into the destination location
-    instructions.extend(Instruction::move_sequence(
-        left.clone(),
-        dest_location.clone(),
-    ));
-    // Perform the requisite instruction on the destination location
+    // Move the left operand into %rax
+    instructions.push(Instruction::move_to_rax(left.clone()));
+    // Move the right operand into %rcx
+    instructions.push(Instruction::move_to_rcx(right.clone()));
+    // Perform the instruction on rax and rcx -- result stored in rax
     instructions.push(Instruction::ArithOp {
         suffix: InstOpSize::QuadWord,
         inst: ArithOpInst::Binary {
@@ -95,10 +102,15 @@ fn arith_inst_sequence(
                 IrArithmeticOp::Multiply => BinaryOp::Multiply,
                 _ => unreachable!(), // div and modulo already covered
             },
-            source: right.clone(),
-            dest: dest_location.clone(),
+            source: InstOpValue::make_rcx(),
+            dest: Location::make_rax(),
         },
     });
+    // Move rax to dest location
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_rax(),
+        dest_location.clone(),
+    ));
 
     instructions
 }

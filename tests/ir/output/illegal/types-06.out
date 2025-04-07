@@ -1,0 +1,77 @@
+AstProgram {
+    imports: [
+        AstImport {
+            name: "print",
+            location: SourceLocation {
+                line: 3,
+                column: 8,
+            },
+        },
+    ],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    WhileLoop(
+                        AstWhileLoop {
+                            condition: Literal(
+                                Int {
+                                    raw_str: "1",
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                            body: AstBlock {
+                                fields: [],
+                                statements: [
+                                    MethodCall(
+                                        AstMethodCall {
+                                            name: "print",
+                                            args: [
+                                                StringLiteral {
+                                                    raw_str: "\"should never get here\"",
+                                                    location: SourceLocation {
+                                                        line: 7,
+                                                        column: 15,
+                                                    },
+                                                },
+                                            ],
+                                            location: SourceLocation {
+                                                line: 7,
+                                                column: 9,
+                                            },
+                                        },
+                                    ),
+                                ],
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 15,
+                                },
+                            },
+                            location: SourceLocation {
+                                line: 6,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 5,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 6, column 5: Type mismatch, expected 'boolean' but found 'int'

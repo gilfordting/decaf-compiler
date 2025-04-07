@@ -1,0 +1,112 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 2,
+                                    column: 9,
+                                },
+                            },
+                            AstVariable {
+                                name: "b",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 2,
+                                    column: 12,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 2,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Long,
+                        vars: [
+                            AstVariable {
+                                name: "c",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 3,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "c",
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Cast {
+                                type_name: Long,
+                                expr: BinaryOp {
+                                    op: LessThan,
+                                    left: Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 4,
+                                                column: 14,
+                                            },
+                                        },
+                                    ),
+                                    right: Location(
+                                        Variable {
+                                            name: "b",
+                                            location: SourceLocation {
+                                                line: 4,
+                                                column: 18,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 4,
+                                        column: 16,
+                                    },
+                                },
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 9,
+                                },
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 1,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 1,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 4, column 9: Invalid cast from 'boolean' to 'long'

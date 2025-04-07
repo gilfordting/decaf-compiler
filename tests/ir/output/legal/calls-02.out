@@ -1,0 +1,1091 @@
+AstProgram {
+    imports: [
+        AstImport {
+            name: "print",
+            location: SourceLocation {
+                line: 2,
+                column: 8,
+            },
+        },
+        AstImport {
+            name: "torch",
+            location: SourceLocation {
+                line: 3,
+                column: 8,
+            },
+        },
+        AstImport {
+            name: "random",
+            location: SourceLocation {
+                line: 4,
+                column: 8,
+            },
+        },
+    ],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Int,
+            name: "func",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                Literal(
+                                    Int {
+                                        raw_str: "0",
+                                        location: SourceLocation {
+                                            line: 7,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                            ),
+                            location: SourceLocation {
+                                line: 7,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 6,
+                    column: 12,
+                },
+            },
+            location: SourceLocation {
+                line: 6,
+                column: 5,
+            },
+        },
+        AstMethodDef {
+            return_type: Bool,
+            name: "isZero",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "i",
+                    location: SourceLocation {
+                        line: 10,
+                        column: 17,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                BinaryOp {
+                                    op: Equal,
+                                    left: Location(
+                                        Variable {
+                                            name: "i",
+                                            location: SourceLocation {
+                                                line: 11,
+                                                column: 12,
+                                            },
+                                        },
+                                    ),
+                                    right: Literal(
+                                        Int {
+                                            raw_str: "0",
+                                            location: SourceLocation {
+                                                line: 11,
+                                                column: 17,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 11,
+                                        column: 14,
+                                    },
+                                },
+                            ),
+                            location: SourceLocation {
+                                line: 11,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 10,
+                    column: 20,
+                },
+            },
+            location: SourceLocation {
+                line: 10,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 15,
+                                    column: 9,
+                                },
+                            },
+                            AstVariable {
+                                name: "b",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 15,
+                                    column: 12,
+                                },
+                            },
+                            AstVariable {
+                                name: "c",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 15,
+                                            column: 17,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 15,
+                                    column: 15,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 15,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "seed",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 16,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 16,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Bool,
+                        vars: [
+                            AstVariable {
+                                name: "condition",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 17,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 17,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    MethodCall(
+                        AstMethodCall {
+                            name: "print",
+                            args: [
+                                StringLiteral {
+                                    raw_str: "\"hello there\"",
+                                    location: SourceLocation {
+                                        line: 18,
+                                        column: 11,
+                                    },
+                                },
+                            ],
+                            location: SourceLocation {
+                                line: 18,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    MethodCall(
+                        AstMethodCall {
+                            name: "torch",
+                            args: [
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 19,
+                                                column: 11,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "b",
+                                            location: SourceLocation {
+                                                line: 19,
+                                                column: 14,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "c",
+                                            location: SourceLocation {
+                                                line: 19,
+                                                column: 17,
+                                            },
+                                        },
+                                    ),
+                                ),
+                            ],
+                            location: SourceLocation {
+                                line: 19,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "seed",
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "random",
+                                    args: [
+                                        Expression(
+                                            Location(
+                                                Variable {
+                                                    name: "a",
+                                                    location: SourceLocation {
+                                                        line: 20,
+                                                        column: 19,
+                                                    },
+                                                },
+                                            ),
+                                        ),
+                                        Expression(
+                                            Location(
+                                                Variable {
+                                                    name: "b",
+                                                    location: SourceLocation {
+                                                        line: 20,
+                                                        column: 22,
+                                                    },
+                                                },
+                                            ),
+                                        ),
+                                    ],
+                                    location: SourceLocation {
+                                        line: 20,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "a",
+                                location: SourceLocation {
+                                    line: 21,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "func",
+                                    args: [],
+                                    location: SourceLocation {
+                                        line: 21,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "condition",
+                                location: SourceLocation {
+                                    line: 22,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "isZero",
+                                    args: [
+                                        Expression(
+                                            Location(
+                                                Variable {
+                                                    name: "a",
+                                                    location: SourceLocation {
+                                                        line: 22,
+                                                        column: 24,
+                                                    },
+                                                },
+                                            ),
+                                        ),
+                                    ],
+                                    location: SourceLocation {
+                                        line: 22,
+                                        column: 17,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 14,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 14,
+                column: 6,
+            },
+        },
+    ],
+}
+IrProgram {
+    global_symbols: SymbolTable {
+        symbols: {
+            "torch": Import(
+                SourceLocation {
+                    line: 3,
+                    column: 8,
+                },
+            ),
+            "print": Import(
+                SourceLocation {
+                    line: 2,
+                    column: 8,
+                },
+            ),
+            "random": Import(
+                SourceLocation {
+                    line: 4,
+                    column: 8,
+                },
+            ),
+            "isZero": Method(
+                MethodDescriptor {
+                    return_type: Bool,
+                    params: [
+                        (
+                            "i",
+                            Int,
+                        ),
+                    ],
+                    location: SourceLocation {
+                        line: 10,
+                        column: 6,
+                    },
+                },
+            ),
+            "main": Method(
+                MethodDescriptor {
+                    return_type: Void,
+                    params: [],
+                    location: SourceLocation {
+                        line: 14,
+                        column: 6,
+                    },
+                },
+            ),
+            "func": Method(
+                MethodDescriptor {
+                    return_type: Int,
+                    params: [],
+                    location: SourceLocation {
+                        line: 6,
+                        column: 5,
+                    },
+                },
+            ),
+        },
+        parent: None,
+    },
+    methods: [
+        IrMethodDef {
+            name: "func",
+            descriptor: MethodDescriptor {
+                return_type: Int,
+                params: [],
+                location: SourceLocation {
+                    line: 6,
+                    column: 5,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "torch": Import(
+                                SourceLocation {
+                                    line: 3,
+                                    column: 8,
+                                },
+                            ),
+                            "print": Import(
+                                SourceLocation {
+                                    line: 2,
+                                    column: 8,
+                                },
+                            ),
+                            "random": Import(
+                                SourceLocation {
+                                    line: 4,
+                                    column: 8,
+                                },
+                            ),
+                            "func": Method(
+                                MethodDescriptor {
+                                    return_type: Int,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 5,
+                                    },
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {},
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "torch": Import(
+                                    SourceLocation {
+                                        line: 3,
+                                        column: 8,
+                                    },
+                                ),
+                                "print": Import(
+                                    SourceLocation {
+                                        line: 2,
+                                        column: 8,
+                                    },
+                                ),
+                                "random": Import(
+                                    SourceLocation {
+                                        line: 4,
+                                        column: 8,
+                                    },
+                                ),
+                                "func": Method(
+                                    MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    Return(
+                        IrReturn {
+                            value: Some(
+                                Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            0,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                ],
+            },
+        },
+        IrMethodDef {
+            name: "isZero",
+            descriptor: MethodDescriptor {
+                return_type: Bool,
+                params: [
+                    (
+                        "i",
+                        Int,
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 10,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {
+                    "i": Variable(
+                        VariableDescriptor {
+                            var_type: Int,
+                            is_array: false,
+                            array_size: None,
+                            location: SourceLocation {
+                                line: 10,
+                                column: 17,
+                            },
+                        },
+                    ),
+                },
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "torch": Import(
+                                SourceLocation {
+                                    line: 3,
+                                    column: 8,
+                                },
+                            ),
+                            "print": Import(
+                                SourceLocation {
+                                    line: 2,
+                                    column: 8,
+                                },
+                            ),
+                            "random": Import(
+                                SourceLocation {
+                                    line: 4,
+                                    column: 8,
+                                },
+                            ),
+                            "isZero": Method(
+                                MethodDescriptor {
+                                    return_type: Bool,
+                                    params: [
+                                        (
+                                            "i",
+                                            Int,
+                                        ),
+                                    ],
+                                    location: SourceLocation {
+                                        line: 10,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "func": Method(
+                                MethodDescriptor {
+                                    return_type: Int,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 5,
+                                    },
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {
+                        "i": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 10,
+                                    column: 17,
+                                },
+                            },
+                        ),
+                    },
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "torch": Import(
+                                    SourceLocation {
+                                        line: 3,
+                                        column: 8,
+                                    },
+                                ),
+                                "print": Import(
+                                    SourceLocation {
+                                        line: 2,
+                                        column: 8,
+                                    },
+                                ),
+                                "random": Import(
+                                    SourceLocation {
+                                        line: 4,
+                                        column: 8,
+                                    },
+                                ),
+                                "isZero": Method(
+                                    MethodDescriptor {
+                                        return_type: Bool,
+                                        params: [
+                                            (
+                                                "i",
+                                                Int,
+                                            ),
+                                        ],
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "func": Method(
+                                    MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    Return(
+                        IrReturn {
+                            value: Some(
+                                BinaryOp {
+                                    op: Equal(
+                                        Equal,
+                                    ),
+                                    left: Location(
+                                        Variable {
+                                            name: "i",
+                                            descriptor: VariableDescriptor {
+                                                var_type: Int,
+                                                is_array: false,
+                                                array_size: None,
+                                                location: SourceLocation {
+                                                    line: 10,
+                                                    column: 17,
+                                                },
+                                            },
+                                        },
+                                    ),
+                                    right: Literal(
+                                        IrLiteral {
+                                            value: Int(
+                                                0,
+                                            ),
+                                            resolved_type: Int,
+                                        },
+                                    ),
+                                    resolved_type: Bool,
+                                },
+                            ),
+                            resolved_type: Bool,
+                        },
+                    ),
+                ],
+            },
+        },
+        IrMethodDef {
+            name: "main",
+            descriptor: MethodDescriptor {
+                return_type: Void,
+                params: [],
+                location: SourceLocation {
+                    line: 14,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "torch": Import(
+                                SourceLocation {
+                                    line: 3,
+                                    column: 8,
+                                },
+                            ),
+                            "print": Import(
+                                SourceLocation {
+                                    line: 2,
+                                    column: 8,
+                                },
+                            ),
+                            "random": Import(
+                                SourceLocation {
+                                    line: 4,
+                                    column: 8,
+                                },
+                            ),
+                            "isZero": Method(
+                                MethodDescriptor {
+                                    return_type: Bool,
+                                    params: [
+                                        (
+                                            "i",
+                                            Int,
+                                        ),
+                                    ],
+                                    location: SourceLocation {
+                                        line: 10,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "main": Method(
+                                MethodDescriptor {
+                                    return_type: Void,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 14,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "func": Method(
+                                MethodDescriptor {
+                                    return_type: Int,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 5,
+                                    },
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {
+                        "b": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 15,
+                                    column: 12,
+                                },
+                            },
+                        ),
+                        "a": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 15,
+                                    column: 9,
+                                },
+                            },
+                        ),
+                        "seed": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 16,
+                                    column: 9,
+                                },
+                            },
+                        ),
+                        "condition": Variable(
+                            VariableDescriptor {
+                                var_type: Bool,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 17,
+                                    column: 10,
+                                },
+                            },
+                        ),
+                        "c": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: true,
+                                array_size: Some(
+                                    10,
+                                ),
+                                location: SourceLocation {
+                                    line: 15,
+                                    column: 15,
+                                },
+                            },
+                        ),
+                    },
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "torch": Import(
+                                    SourceLocation {
+                                        line: 3,
+                                        column: 8,
+                                    },
+                                ),
+                                "print": Import(
+                                    SourceLocation {
+                                        line: 2,
+                                        column: 8,
+                                    },
+                                ),
+                                "random": Import(
+                                    SourceLocation {
+                                        line: 4,
+                                        column: 8,
+                                    },
+                                ),
+                                "isZero": Method(
+                                    MethodDescriptor {
+                                        return_type: Bool,
+                                        params: [
+                                            (
+                                                "i",
+                                                Int,
+                                            ),
+                                        ],
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "main": Method(
+                                    MethodDescriptor {
+                                        return_type: Void,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 14,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "func": Method(
+                                    MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    MethodCall(
+                        IrMethodCall {
+                            name: "print",
+                            args: [
+                                Literal(
+                                    IrLiteral {
+                                        value: String(
+                                            "\"hello there\"",
+                                        ),
+                                        resolved_type: None,
+                                    },
+                                ),
+                            ],
+                            descriptor: MethodDescriptor {
+                                return_type: Int,
+                                params: [],
+                                location: SourceLocation {
+                                    line: 18,
+                                    column: 5,
+                                },
+                            },
+                            resolved_type: Int,
+                        },
+                    ),
+                    MethodCall(
+                        IrMethodCall {
+                            name: "torch",
+                            args: [],
+                            descriptor: MethodDescriptor {
+                                return_type: Int,
+                                params: [],
+                                location: SourceLocation {
+                                    line: 19,
+                                    column: 5,
+                                },
+                            },
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Variable {
+                                name: "seed",
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 16,
+                                        column: 9,
+                                    },
+                                },
+                            },
+                            value: MethodCall(
+                                IrMethodCall {
+                                    name: "random",
+                                    args: [],
+                                    descriptor: MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 20,
+                                            column: 12,
+                                        },
+                                    },
+                                    resolved_type: Int,
+                                },
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Variable {
+                                name: "a",
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 15,
+                                        column: 9,
+                                    },
+                                },
+                            },
+                            value: MethodCall(
+                                IrMethodCall {
+                                    name: "func",
+                                    args: [],
+                                    descriptor: MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                    resolved_type: Int,
+                                },
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Variable {
+                                name: "condition",
+                                descriptor: VariableDescriptor {
+                                    var_type: Bool,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 17,
+                                        column: 10,
+                                    },
+                                },
+                            },
+                            value: MethodCall(
+                                IrMethodCall {
+                                    name: "isZero",
+                                    args: [
+                                        Location(
+                                            Variable {
+                                                name: "a",
+                                                descriptor: VariableDescriptor {
+                                                    var_type: Int,
+                                                    is_array: false,
+                                                    array_size: None,
+                                                    location: SourceLocation {
+                                                        line: 15,
+                                                        column: 9,
+                                                    },
+                                                },
+                                            },
+                                        ),
+                                    ],
+                                    descriptor: MethodDescriptor {
+                                        return_type: Bool,
+                                        params: [
+                                            (
+                                                "i",
+                                                Int,
+                                            ),
+                                        ],
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 6,
+                                        },
+                                    },
+                                    resolved_type: Bool,
+                                },
+                            ),
+                            resolved_type: Bool,
+                        },
+                    ),
+                ],
+            },
+        },
+    ],
+}

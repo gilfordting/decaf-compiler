@@ -1,0 +1,271 @@
+AstProgram {
+    imports: [],
+    fields: [
+        AstFieldDecl {
+            type_name: Int,
+            vars: [
+                AstVariable {
+                    name: "a",
+                    array_size: Some(
+                        Int {
+                            raw_str: "1",
+                            location: SourceLocation {
+                                line: 3,
+                                column: 7,
+                            },
+                        },
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 5,
+                    },
+                },
+                AstVariable {
+                    name: "b",
+                    array_size: Some(
+                        Int {
+                            raw_str: "2147483647",
+                            location: SourceLocation {
+                                line: 3,
+                                column: 13,
+                            },
+                        },
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 11,
+                    },
+                },
+                AstVariable {
+                    name: "c",
+                    array_size: Some(
+                        Int {
+                            raw_str: "0x7FFFFFFF",
+                            location: SourceLocation {
+                                line: 3,
+                                column: 28,
+                            },
+                        },
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 26,
+                    },
+                },
+            ],
+            location: SourceLocation {
+                line: 3,
+                column: 1,
+            },
+        },
+    ],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 5,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 6,
+            },
+        },
+    ],
+}
+IrProgram {
+    global_symbols: SymbolTable {
+        symbols: {
+            "main": Method(
+                MethodDescriptor {
+                    return_type: Void,
+                    params: [],
+                    location: SourceLocation {
+                        line: 5,
+                        column: 6,
+                    },
+                },
+            ),
+            "c": Variable(
+                VariableDescriptor {
+                    var_type: Int,
+                    is_array: true,
+                    array_size: Some(
+                        2147483647,
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 26,
+                    },
+                },
+            ),
+            "a": Variable(
+                VariableDescriptor {
+                    var_type: Int,
+                    is_array: true,
+                    array_size: Some(
+                        1,
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 5,
+                    },
+                },
+            ),
+            "b": Variable(
+                VariableDescriptor {
+                    var_type: Int,
+                    is_array: true,
+                    array_size: Some(
+                        2147483647,
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 11,
+                    },
+                },
+            ),
+        },
+        parent: None,
+    },
+    methods: [
+        IrMethodDef {
+            name: "main",
+            descriptor: MethodDescriptor {
+                return_type: Void,
+                params: [],
+                location: SourceLocation {
+                    line: 5,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "main": Method(
+                                MethodDescriptor {
+                                    return_type: Void,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 5,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "c": Variable(
+                                VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        2147483647,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 3,
+                                        column: 26,
+                                    },
+                                },
+                            ),
+                            "a": Variable(
+                                VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        1,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 3,
+                                        column: 5,
+                                    },
+                                },
+                            ),
+                            "b": Variable(
+                                VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        2147483647,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 3,
+                                        column: 11,
+                                    },
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {},
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "main": Method(
+                                    MethodDescriptor {
+                                        return_type: Void,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 5,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "c": Variable(
+                                    VariableDescriptor {
+                                        var_type: Int,
+                                        is_array: true,
+                                        array_size: Some(
+                                            2147483647,
+                                        ),
+                                        location: SourceLocation {
+                                            line: 3,
+                                            column: 26,
+                                        },
+                                    },
+                                ),
+                                "a": Variable(
+                                    VariableDescriptor {
+                                        var_type: Int,
+                                        is_array: true,
+                                        array_size: Some(
+                                            1,
+                                        ),
+                                        location: SourceLocation {
+                                            line: 3,
+                                            column: 5,
+                                        },
+                                    },
+                                ),
+                                "b": Variable(
+                                    VariableDescriptor {
+                                        var_type: Int,
+                                        is_array: true,
+                                        array_size: Some(
+                                            2147483647,
+                                        ),
+                                        location: SourceLocation {
+                                            line: 3,
+                                            column: 11,
+                                        },
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [],
+            },
+        },
+    ],
+}

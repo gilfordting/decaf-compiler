@@ -1,0 +1,2319 @@
+AstProgram {
+    imports: [
+        AstImport {
+            name: "rand",
+            location: SourceLocation {
+                line: 4,
+                column: 8,
+            },
+        },
+    ],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Int,
+            name: "integer",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                Literal(
+                                    Int {
+                                        raw_str: "1",
+                                        location: SourceLocation {
+                                            line: 7,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                            ),
+                            location: SourceLocation {
+                                line: 7,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 6,
+                    column: 15,
+                },
+            },
+            location: SourceLocation {
+                line: 6,
+                column: 5,
+            },
+        },
+        AstMethodDef {
+            return_type: Long,
+            name: "longNum",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                Literal(
+                                    Long {
+                                        raw_str: "20L",
+                                        location: SourceLocation {
+                                            line: 11,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                            ),
+                            location: SourceLocation {
+                                line: 11,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 10,
+                    column: 16,
+                },
+            },
+            location: SourceLocation {
+                line: 10,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Bool,
+            name: "truthiness",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                BinaryOp {
+                                    op: NotEqual,
+                                    left: Literal(
+                                        Int {
+                                            raw_str: "1",
+                                            location: SourceLocation {
+                                                line: 15,
+                                                column: 12,
+                                            },
+                                        },
+                                    ),
+                                    right: Literal(
+                                        Int {
+                                            raw_str: "0",
+                                            location: SourceLocation {
+                                                line: 15,
+                                                column: 17,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 15,
+                                        column: 14,
+                                    },
+                                },
+                            ),
+                            location: SourceLocation {
+                                line: 15,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 14,
+                    column: 19,
+                },
+            },
+            location: SourceLocation {
+                line: 14,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 19,
+                                    column: 9,
+                                },
+                            },
+                            AstVariable {
+                                name: "b",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 19,
+                                            column: 14,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 19,
+                                    column: 12,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 19,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Long,
+                        vars: [
+                            AstVariable {
+                                name: "c",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 10,
+                                },
+                            },
+                            AstVariable {
+                                name: "d",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "20",
+                                        location: SourceLocation {
+                                            line: 20,
+                                            column: 15,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 13,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 20,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Bool,
+                        vars: [
+                            AstVariable {
+                                name: "e",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 21,
+                                    column: 10,
+                                },
+                            },
+                            AstVariable {
+                                name: "f",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "30",
+                                        location: SourceLocation {
+                                            line: 21,
+                                            column: 15,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 21,
+                                    column: 13,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 21,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "a",
+                                location: SourceLocation {
+                                    line: 23,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Int {
+                                    raw_str: "0",
+                                    location: SourceLocation {
+                                        line: 23,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "b",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "0",
+                                        location: SourceLocation {
+                                            line: 24,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 24,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Char {
+                                    raw_str: "'A'",
+                                    location: SourceLocation {
+                                        line: 24,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "b",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "1",
+                                        location: SourceLocation {
+                                            line: 25,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 25,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "rand",
+                                    args: [],
+                                    location: SourceLocation {
+                                        line: 25,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "b",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "2",
+                                        location: SourceLocation {
+                                            line: 26,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 26,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Location(
+                                Variable {
+                                    name: "a",
+                                    location: SourceLocation {
+                                        line: 26,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "b",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "3",
+                                        location: SourceLocation {
+                                            line: 27,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 27,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "integer",
+                                    args: [],
+                                    location: SourceLocation {
+                                        line: 27,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "b",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "4",
+                                        location: SourceLocation {
+                                            line: 28,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 28,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Cast {
+                                type_name: Int,
+                                expr: Location(
+                                    Variable {
+                                        name: "c",
+                                        location: SourceLocation {
+                                            line: 28,
+                                            column: 16,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 28,
+                                    column: 12,
+                                },
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "b",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "5",
+                                        location: SourceLocation {
+                                            line: 29,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 29,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Length {
+                                id: "b",
+                                location: SourceLocation {
+                                    line: 29,
+                                    column: 12,
+                                },
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "b",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "6",
+                                        location: SourceLocation {
+                                            line: 30,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 30,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Negation {
+                                op: Numerical,
+                                expr: BinaryOp {
+                                    op: Plus,
+                                    left: Literal(
+                                        Int {
+                                            raw_str: "4",
+                                            location: SourceLocation {
+                                                line: 30,
+                                                column: 14,
+                                            },
+                                        },
+                                    ),
+                                    right: Literal(
+                                        Int {
+                                            raw_str: "5",
+                                            location: SourceLocation {
+                                                line: 30,
+                                                column: 18,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 30,
+                                        column: 16,
+                                    },
+                                },
+                                location: SourceLocation {
+                                    line: 30,
+                                    column: 12,
+                                },
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "c",
+                                location: SourceLocation {
+                                    line: 32,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Long {
+                                    raw_str: "24L",
+                                    location: SourceLocation {
+                                        line: 32,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "d",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "0",
+                                        location: SourceLocation {
+                                            line: 33,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 33,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Location(
+                                Variable {
+                                    name: "c",
+                                    location: SourceLocation {
+                                        line: 33,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "d",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "1",
+                                        location: SourceLocation {
+                                            line: 34,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 34,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "longNum",
+                                    args: [],
+                                    location: SourceLocation {
+                                        line: 34,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "d",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "2",
+                                        location: SourceLocation {
+                                            line: 35,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 35,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Cast {
+                                type_name: Long,
+                                expr: Location(
+                                    Variable {
+                                        name: "a",
+                                        location: SourceLocation {
+                                            line: 35,
+                                            column: 17,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 35,
+                                    column: 12,
+                                },
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "d",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "3",
+                                        location: SourceLocation {
+                                            line: 36,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 36,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Negation {
+                                op: Numerical,
+                                expr: BinaryOp {
+                                    op: Plus,
+                                    left: Literal(
+                                        Long {
+                                            raw_str: "4L",
+                                            location: SourceLocation {
+                                                line: 36,
+                                                column: 14,
+                                            },
+                                        },
+                                    ),
+                                    right: Literal(
+                                        Long {
+                                            raw_str: "5L",
+                                            location: SourceLocation {
+                                                line: 36,
+                                                column: 19,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 36,
+                                        column: 17,
+                                    },
+                                },
+                                location: SourceLocation {
+                                    line: 36,
+                                    column: 12,
+                                },
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "e",
+                                location: SourceLocation {
+                                    line: 38,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Bool {
+                                    value: True,
+                                    location: SourceLocation {
+                                        line: 38,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "f",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "0",
+                                        location: SourceLocation {
+                                            line: 39,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 39,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Location(
+                                Variable {
+                                    name: "e",
+                                    location: SourceLocation {
+                                        line: 39,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "f",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "1",
+                                        location: SourceLocation {
+                                            line: 40,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 40,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "truthiness",
+                                    args: [],
+                                    location: SourceLocation {
+                                        line: 40,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "f",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "2",
+                                        location: SourceLocation {
+                                            line: 41,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 41,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: BinaryOp {
+                                op: LogicalAnd,
+                                left: Literal(
+                                    Bool {
+                                        value: True,
+                                        location: SourceLocation {
+                                            line: 41,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                                right: Literal(
+                                    Bool {
+                                        value: False,
+                                        location: SourceLocation {
+                                            line: 41,
+                                            column: 20,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 41,
+                                    column: 17,
+                                },
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Array {
+                                name: "f",
+                                index: Literal(
+                                    Int {
+                                        raw_str: "3",
+                                        location: SourceLocation {
+                                            line: 42,
+                                            column: 7,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 42,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: BinaryOp {
+                                op: LogicalOr,
+                                left: BinaryOp {
+                                    op: LessThan,
+                                    left: Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 42,
+                                                column: 13,
+                                            },
+                                        },
+                                    ),
+                                    right: Location(
+                                        Array {
+                                            name: "b",
+                                            index: Literal(
+                                                Int {
+                                                    raw_str: "0",
+                                                    location: SourceLocation {
+                                                        line: 42,
+                                                        column: 19,
+                                                    },
+                                                },
+                                            ),
+                                            location: SourceLocation {
+                                                line: 42,
+                                                column: 17,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 42,
+                                        column: 15,
+                                    },
+                                },
+                                right: BinaryOp {
+                                    op: NotEqual,
+                                    left: Location(
+                                        Variable {
+                                            name: "c",
+                                            location: SourceLocation {
+                                                line: 42,
+                                                column: 27,
+                                            },
+                                        },
+                                    ),
+                                    right: Location(
+                                        Array {
+                                            name: "d",
+                                            index: Literal(
+                                                Int {
+                                                    raw_str: "1",
+                                                    location: SourceLocation {
+                                                        line: 42,
+                                                        column: 34,
+                                                    },
+                                                },
+                                            ),
+                                            location: SourceLocation {
+                                                line: 42,
+                                                column: 32,
+                                            },
+                                        },
+                                    ),
+                                    location: SourceLocation {
+                                        line: 42,
+                                        column: 29,
+                                    },
+                                },
+                                location: SourceLocation {
+                                    line: 42,
+                                    column: 23,
+                                },
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 18,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 18,
+                column: 6,
+            },
+        },
+    ],
+}
+IrProgram {
+    global_symbols: SymbolTable {
+        symbols: {
+            "integer": Method(
+                MethodDescriptor {
+                    return_type: Int,
+                    params: [],
+                    location: SourceLocation {
+                        line: 6,
+                        column: 5,
+                    },
+                },
+            ),
+            "main": Method(
+                MethodDescriptor {
+                    return_type: Void,
+                    params: [],
+                    location: SourceLocation {
+                        line: 18,
+                        column: 6,
+                    },
+                },
+            ),
+            "truthiness": Method(
+                MethodDescriptor {
+                    return_type: Bool,
+                    params: [],
+                    location: SourceLocation {
+                        line: 14,
+                        column: 6,
+                    },
+                },
+            ),
+            "longNum": Method(
+                MethodDescriptor {
+                    return_type: Long,
+                    params: [],
+                    location: SourceLocation {
+                        line: 10,
+                        column: 6,
+                    },
+                },
+            ),
+            "rand": Import(
+                SourceLocation {
+                    line: 4,
+                    column: 8,
+                },
+            ),
+        },
+        parent: None,
+    },
+    methods: [
+        IrMethodDef {
+            name: "integer",
+            descriptor: MethodDescriptor {
+                return_type: Int,
+                params: [],
+                location: SourceLocation {
+                    line: 6,
+                    column: 5,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "integer": Method(
+                                MethodDescriptor {
+                                    return_type: Int,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 5,
+                                    },
+                                },
+                            ),
+                            "rand": Import(
+                                SourceLocation {
+                                    line: 4,
+                                    column: 8,
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {},
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "integer": Method(
+                                    MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                ),
+                                "rand": Import(
+                                    SourceLocation {
+                                        line: 4,
+                                        column: 8,
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    Return(
+                        IrReturn {
+                            value: Some(
+                                Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            1,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                ],
+            },
+        },
+        IrMethodDef {
+            name: "longNum",
+            descriptor: MethodDescriptor {
+                return_type: Long,
+                params: [],
+                location: SourceLocation {
+                    line: 10,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "integer": Method(
+                                MethodDescriptor {
+                                    return_type: Int,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 5,
+                                    },
+                                },
+                            ),
+                            "longNum": Method(
+                                MethodDescriptor {
+                                    return_type: Long,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 10,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "rand": Import(
+                                SourceLocation {
+                                    line: 4,
+                                    column: 8,
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {},
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "integer": Method(
+                                    MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                ),
+                                "longNum": Method(
+                                    MethodDescriptor {
+                                        return_type: Long,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "rand": Import(
+                                    SourceLocation {
+                                        line: 4,
+                                        column: 8,
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    Return(
+                        IrReturn {
+                            value: Some(
+                                Literal(
+                                    IrLiteral {
+                                        value: Long(
+                                            20,
+                                        ),
+                                        resolved_type: Long,
+                                    },
+                                ),
+                            ),
+                            resolved_type: Long,
+                        },
+                    ),
+                ],
+            },
+        },
+        IrMethodDef {
+            name: "truthiness",
+            descriptor: MethodDescriptor {
+                return_type: Bool,
+                params: [],
+                location: SourceLocation {
+                    line: 14,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "integer": Method(
+                                MethodDescriptor {
+                                    return_type: Int,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 5,
+                                    },
+                                },
+                            ),
+                            "truthiness": Method(
+                                MethodDescriptor {
+                                    return_type: Bool,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 14,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "longNum": Method(
+                                MethodDescriptor {
+                                    return_type: Long,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 10,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "rand": Import(
+                                SourceLocation {
+                                    line: 4,
+                                    column: 8,
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {},
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "integer": Method(
+                                    MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                ),
+                                "truthiness": Method(
+                                    MethodDescriptor {
+                                        return_type: Bool,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 14,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "longNum": Method(
+                                    MethodDescriptor {
+                                        return_type: Long,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "rand": Import(
+                                    SourceLocation {
+                                        line: 4,
+                                        column: 8,
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    Return(
+                        IrReturn {
+                            value: Some(
+                                BinaryOp {
+                                    op: Equal(
+                                        NotEqual,
+                                    ),
+                                    left: Literal(
+                                        IrLiteral {
+                                            value: Int(
+                                                1,
+                                            ),
+                                            resolved_type: Int,
+                                        },
+                                    ),
+                                    right: Literal(
+                                        IrLiteral {
+                                            value: Int(
+                                                0,
+                                            ),
+                                            resolved_type: Int,
+                                        },
+                                    ),
+                                    resolved_type: Bool,
+                                },
+                            ),
+                            resolved_type: Bool,
+                        },
+                    ),
+                ],
+            },
+        },
+        IrMethodDef {
+            name: "main",
+            descriptor: MethodDescriptor {
+                return_type: Void,
+                params: [],
+                location: SourceLocation {
+                    line: 18,
+                    column: 6,
+                },
+            },
+            local_symbols: SymbolTable {
+                symbols: {},
+                parent: Some(
+                    SymbolTable {
+                        symbols: {
+                            "integer": Method(
+                                MethodDescriptor {
+                                    return_type: Int,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 5,
+                                    },
+                                },
+                            ),
+                            "main": Method(
+                                MethodDescriptor {
+                                    return_type: Void,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 18,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "truthiness": Method(
+                                MethodDescriptor {
+                                    return_type: Bool,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 14,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "longNum": Method(
+                                MethodDescriptor {
+                                    return_type: Long,
+                                    params: [],
+                                    location: SourceLocation {
+                                        line: 10,
+                                        column: 6,
+                                    },
+                                },
+                            ),
+                            "rand": Import(
+                                SourceLocation {
+                                    line: 4,
+                                    column: 8,
+                                },
+                            ),
+                        },
+                        parent: None,
+                    },
+                ),
+            },
+            body: IrBlock {
+                local_symbols: SymbolTable {
+                    symbols: {
+                        "a": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 19,
+                                    column: 9,
+                                },
+                            },
+                        ),
+                        "f": Variable(
+                            VariableDescriptor {
+                                var_type: Bool,
+                                is_array: true,
+                                array_size: Some(
+                                    30,
+                                ),
+                                location: SourceLocation {
+                                    line: 21,
+                                    column: 13,
+                                },
+                            },
+                        ),
+                        "b": Variable(
+                            VariableDescriptor {
+                                var_type: Int,
+                                is_array: true,
+                                array_size: Some(
+                                    10,
+                                ),
+                                location: SourceLocation {
+                                    line: 19,
+                                    column: 12,
+                                },
+                            },
+                        ),
+                        "e": Variable(
+                            VariableDescriptor {
+                                var_type: Bool,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 21,
+                                    column: 10,
+                                },
+                            },
+                        ),
+                        "c": Variable(
+                            VariableDescriptor {
+                                var_type: Long,
+                                is_array: false,
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 10,
+                                },
+                            },
+                        ),
+                        "d": Variable(
+                            VariableDescriptor {
+                                var_type: Long,
+                                is_array: true,
+                                array_size: Some(
+                                    20,
+                                ),
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 13,
+                                },
+                            },
+                        ),
+                    },
+                    parent: Some(
+                        SymbolTable {
+                            symbols: {
+                                "integer": Method(
+                                    MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                ),
+                                "main": Method(
+                                    MethodDescriptor {
+                                        return_type: Void,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 18,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "truthiness": Method(
+                                    MethodDescriptor {
+                                        return_type: Bool,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 14,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "longNum": Method(
+                                    MethodDescriptor {
+                                        return_type: Long,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 6,
+                                        },
+                                    },
+                                ),
+                                "rand": Import(
+                                    SourceLocation {
+                                        line: 4,
+                                        column: 8,
+                                    },
+                                ),
+                            },
+                            parent: None,
+                        },
+                    ),
+                },
+                statements: [
+                    Assignment(
+                        IrAssignment {
+                            target: Variable {
+                                name: "a",
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 9,
+                                    },
+                                },
+                            },
+                            value: Literal(
+                                IrLiteral {
+                                    value: Int(
+                                        0,
+                                    ),
+                                    resolved_type: Int,
+                                },
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "b",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            0,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        10,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 12,
+                                    },
+                                },
+                            },
+                            value: Literal(
+                                IrLiteral {
+                                    value: Int(
+                                        65,
+                                    ),
+                                    resolved_type: Int,
+                                },
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "b",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            1,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        10,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 12,
+                                    },
+                                },
+                            },
+                            value: MethodCall(
+                                IrMethodCall {
+                                    name: "rand",
+                                    args: [],
+                                    descriptor: MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 25,
+                                            column: 12,
+                                        },
+                                    },
+                                    resolved_type: Int,
+                                },
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "b",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            2,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        10,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 12,
+                                    },
+                                },
+                            },
+                            value: Location(
+                                Variable {
+                                    name: "a",
+                                    descriptor: VariableDescriptor {
+                                        var_type: Int,
+                                        is_array: false,
+                                        array_size: None,
+                                        location: SourceLocation {
+                                            line: 19,
+                                            column: 9,
+                                        },
+                                    },
+                                },
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "b",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            3,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        10,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 12,
+                                    },
+                                },
+                            },
+                            value: MethodCall(
+                                IrMethodCall {
+                                    name: "integer",
+                                    args: [],
+                                    descriptor: MethodDescriptor {
+                                        return_type: Int,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 6,
+                                            column: 5,
+                                        },
+                                    },
+                                    resolved_type: Int,
+                                },
+                            ),
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "b",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            4,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        10,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 12,
+                                    },
+                                },
+                            },
+                            value: Cast {
+                                expr: Location(
+                                    Variable {
+                                        name: "c",
+                                        descriptor: VariableDescriptor {
+                                            var_type: Long,
+                                            is_array: false,
+                                            array_size: None,
+                                            location: SourceLocation {
+                                                line: 20,
+                                                column: 10,
+                                            },
+                                        },
+                                    },
+                                ),
+                                from_type: Long,
+                                to_type: Int,
+                            },
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "b",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            5,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        10,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 12,
+                                    },
+                                },
+                            },
+                            value: Length {
+                                array_name: "b",
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        10,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 12,
+                                    },
+                                },
+                            },
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "b",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            6,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Int,
+                                    is_array: true,
+                                    array_size: Some(
+                                        10,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 19,
+                                        column: 12,
+                                    },
+                                },
+                            },
+                            value: BinaryOp {
+                                op: Arithmetic(
+                                    Subtract,
+                                ),
+                                left: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            0,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                right: BinaryOp {
+                                    op: Arithmetic(
+                                        Add,
+                                    ),
+                                    left: Literal(
+                                        IrLiteral {
+                                            value: Int(
+                                                4,
+                                            ),
+                                            resolved_type: Int,
+                                        },
+                                    ),
+                                    right: Literal(
+                                        IrLiteral {
+                                            value: Int(
+                                                5,
+                                            ),
+                                            resolved_type: Int,
+                                        },
+                                    ),
+                                    resolved_type: Int,
+                                },
+                                resolved_type: Int,
+                            },
+                            resolved_type: Int,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Variable {
+                                name: "c",
+                                descriptor: VariableDescriptor {
+                                    var_type: Long,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 20,
+                                        column: 10,
+                                    },
+                                },
+                            },
+                            value: Literal(
+                                IrLiteral {
+                                    value: Long(
+                                        24,
+                                    ),
+                                    resolved_type: Long,
+                                },
+                            ),
+                            resolved_type: Long,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "d",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            0,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Long,
+                                    is_array: true,
+                                    array_size: Some(
+                                        20,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 20,
+                                        column: 13,
+                                    },
+                                },
+                            },
+                            value: Location(
+                                Variable {
+                                    name: "c",
+                                    descriptor: VariableDescriptor {
+                                        var_type: Long,
+                                        is_array: false,
+                                        array_size: None,
+                                        location: SourceLocation {
+                                            line: 20,
+                                            column: 10,
+                                        },
+                                    },
+                                },
+                            ),
+                            resolved_type: Long,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "d",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            1,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Long,
+                                    is_array: true,
+                                    array_size: Some(
+                                        20,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 20,
+                                        column: 13,
+                                    },
+                                },
+                            },
+                            value: MethodCall(
+                                IrMethodCall {
+                                    name: "longNum",
+                                    args: [],
+                                    descriptor: MethodDescriptor {
+                                        return_type: Long,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 6,
+                                        },
+                                    },
+                                    resolved_type: Long,
+                                },
+                            ),
+                            resolved_type: Long,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "d",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            2,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Long,
+                                    is_array: true,
+                                    array_size: Some(
+                                        20,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 20,
+                                        column: 13,
+                                    },
+                                },
+                            },
+                            value: Cast {
+                                expr: Location(
+                                    Variable {
+                                        name: "a",
+                                        descriptor: VariableDescriptor {
+                                            var_type: Int,
+                                            is_array: false,
+                                            array_size: None,
+                                            location: SourceLocation {
+                                                line: 19,
+                                                column: 9,
+                                            },
+                                        },
+                                    },
+                                ),
+                                from_type: Int,
+                                to_type: Long,
+                            },
+                            resolved_type: Long,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "d",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            3,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Long,
+                                    is_array: true,
+                                    array_size: Some(
+                                        20,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 20,
+                                        column: 13,
+                                    },
+                                },
+                            },
+                            value: BinaryOp {
+                                op: Arithmetic(
+                                    Subtract,
+                                ),
+                                left: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            0,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                right: BinaryOp {
+                                    op: Arithmetic(
+                                        Add,
+                                    ),
+                                    left: Literal(
+                                        IrLiteral {
+                                            value: Long(
+                                                4,
+                                            ),
+                                            resolved_type: Long,
+                                        },
+                                    ),
+                                    right: Literal(
+                                        IrLiteral {
+                                            value: Long(
+                                                5,
+                                            ),
+                                            resolved_type: Long,
+                                        },
+                                    ),
+                                    resolved_type: Long,
+                                },
+                                resolved_type: Long,
+                            },
+                            resolved_type: Long,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Variable {
+                                name: "e",
+                                descriptor: VariableDescriptor {
+                                    var_type: Bool,
+                                    is_array: false,
+                                    array_size: None,
+                                    location: SourceLocation {
+                                        line: 21,
+                                        column: 10,
+                                    },
+                                },
+                            },
+                            value: Literal(
+                                IrLiteral {
+                                    value: Bool(
+                                        true,
+                                    ),
+                                    resolved_type: Bool,
+                                },
+                            ),
+                            resolved_type: Bool,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "f",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            0,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Bool,
+                                    is_array: true,
+                                    array_size: Some(
+                                        30,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 21,
+                                        column: 13,
+                                    },
+                                },
+                            },
+                            value: Location(
+                                Variable {
+                                    name: "e",
+                                    descriptor: VariableDescriptor {
+                                        var_type: Bool,
+                                        is_array: false,
+                                        array_size: None,
+                                        location: SourceLocation {
+                                            line: 21,
+                                            column: 10,
+                                        },
+                                    },
+                                },
+                            ),
+                            resolved_type: Bool,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "f",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            1,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Bool,
+                                    is_array: true,
+                                    array_size: Some(
+                                        30,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 21,
+                                        column: 13,
+                                    },
+                                },
+                            },
+                            value: MethodCall(
+                                IrMethodCall {
+                                    name: "truthiness",
+                                    args: [],
+                                    descriptor: MethodDescriptor {
+                                        return_type: Bool,
+                                        params: [],
+                                        location: SourceLocation {
+                                            line: 14,
+                                            column: 6,
+                                        },
+                                    },
+                                    resolved_type: Bool,
+                                },
+                            ),
+                            resolved_type: Bool,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "f",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            2,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Bool,
+                                    is_array: true,
+                                    array_size: Some(
+                                        30,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 21,
+                                        column: 13,
+                                    },
+                                },
+                            },
+                            value: BinaryOp {
+                                op: Logical(
+                                    And,
+                                ),
+                                left: Literal(
+                                    IrLiteral {
+                                        value: Bool(
+                                            true,
+                                        ),
+                                        resolved_type: Bool,
+                                    },
+                                ),
+                                right: Literal(
+                                    IrLiteral {
+                                        value: Bool(
+                                            false,
+                                        ),
+                                        resolved_type: Bool,
+                                    },
+                                ),
+                                resolved_type: Bool,
+                            },
+                            resolved_type: Bool,
+                        },
+                    ),
+                    Assignment(
+                        IrAssignment {
+                            target: Array {
+                                name: "f",
+                                index: Literal(
+                                    IrLiteral {
+                                        value: Int(
+                                            3,
+                                        ),
+                                        resolved_type: Int,
+                                    },
+                                ),
+                                descriptor: VariableDescriptor {
+                                    var_type: Bool,
+                                    is_array: true,
+                                    array_size: Some(
+                                        30,
+                                    ),
+                                    location: SourceLocation {
+                                        line: 21,
+                                        column: 13,
+                                    },
+                                },
+                            },
+                            value: BinaryOp {
+                                op: Logical(
+                                    Or,
+                                ),
+                                left: BinaryOp {
+                                    op: Comparison(
+                                        LessThan,
+                                    ),
+                                    left: Location(
+                                        Variable {
+                                            name: "a",
+                                            descriptor: VariableDescriptor {
+                                                var_type: Int,
+                                                is_array: false,
+                                                array_size: None,
+                                                location: SourceLocation {
+                                                    line: 19,
+                                                    column: 9,
+                                                },
+                                            },
+                                        },
+                                    ),
+                                    right: Location(
+                                        Array {
+                                            name: "b",
+                                            index: Literal(
+                                                IrLiteral {
+                                                    value: Int(
+                                                        0,
+                                                    ),
+                                                    resolved_type: Int,
+                                                },
+                                            ),
+                                            descriptor: VariableDescriptor {
+                                                var_type: Int,
+                                                is_array: true,
+                                                array_size: Some(
+                                                    10,
+                                                ),
+                                                location: SourceLocation {
+                                                    line: 19,
+                                                    column: 12,
+                                                },
+                                            },
+                                        },
+                                    ),
+                                    resolved_type: Bool,
+                                },
+                                right: BinaryOp {
+                                    op: Equal(
+                                        NotEqual,
+                                    ),
+                                    left: Location(
+                                        Variable {
+                                            name: "c",
+                                            descriptor: VariableDescriptor {
+                                                var_type: Long,
+                                                is_array: false,
+                                                array_size: None,
+                                                location: SourceLocation {
+                                                    line: 20,
+                                                    column: 10,
+                                                },
+                                            },
+                                        },
+                                    ),
+                                    right: Location(
+                                        Array {
+                                            name: "d",
+                                            index: Literal(
+                                                IrLiteral {
+                                                    value: Int(
+                                                        1,
+                                                    ),
+                                                    resolved_type: Int,
+                                                },
+                                            ),
+                                            descriptor: VariableDescriptor {
+                                                var_type: Long,
+                                                is_array: true,
+                                                array_size: Some(
+                                                    20,
+                                                ),
+                                                location: SourceLocation {
+                                                    line: 20,
+                                                    column: 13,
+                                                },
+                                            },
+                                        },
+                                    ),
+                                    resolved_type: Bool,
+                                },
+                                resolved_type: Bool,
+                            },
+                            resolved_type: Bool,
+                        },
+                    ),
+                ],
+            },
+        },
+    ],
+}
