@@ -1,3 +1,113 @@
+AstProgram {
+    imports: [
+        AstImport {
+            name: "printf",
+            location: SourceLocation {
+                line: 1,
+                column: 8,
+            },
+        },
+    ],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "do_print",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "a",
+                    location: SourceLocation {
+                        line: 4,
+                        column: 19,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    MethodCall(
+                        AstMethodCall {
+                            name: "printf",
+                            args: [
+                                StringLiteral {
+                                    raw_str: "\"Hello Decaf %d\\n\"",
+                                    location: SourceLocation {
+                                        line: 5,
+                                        column: 12,
+                                    },
+                                },
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 5,
+                                                column: 32,
+                                            },
+                                        },
+                                    ),
+                                ),
+                            ],
+                            location: SourceLocation {
+                                line: 5,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 4,
+                    column: 21,
+                },
+            },
+            location: SourceLocation {
+                line: 4,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    MethodCall(
+                        AstMethodCall {
+                            name: "do_print",
+                            args: [
+                                Expression(
+                                    Literal(
+                                        Int {
+                                            raw_str: "10",
+                                            location: SourceLocation {
+                                                line: 9,
+                                                column: 14,
+                                            },
+                                        },
+                                    ),
+                                ),
+                            ],
+                            location: SourceLocation {
+                                line: 9,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 8,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 8,
+                column: 6,
+            },
+        },
+    ],
+}
 .data
 t0:
 	.string "Hello Decaf %d\n"
@@ -11,25 +121,18 @@ do_print:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 8 variables: ["a_3", "b_4", "c_5", "d_6", "g_7", "h_8", "i_9"], [], []
-	subq $64, %rsp
+	# make space on stack for 2 variables: ["a_3"], [], []
+	subq $16, %rsp
 	movq %rdi, (%rsp)
-	movq %rsi, 8(%rsp)
-	movq %rdx, 16(%rsp)
-	movq %rcx, 24(%rsp)
-	movq %r8, 32(%rsp)
-	movq %r9, 40(%rsp)
-	movq 64(%rsp), %rax
-	movq %rax, 48(%rsp)
-	# variable locations: args=[("a_3", "(%rsp)"), ("b_4", "8(%rsp)"), ("c_5", "16(%rsp)"), ("d_6", "24(%rsp)"), ("g_7", "32(%rsp)"), ("h_8", "40(%rsp)"), ("i_9", "48(%rsp)")], locals=[], arrays=[]
+	# variable locations: args=[("a_3", "(%rsp)")], locals=[], arrays=[]
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t0(%rip), %rdi
-	movq 48(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
-	addq $64, %rsp
+	addq $16, %rsp
 	# post-call ritual
 	movq %rbp, %rsp
 	popq %rbp
@@ -40,18 +143,10 @@ main:
 	pushq %rbp
 	movq %rsp, %rbp
 	# save caller-saved registers
-	# storing 6 function arguments in registers
+	# storing 1 function arguments in registers
 	movq $10, %rdi
-	movq $1, %rsi
-	movq $20, %rdx
-	movq $0, %rcx
-	movq $30, %r8
-	movq $1, %r9
-	# storing 1 function arguments on stack
-	pushq $40
-	pushq $0
 	call do_print
-	addq $16, %rsp
+	addq $0, %rsp
 	# C convention: main must return 0
 	movq $0, %rax
 	# post-call ritual
