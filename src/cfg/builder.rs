@@ -979,6 +979,8 @@ impl CfgBuilder {
     ) -> Result<(), String> {
         // Create a new CfgIrMethodCall
 
+        println!("method call: {:?}", method_call);
+
         let mut cfg_method_call = CfgIrMethodCall {
             dest: store_location.clone(),
             name: method_call.name.clone(),
@@ -999,6 +1001,8 @@ impl CfgBuilder {
             // Add the linearized argument to the method call
             cfg_method_call.args.push(arg_value);
         }
+
+        println!("CfgMethodCall args = {:?}", cfg_method_call.args.clone());
 
         // Create the method call instruction
         let call_instruction = CfgIrInstruction::Call(cfg_method_call);

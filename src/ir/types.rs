@@ -27,7 +27,7 @@ impl IrReturnType {
             IrVarType::None => IrReturnType::Void,
         }
     }
-    
+
     /// Converts an IrReturnType to the corresponding IrVarType
     pub fn to_var_type(&self) -> IrVarType {
         match self {
