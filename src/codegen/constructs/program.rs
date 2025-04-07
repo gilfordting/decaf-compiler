@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::cfg::builder::CfgBuilder;
 use crate::cfg::types::{CfgBlockProcessed, CfgIrControlDroppedError, CfgIrInstruction};
 use crate::codegen::traits::{Assemble, AssembleBlock, AssembleGlobal, AssembleProgram};
@@ -212,15 +214,35 @@ impl AssembleProgram for CfgBuilder {
         table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
     ) -> CodeSection {
-        // place blocks haphazardly, for now just same order as blocks
         let mut blocks = Vec::new();
-        for (&index, block) in self.processed_blocks.iter() {
-            // Skip block 0 (exit block) and block 1 (imports and stuff)
-            if index <= 1 {
-                continue;
+        // Print method names and traverse blocks in BFS order for each method
+        for (method_name, start_block_index) in &self.method_ordered_list {
+            println!("Processing method: {}", method_name);
+
+            // BFS queue starting from method's entry block
+            let mut queue = vec![*start_block_index];
+            let mut visited = HashSet::new();
+
+            while let Some(current_index) = queue.pop() {
+                println!("Got to block {} in method {}", current_index, method_name);
+                // Skip if already visited or if it's the exit block
+                if !visited.insert(current_index) || current_index == 0 {
+                    continue;
+                }
+
+                // Get current block and process it
+                if let Some(block) = self.processed_blocks.get(&current_index) {
+                    blocks.push(block.to_code_block(table, mapping));
+
+                    // Add next blocks to queue if they exist
+                    queue.push(block.next_true_block_index);
+                    if let Some(false_block) = block.next_false_block_index {
+                        queue.push(false_block);
+                    }
+                }
             }
-            blocks.push(block.to_code_block(table, mapping));
         }
+
         CodeSection { blocks }
     }
 
