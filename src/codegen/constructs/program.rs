@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::thread::current;
 
 use crate::cfg::builder::CfgBuilder;
 use crate::cfg::types::{CfgBlockProcessed, CfgIrControlDroppedError, CfgIrInstruction};
@@ -36,7 +35,7 @@ impl AssembleBlock for CfgBlockProcessed {
         let mut instructions = Vec::new();
         let mut num_alloc = num_alloc_cumulative; // Keep track of number of allocations
 
-        let is_func = !self.args.is_empty() && self.block_index == self.method_index;
+        let is_func = self.block_index == self.method_index;
 
         if is_func {
             println!("Block {} is apparently a function", self.block_index);
@@ -92,11 +91,25 @@ impl AssembleBlock for CfgBlockProcessed {
         }
 
         // Number of variables = #args, #local vars, #sum(array lengths)
-        let num_vars = args.len()
+        let mut num_vars = args.len()
             + local_vars.len()
             + local_arrays.iter().map(|(_, size)| *size).sum::<usize>();
 
+        // If number of variables is odd, we need to tack on a dummy variable, to make sure the stack is 16-byte aligned
+        if num_vars % 2 == 1 {
+            instructions.push(Instruction::Comment(String::from(
+                "one dummy variable needed for stack alignment",
+            )));
+            table.allocate_dummy_var();
+            num_vars += 1;
+            num_alloc += 1;
+        }
+
         // Allocate space on the stack, decrementing the stack pointer
+        instructions.push(Instruction::Comment(format!(
+            "make space on stack for {} variables",
+            num_vars
+        )));
         instructions.push(Instruction::alloc_stack_var_space(num_vars));
 
         // Modify the lookup table: first locations for args, then local vars, then arrays
@@ -271,8 +284,8 @@ impl AssembleProgram for CfgBuilder {
                 // Get current block and process it
                 if let Some(block) = self.processed_blocks.get(&current_index) {
                     println!(
-                        "Got to block {} in method {}, which has name {}",
-                        current_index, method_name, block.method_name
+                        "Got to block {} in method {} ({}), which has name {}",
+                        current_index, method_name, block.method_index, block.method_name
                     );
                     println!("Bindings before to_code_block(): {:?}", table.all_vars());
                     let (current_block, num_alloc_next, next_table, done) =

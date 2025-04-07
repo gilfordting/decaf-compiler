@@ -196,10 +196,12 @@ impl Instruction {
     }
 
     pub fn pre_call_ritual() -> Vec<Instruction> {
+        // pushq $0 for stack alignment
         // pushq %rbp
         // movq  %rsp, %rbp
         vec![
             Instruction::Comment(String::from("pre-call ritual")),
+            Instruction::push_stack_dummy(),
             Instruction::stack_push(InstOpValue::make_register(RegisterId::Rbp)),
             Instruction::register_transfer(RegisterId::Rsp, RegisterId::Rbp),
         ]
@@ -208,10 +210,12 @@ impl Instruction {
     pub fn post_call_ritual() -> Vec<Instruction> {
         // movq %rbp, %rsp
         // popq %rbp
+        // popq but ignore result; equivalent to addq $8, %rsp
         vec![
             Instruction::Comment(String::from("post-call ritual")),
             Instruction::register_transfer(RegisterId::Rbp, RegisterId::Rsp),
             Instruction::stack_pop(Location::make_register(RegisterId::Rbp)),
+            Instruction::dealloc_stack_var_space(1),
         ]
     }
 
@@ -330,7 +334,7 @@ pub enum ArithOpInst {
 impl ArithOpInst {
     // TODO: fix past Phase 3
     pub fn alloc_stack_var_space(num_vars: usize) -> ArithOpInst {
-        let num_bytes = 4 * num_vars;
+        let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
             op: BinaryOp::Subtract,
             source: InstOpValue::make_immediate(num_bytes as i32),
@@ -339,7 +343,7 @@ impl ArithOpInst {
     }
 
     pub fn dealloc_stack_var_space(num_vars: usize) -> ArithOpInst {
-        let num_bytes = 4 * num_vars;
+        let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
             op: BinaryOp::Add,
             source: InstOpValue::make_immediate(num_bytes as i32),

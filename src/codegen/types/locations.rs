@@ -152,6 +152,10 @@ impl AsmLookupTable {
         Location::make_stack_variable(8 * total_offset as i32)
     }
 
+    pub fn allocate_dummy_var(&mut self) {
+        self.allocate_vars(vec![String::from("DUMMY VARIABLE")]);
+    }
+
     // All variable names in `names` must be *entirely new* names.
     pub fn allocate_vars(&mut self, names: Vec<String>) {
         // First, verify all names are new
@@ -205,6 +209,13 @@ impl AsmLookupTable {
             .expect("No variable groups to deallocate");
 
         let num_vars = last_group.num_vars();
+
+        // Special case for dummy variable
+        if let VarGroup::VarSequence { names } = &last_group {
+            if names.len() == 1 && names[0] == "DUMMY VARIABLE" {
+                return 1;
+            }
+        }
 
         // Remove all mappings for those names and verify they exist
         for name in last_group.collect_names() {
