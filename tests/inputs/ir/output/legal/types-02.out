@@ -1,0 +1,245 @@
+AstProgram {
+    imports: [
+        AstImport {
+            name: "print",
+            location: SourceLocation {
+                line: 3,
+                column: 8,
+            },
+        },
+    ],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 9,
+                                },
+                            },
+                            AstVariable {
+                                name: "b",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 12,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 6,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    IfElse(
+                        AstIfElse {
+                            condition: Literal(
+                                Bool {
+                                    value: True,
+                                    location: SourceLocation {
+                                        line: 7,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                            if_body: AstBlock {
+                                fields: [],
+                                statements: [
+                                    MethodCall(
+                                        AstMethodCall {
+                                            name: "print",
+                                            args: [
+                                                StringLiteral {
+                                                    raw_str: "\"trivially true\"",
+                                                    location: SourceLocation {
+                                                        line: 8,
+                                                        column: 15,
+                                                    },
+                                                },
+                                            ],
+                                            location: SourceLocation {
+                                                line: 8,
+                                                column: 9,
+                                            },
+                                        },
+                                    ),
+                                ],
+                                location: SourceLocation {
+                                    line: 7,
+                                    column: 15,
+                                },
+                            },
+                            else_body: None,
+                            location: SourceLocation {
+                                line: 7,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    WhileLoop(
+                        AstWhileLoop {
+                            condition: BinaryOp {
+                                op: GreaterThan,
+                                left: Location(
+                                    Variable {
+                                        name: "a",
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                                right: Location(
+                                    Variable {
+                                        name: "b",
+                                        location: SourceLocation {
+                                            line: 10,
+                                            column: 16,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 10,
+                                    column: 14,
+                                },
+                            },
+                            body: AstBlock {
+                                fields: [],
+                                statements: [
+                                    MethodCall(
+                                        AstMethodCall {
+                                            name: "print",
+                                            args: [
+                                                StringLiteral {
+                                                    raw_str: "\"greater than\"",
+                                                    location: SourceLocation {
+                                                        line: 11,
+                                                        column: 15,
+                                                    },
+                                                },
+                                            ],
+                                            location: SourceLocation {
+                                                line: 11,
+                                                column: 9,
+                                            },
+                                        },
+                                    ),
+                                ],
+                                location: SourceLocation {
+                                    line: 10,
+                                    column: 19,
+                                },
+                            },
+                            location: SourceLocation {
+                                line: 10,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    ForLoop(
+                        AstForLoop {
+                            loop_var: "a",
+                            initial_val: Literal(
+                                Int {
+                                    raw_str: "0",
+                                    location: SourceLocation {
+                                        line: 13,
+                                        column: 14,
+                                    },
+                                },
+                            ),
+                            loop_check: BinaryOp {
+                                op: GreaterThan,
+                                left: Location(
+                                    Variable {
+                                        name: "b",
+                                        location: SourceLocation {
+                                            line: 13,
+                                            column: 17,
+                                        },
+                                    },
+                                ),
+                                right: Literal(
+                                    Int {
+                                        raw_str: "9",
+                                        location: SourceLocation {
+                                            line: 13,
+                                            column: 21,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 13,
+                                    column: 19,
+                                },
+                            },
+                            loop_update: Increment {
+                                var: Variable {
+                                    name: "a",
+                                    location: SourceLocation {
+                                        line: 13,
+                                        column: 24,
+                                    },
+                                },
+                                op: Increment,
+                            },
+                            loop_body: AstBlock {
+                                fields: [],
+                                statements: [
+                                    MethodCall(
+                                        AstMethodCall {
+                                            name: "print",
+                                            args: [
+                                                StringLiteral {
+                                                    raw_str: "\"weird for loop\"",
+                                                    location: SourceLocation {
+                                                        line: 14,
+                                                        column: 15,
+                                                    },
+                                                },
+                                            ],
+                                            location: SourceLocation {
+                                                line: 14,
+                                                column: 9,
+                                            },
+                                        },
+                                    ),
+                                ],
+                                location: SourceLocation {
+                                    line: 13,
+                                    column: 29,
+                                },
+                            },
+                            location: SourceLocation {
+                                line: 13,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 5,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 6,
+            },
+        },
+    ],
+}
+CFG visualization saved to cfg.dot
+()

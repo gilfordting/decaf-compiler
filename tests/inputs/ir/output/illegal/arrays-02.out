@@ -1,0 +1,50 @@
+AstProgram {
+    imports: [],
+    fields: [
+        AstFieldDecl {
+            type_name: Int,
+            vars: [
+                AstVariable {
+                    name: "a",
+                    array_size: Some(
+                        Int {
+                            raw_str: "0",
+                            location: SourceLocation {
+                                line: 3,
+                                column: 7,
+                            },
+                        },
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 5,
+                    },
+                },
+            ],
+            location: SourceLocation {
+                line: 3,
+                column: 1,
+            },
+        },
+    ],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 5,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 3, column 7: Array size must be a positive integer

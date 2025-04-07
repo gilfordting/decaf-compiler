@@ -1,0 +1,83 @@
+AstProgram {
+    imports: [],
+    fields: [
+        AstFieldDecl {
+            type_name: Int,
+            vars: [
+                AstVariable {
+                    name: "a",
+                    array_size: Some(
+                        Int {
+                            raw_str: "1",
+                            location: SourceLocation {
+                                line: 3,
+                                column: 7,
+                            },
+                        },
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 5,
+                    },
+                },
+                AstVariable {
+                    name: "b",
+                    array_size: Some(
+                        Int {
+                            raw_str: "2147483647",
+                            location: SourceLocation {
+                                line: 3,
+                                column: 13,
+                            },
+                        },
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 11,
+                    },
+                },
+                AstVariable {
+                    name: "c",
+                    array_size: Some(
+                        Int {
+                            raw_str: "0x7FFFFFFF",
+                            location: SourceLocation {
+                                line: 3,
+                                column: 28,
+                            },
+                        },
+                    ),
+                    location: SourceLocation {
+                        line: 3,
+                        column: 26,
+                    },
+                },
+            ],
+            location: SourceLocation {
+                line: 3,
+                column: 1,
+            },
+        },
+    ],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 5,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 6,
+            },
+        },
+    ],
+}
+CFG visualization saved to cfg.dot
+()

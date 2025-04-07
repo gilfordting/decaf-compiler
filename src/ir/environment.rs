@@ -5,9 +5,29 @@ use std::collections::HashMap;
 // First, define the Symbol enum
 #[derive(Debug, Clone)]
 pub enum Symbol {
-    Variable(VariableDescriptor),
-    Method(MethodDescriptor),
-    Import(SourceLocation),
+    Variable(VariableDescriptor, usize),
+    Method(MethodDescriptor, usize),
+    Import(SourceLocation, usize),
+}
+
+impl Symbol {
+    // Helper to get the index regardless of variant
+    pub fn get_index(&self) -> usize {
+        match self {
+            Symbol::Variable(_, index) => *index,
+            Symbol::Method(_, index) => *index, 
+            Symbol::Import(_, index) => *index,
+        }
+    }
+    
+    // Helper to get descriptor or location
+    pub fn get_location(&self) -> &SourceLocation {
+        match self {
+            Symbol::Variable(desc, _) => &desc.location,
+            Symbol::Method(desc, _) => &desc.location,
+            Symbol::Import(loc, _) => loc,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -25,7 +45,7 @@ pub struct MethodDescriptor {
     pub location: SourceLocation,
 }
 
-// Then modify SymbolTable to use a single HashMap
+// Then modify SymbolTable to include a next_index field
 #[derive(Debug, Clone)]
 pub struct SymbolTable {
     pub symbols: HashMap<String, Symbol>,
@@ -43,21 +63,21 @@ impl SymbolTable {
 
     pub fn lookup_variable_nonrecursive(&self, name: &str) -> Option<&VariableDescriptor> {
         match self.lookup_symbol(name) {
-            Some(Symbol::Variable(desc)) => Some(desc),
+            Some(Symbol::Variable(desc, _)) => Some(desc),
             _ => None,
         }
     }
 
     pub fn lookup_method(&self, name: &str) -> Option<&MethodDescriptor> {
         match self.lookup_symbol(name) {
-            Some(Symbol::Method(desc)) => Some(desc),
+            Some(Symbol::Method(desc, _)) => Some(desc),
             _ => None,
         }
     }
 
     pub fn lookup_import(&self, name: &str) -> Option<&SourceLocation> {
         match self.lookup_symbol(name) {
-            Some(Symbol::Import(loc)) => Some(loc),
+            Some(Symbol::Import(loc, _)) => Some(loc),
             _ => None,
         }
     }

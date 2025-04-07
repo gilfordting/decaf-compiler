@@ -1,0 +1,118 @@
+// Static array of argument registers in the order they are used for function arguments
+pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
+    RegisterId::Rdi, // First argument
+    RegisterId::Rsi, // Second argument
+    RegisterId::Rdx, // Third argument
+    RegisterId::Rcx, // Fourth argument
+    RegisterId::R8,  // Fifth argument
+    RegisterId::R9,  // Sixth argument
+];
+
+pub static NUM_REG_VARS: usize = ARGUMENT_REGISTERS.len();
+
+pub static CALLEE_SAVED_REGISTERS: [RegisterId; 6] = [
+    RegisterId::Rbx, // base pointer for memory addressing
+    RegisterId::Rbp, // base pointer for stack frame
+    RegisterId::R12, // general purpose
+    RegisterId::R13, // general purpose
+    RegisterId::R14, // general purpose
+    RegisterId::R15, // general purpose
+];
+
+pub static CALLER_SAVED_REGISTERS: [RegisterId; 10] = [
+    RegisterId::Rax, // accumulator
+    RegisterId::Rcx, // counter
+    RegisterId::Rdx, // data
+    RegisterId::Rsi, // source index
+    RegisterId::Rdi, // destination index
+    RegisterId::Rsp, // stack pointer
+    RegisterId::R8,  // general purpose
+    RegisterId::R9,  // general purpose
+    RegisterId::R10, // general purpose
+    RegisterId::R11, // general purpose
+];
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum RegisterId {
+    Rax, // accumulator: arith ops; func return value; caller-saved
+    Rcx, // counter: loop counters and shifts; func arg 4; caller-saved
+    Rdx, // data: i/o and extended precision; func arg 3; caller-saved
+    Rbx, // base pointer for memory addressing; callee-saved
+    Rsi, // func arg 2; caller-saved
+    Rdi, // destination index: string and memory ops; func arg 1; caller-saved
+    Rsp, // stack pointer, top of stack; caller-saved
+    Rbp, // base pointer, for stack frame base addressing; callee-saved
+    R8,  // func arg 5; caller-saved
+    R9,  // func arg 6; caller-saved
+    R10, // caller-saved
+    R11, // caller-saved
+    R12, // callee-saved
+    R13, // callee-saved
+    R14, // callee-saved
+    R15, // callee-saved
+}
+
+impl RegisterId {
+    pub fn is_caller_saved(&self) -> bool {
+        CALLER_SAVED_REGISTERS.contains(self)
+    }
+
+    pub fn is_callee_saved(&self) -> bool {
+        CALLEE_SAVED_REGISTERS.contains(self)
+    }
+}
+
+// caller-saved:
+//  - when you call a function, put these on stack, as they might not be retained
+//  - when you respond to a function call, you're free to overwrite these
+
+// callee-saved:
+//  - when you call a function, guaranteed to have these restored afterwards
+//  - when you respond to a function call, you must restore these to previous state by the end
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum RegisterSize {
+    Byte,       // 8-bit  (e.g. al, bl)
+    Word,       // 16-bit (e.g. ax, bx)
+    DoubleWord, // 32-bit (e.g. eax, ebx)
+    QuadWord,   // 64-bit (e.g. rax, rbx)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Register {
+    pub id: RegisterId,
+    pub size: RegisterSize,
+}
+
+impl Register {
+    pub fn make(id: RegisterId) -> Self {
+        Register {
+            id,
+            size: RegisterSize::QuadWord, // adjust
+        }
+    }
+
+    pub fn make_rax() -> Self {
+        Register::make(RegisterId::Rax)
+    }
+
+    pub fn make_rcx() -> Self {
+        Register::make(RegisterId::Rcx)
+    }
+
+    pub fn make_rdi() -> Self {
+        Register::make(RegisterId::Rdi)
+    }
+
+    pub fn make_rsp() -> Self {
+        Register::make(RegisterId::Rsp)
+    }
+
+    pub fn is_callee_saved(&self) -> bool {
+        self.id.is_callee_saved()
+    }
+
+    pub fn is_caller_saved(&self) -> bool {
+        self.id.is_caller_saved()
+    }
+}
