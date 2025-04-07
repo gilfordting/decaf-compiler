@@ -19,18 +19,18 @@ impl ToX86 for Program {
     fn to_x86(&self) -> String {
         let data = self.data.to_x86();
         let code = self.code.to_x86();
-        if data.is_empty() {
-            return code;
-        }
+        // if data.is_empty() {
+        //     return code;
+        // }
         format!("{}\n\n{}", data, code)
     }
 }
 
 impl ToX86 for DataSection {
     fn to_x86(&self) -> String {
-        if self.defs.is_empty() {
-            return String::from("");
-        }
+        // if self.defs.is_empty() {
+        //     return String::from("");
+        // }
         let defs = self
             .defs
             .iter()
