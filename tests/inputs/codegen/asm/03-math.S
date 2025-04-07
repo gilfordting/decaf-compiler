@@ -36,8 +36,10 @@ main:
 	subq $80, %rsp
 	# variable locations: args=[], locals=[("i1_3", "(%rsp)"), ("t1", "8(%rsp)"), ("t3", "16(%rsp)"), ("t5", "24(%rsp)"), ("t7", "32(%rsp)"), ("t9", "40(%rsp)"), ("t11", "48(%rsp)"), ("t12", "56(%rsp)"), ("t14", "64(%rsp)"), ("t15", "72(%rsp)")], arrays=[]
 	# binary operation result for variable i1_3
-	movq $-2147483647, (%rsp)
-	subq $1, (%rsp)
+	movq $-2147483647, %rax
+	movq $1, %rcx
+	subq %rcx, %rax
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t0(%rip), %rdi
@@ -47,12 +49,15 @@ main:
 	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# binary operation result for variable t1
-	movq $100, 16(%rsp)
-	subq $50, 16(%rsp)
+	movq $100, %rax
+	movq $50, %rcx
+	subq %rcx, %rax
+	movq %rax, 16(%rsp)
 	# binary operation result for variable i1_3
 	movq 16(%rsp), %rax
+	movq $2, %rcx
+	imulq %rcx, %rax
 	movq %rax, 8(%rsp)
-	imulq $2, 8(%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t2(%rip), %rdi
@@ -62,11 +67,15 @@ main:
 	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# binary operation result for variable t3
-	movq $50, 32(%rsp)
-	subq $40, 32(%rsp)
+	movq $50, %rax
+	movq $40, %rcx
+	subq %rcx, %rax
+	movq %rax, 32(%rsp)
 	# binary operation result for variable i1_3
-	movq $100, 16(%rsp)
-	subq 32(%rsp), 16(%rsp)
+	movq $100, %rax
+	movq 32(%rsp), %rcx
+	subq %rcx, %rax
+	movq %rax, 16(%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t4(%rip), %rdi
@@ -76,11 +85,15 @@ main:
 	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# binary operation result for variable t5
-	movq $50, 48(%rsp)
-	addq $40, 48(%rsp)
+	movq $50, %rax
+	movq $40, %rcx
+	addq %rcx, %rax
+	movq %rax, 48(%rsp)
 	# binary operation result for variable i1_3
-	movq $100, 24(%rsp)
-	subq 48(%rsp), 24(%rsp)
+	movq $100, %rax
+	movq 48(%rsp), %rcx
+	subq %rcx, %rax
+	movq %rax, 24(%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t6(%rip), %rdi
@@ -90,11 +103,15 @@ main:
 	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# binary operation result for variable t7
-	movq $5, 64(%rsp)
-	imulq $4, 64(%rsp)
+	movq $5, %rax
+	movq $4, %rcx
+	imulq %rcx, %rax
+	movq %rax, 64(%rsp)
 	# binary operation result for variable i1_3
-	movq $100, 32(%rsp)
-	subq 64(%rsp), 32(%rsp)
+	movq $100, %rax
+	movq 64(%rsp), %rcx
+	subq %rcx, %rax
+	movq %rax, 32(%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t8(%rip), %rdi
@@ -104,12 +121,15 @@ main:
 	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# binary operation result for variable t9
-	movq $10, 80(%rsp)
-	imulq $5, 80(%rsp)
+	movq $10, %rax
+	movq $5, %rcx
+	imulq %rcx, %rax
+	movq %rax, 80(%rsp)
 	# binary operation result for variable i1_3
 	movq 80(%rsp), %rax
+	movq $4, %rcx
+	subq %rcx, %rax
 	movq %rax, 40(%rsp)
-	subq $4, 40(%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t10(%rip), %rdi
@@ -121,15 +141,19 @@ main:
 	movq $3, 48(%rsp)
 	# binary operation result for variable t11
 	movq 48(%rsp), %rax
+	movq 48(%rsp), %rcx
+	imulq %rcx, %rax
 	movq %rax, 96(%rsp)
-	imulq 48(%rsp), 96(%rsp)
 	# binary operation result for variable t12
-	movq $0, 104(%rsp)
-	subq $2, 104(%rsp)
+	movq $0, %rax
+	movq $2, %rcx
+	subq %rcx, %rax
+	movq %rax, 104(%rsp)
 	# binary operation result for variable i1_3
 	movq 96(%rsp), %rax
+	movq 104(%rsp), %rcx
+	subq %rcx, %rax
 	movq %rax, 48(%rsp)
-	subq 104(%rsp), 48(%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t13(%rip), %rdi
@@ -139,15 +163,20 @@ main:
 	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# binary operation result for variable t14
-	movq $3, 120(%rsp)
-	imulq $4, 120(%rsp)
+	movq $3, %rax
+	movq $4, %rcx
+	imulq %rcx, %rax
+	movq %rax, 120(%rsp)
 	# binary operation result for variable t15
-	movq $2, 128(%rsp)
-	imulq $5, 128(%rsp)
+	movq $2, %rax
+	movq $5, %rcx
+	imulq %rcx, %rax
+	movq %rax, 128(%rsp)
 	# binary operation result for variable i1_3
 	movq 120(%rsp), %rax
+	movq 128(%rsp), %rcx
+	subq %rcx, %rax
 	movq %rax, 56(%rsp)
-	subq 128(%rsp), 56(%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t16(%rip), %rdi
