@@ -198,6 +198,9 @@ impl Assemble for CfgIrCast {
         table: &mut AsmLookupTable,
         mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
-        vec![]
+        Instruction::move_sequence(
+            self.source.to_inst_op_value(table),
+            table.get_num_var_location(self.dest.name.clone()),
+        )
     }
 }

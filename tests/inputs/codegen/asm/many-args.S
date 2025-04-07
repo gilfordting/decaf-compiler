@@ -10,7 +10,6 @@ do_print:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
-	# Allocating dummy variable because pre call ritual changes stack
 	# one dummy variable needed for stack alignment
 	# make space on stack for 12 variables: ["a_3", "b_4", "c_5", "d_6", "g_7", "h_8", "i_9", "j_10", "k_11", "l_12", "m_13"], [], []
 	subq $96, %rsp
@@ -37,23 +36,17 @@ do_print:
 	movq 80(%rsp), %rsi
 	movq $0, %rax
 	call printf
-	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	addq $96, %rsp
 	# post-call ritual
 	movq %rbp, %rsp
 	popq %rbp
 	ret
-	# Deallocating one dummy variables because post call ritual changes stack
-	# Deallocating one variable groups of size 1
-	# Deallocating another dummy variable because of what `call` did to stack
-	# Deallocating another variable group of size 1
 
 main:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
-	# Allocating dummy variable because pre call ritual changes stack
 	# save caller-saved registers
 	# storing 6 function arguments in registers
 	movq $10, %rdi
@@ -70,7 +63,6 @@ main:
 	pushq $60
 	pushq $0
 	call do_print
-	# Allocating dummy variable because `call` changes stack
 	addq $48, %rsp
 	# C convention: main must return 0
 	movq $0, %rax
@@ -78,5 +70,3 @@ main:
 	movq %rbp, %rsp
 	popq %rbp
 	ret
-	# Deallocating one dummy variables because post call ritual changes stack
-	# Deallocating one variable groups of size 1
