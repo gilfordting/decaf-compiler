@@ -20,7 +20,7 @@ do_print:
 	movq %rcx, 24(%rsp)
 	movq %r8, 32(%rsp)
 	movq %r9, 40(%rsp)
-	movq 72(%rsp), %rax
+	movq 88(%rsp), %rax
 	movq %rax, 48(%rsp)
 	# variable locations: args=[("a_3", "(%rsp)"), ("b_4", "8(%rsp)"), ("c_5", "16(%rsp)"), ("d_6", "24(%rsp)"), ("g_7", "32(%rsp)"), ("h_8", "40(%rsp)"), ("i_9", "48(%rsp)")], locals=[], arrays=[]
 	# save caller-saved registers

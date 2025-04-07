@@ -151,7 +151,12 @@ impl AssembleBlock for CfgBlockProcessed {
                     // TODO past Phase 3: get rid of 8
                     let base_offset_bytes = (num_vars * 8) as i32; // This is how much the stack pointer was decremented by, so we need to add this back to get to the base frame before stack space allocation
                     let arg_offset = (num_stack_args - 1) - stack_arg_index; // the 0th stack argument has the greatest offset, since the stack grows top down
-                    let arg_offset_bytes = ((arg_offset + 1) * 8) as i32;
+
+                    // We add 3 to arg_offset because:
+                    // the function args were passed in, and then `call` and pre-call ritual added another 16 bytes
+                    // and then if there were an odd number of function arguments, we know we pushed another dummy variable on
+                    let extra_offset = 2 + if args.len() % 2 == 1 { 1 } else { 0 };
+                    let arg_offset_bytes = ((arg_offset + extra_offset) * 8) as i32;
 
                     let source =
                         InstOpValue::make_stack_variable(base_offset_bytes + arg_offset_bytes);
