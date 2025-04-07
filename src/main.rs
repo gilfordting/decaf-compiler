@@ -70,7 +70,7 @@ fn main() {
                 Ok(ir) => ir,
                 Err(errors) => {
                     // Print all collected errors
-                    println!("IR builder errors:");
+                    // println!("IR builder errors:");
                     for error in errors {
                         writeln!(writer, "IR builder error: {}", error).unwrap();
                     }
@@ -117,7 +117,7 @@ fn main() {
                 Ok(ir) => ir,
                 Err(errors) => {
                     // Print all collected errors
-                    println!("IR builder errors:");
+                    // println!("IR builder errors:");
                     for error in errors {
                         writeln!(writer, "IR builder error: {}", error).unwrap();
                     }
@@ -138,8 +138,8 @@ fn main() {
             //     std::process::exit(1);
             // }
 
-            println!();
-            println!("Starting conversion to x86-64 assembly!");
+            // println!();
+            // println!("Starting conversion to x86-64 assembly!");
 
             let program = cfg_builder.to_program();
             writeln!(writer, "{}", program.to_x86()).unwrap();

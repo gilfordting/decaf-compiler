@@ -38,8 +38,8 @@ impl AssembleBlock for CfgBlockProcessed {
         let is_func = self.block_index == self.method_index;
 
         if is_func {
-            println!("Block {} is apparently a function", self.block_index);
-            println!("Args: {:?}", self.args);
+            // println!("Block {} is apparently a function", self.block_index);
+            // println!("Args: {:?}", self.args);
             // First, perform the pre-call ritual
             instructions.extend(Instruction::pre_call_ritual());
             // TODO: callee-saved registers
@@ -251,11 +251,11 @@ impl AssembleBlock for CfgBlockProcessed {
 
 impl AssembleProgram for CfgBuilder {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
-        println!("Generating data section");
+        // println!("Generating data section");
         let first_block = &self.processed_blocks[&1];
         let mut defs = Vec::new();
         for instruction in &first_block.instructions {
-            println!("{:?}", instruction);
+            // println!("{:?}", instruction);
             defs.push(match instruction {
                 CfgIrInstruction::StringAssign(assign) => assign.to_directive(table),
                 CfgIrInstruction::AllocVariable(alloc) => alloc.to_directive(table),
@@ -274,7 +274,7 @@ impl AssembleProgram for CfgBuilder {
         let mut blocks = Vec::new();
         // Print method names and traverse blocks in BFS order for each method
         for (method_name, start_block_index) in &self.method_ordered_list {
-            println!("Processing method: {}", method_name);
+            // println!("Processing method: {}", method_name);
 
             // BFS queue starting from method's entry block
             let mut queue: Vec<(usize, usize, AsmLookupTable)> =
@@ -289,14 +289,14 @@ impl AssembleProgram for CfgBuilder {
 
                 // Get current block and process it
                 if let Some(block) = self.processed_blocks.get(&current_index) {
-                    println!(
-                        "Got to block {} in method {} ({}), which has name {}",
-                        current_index, method_name, block.method_index, block.method_name
-                    );
-                    println!("Bindings before to_code_block(): {:?}", table.all_vars());
+                    // println!(
+                    //     "Got to block {} in method {} ({}), which has name {}",
+                    //     current_index, method_name, block.method_index, block.method_name
+                    // );
+                    // println!("Bindings before to_code_block(): {:?}", table.all_vars());
                     let (current_block, num_alloc_next, next_table, done) =
                         block.to_code_block(&table, mapping, num_alloc_cumulative);
-                    println!("Bindings after: {:?}", table.all_vars());
+                    // println!("Bindings after: {:?}", table.all_vars());
 
                     blocks.push(current_block);
                     // Add next blocks to queue if they exist

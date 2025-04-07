@@ -33,16 +33,16 @@ impl CfgBuilder {
 
     pub fn program_to_cfg(&mut self, program: &IrProgram) -> Result<(), String> {
         // Exit block
-        println!("what the hell is going on");
+        // println!("what the hell is going on");
         let mut exit_block = CfgBlock::new();
         exit_block.instructions.push(CfgIrInstruction::Exit);
         self.blocks.insert(0, exit_block);
-        println!("Created exit block with index 0 ??? what ??");
+        // println!("Created exit block with index 0 ??? what ??");
 
         // Imports and fields block
         let imports_and_fields_block = CfgBlock::new();
         self.blocks.insert(1, imports_and_fields_block);
-        println!("Created imports/fields block with index 1");
+        // println!("Created imports/fields block with index 1");
 
         let instructions = self.add_field_allocation(&program.global_symbols, None)?;
         self.blocks
@@ -54,10 +54,10 @@ impl CfgBuilder {
 
         for method in &program.methods {
             let method_block_index = *self.blocks.keys().max().unwrap() + 1;
-            println!(
-                "Creating method block '{}' with index {}",
-                method.name, method_block_index
-            );
+            // println!(
+            //     "Creating method block '{}' with index {}",
+            //     method.name, method_block_index
+            // );
             let mut method_block = CfgBlock::new();
             method_block.method_name = method.name.clone();
             method_block.method_index = method_block_index;
@@ -289,7 +289,7 @@ impl CfgBuilder {
             for instruction in &block.instructions {
                 match instruction {
                     CfgIrInstruction::AllocVariable(alloc) => {
-                        println!("{:?}", instruction);
+                        // println!("{:?}", instruction);
                         // Add the variable allocation to the method's allocations list
                         self.method_allocations
                             .entry(method_name.to_string())
@@ -297,7 +297,7 @@ impl CfgBuilder {
                             .push(instruction.clone());
                     }
                     CfgIrInstruction::AllocArray(alloc) => {
-                        println!("{:?}", instruction);
+                        // println!("{:?}", instruction);
                         // Add the array allocation to the method's allocations list
                         self.method_allocations
                             .entry(method_name.to_string())
@@ -305,7 +305,7 @@ impl CfgBuilder {
                             .push(instruction.clone());
                     }
                     CfgIrInstruction::AllocateArgument(alloc) => {
-                        println!("{:?}", instruction);
+                        // println!("{:?}", instruction);
                         // Add the argument allocation to the method's allocations list
                         self.method_allocations
                             .entry(method_name.to_string())
@@ -517,10 +517,10 @@ impl CfgBuilder {
                                 let instructions = self
                                     .compute_instructions_for_expression(expr, temp_var.clone())?;
                                 let block = self.blocks.get_mut(&self.current_block).unwrap();
-                                println!(
-                                    "HERE I AM! Allocating temp variable for return with index {}",
-                                    self.next_temp_id
-                                );
+                                // println!(
+                                //     "HERE I AM! Allocating temp variable for return with index {}",
+                                //     self.next_temp_id
+                                // );
                                 block.instructions.push(CfgIrInstruction::AllocVariable(
                                     CfgIrAllocVariable {
                                         variable: temp_var.clone(),
@@ -698,10 +698,10 @@ impl CfgBuilder {
                     name: format!("t{}", self.next_temp_id),
                     var_type: resolved_type.clone(),
                 };
-                println!(
-                    "HERE I AM! binary op Allocating temp variable for return with index {}",
-                    self.next_temp_id
-                );
+                // println!(
+                //     "HERE I AM! binary op Allocating temp variable for return with index {}",
+                //     self.next_temp_id
+                // );
                 self.next_temp_id += 1;
 
                 // Add allocation for the temp variable
@@ -723,7 +723,7 @@ impl CfgBuilder {
                         name: format!("t{}", self.next_temp_id),
                         var_type: literal.resolved_type.clone(),
                     };
-                    println!("HERE I AM! Literal Allocating temp variable for return with index {} and value {}", self.next_temp_id, string_value);
+                    // println!("HERE I AM! Literal Allocating temp variable for return with index {} and value {}", self.next_temp_id, string_value);
                     self.next_temp_id += 1;
                     // First, create the instruction
                     let string_assign = CfgIrInstruction::StringAssign(CfgIrStringAssign {
@@ -739,10 +739,10 @@ impl CfgBuilder {
 
                     return Ok(CfgIrValue::Variable(temp_var));
                 }
-                println!(
-                    "variable was a literal with type {:?}",
-                    literal.resolved_type
-                );
+                // println!(
+                //     "variable was a literal with type {:?}",
+                //     literal.resolved_type
+                // );
                 Ok(CfgIrValue::Literal(CfgIrLiteral {
                     value: literal.value.clone(),
                     var_type: literal.resolved_type.clone(),
@@ -772,7 +772,7 @@ impl CfgBuilder {
                             var_type: descriptor.var_type.clone(),
                         };
                         self.next_temp_id += 1;
-                        println!("HERE I AM! Array access Allocating temp variable for return with index {}", self.next_temp_id);
+                        // println!("HERE I AM! Array access Allocating temp variable for return with index {}", self.next_temp_id);
                         // Add allocation for the temp variable
                         instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
                             variable: temp_var.clone(),
@@ -796,10 +796,10 @@ impl CfgBuilder {
                     var_type: method_call.resolved_type.clone().to_var_type(),
                 };
                 self.next_temp_id += 1;
-                println!(
-                    "HERE I AM! Method call Allocating temp variable for return with index {}",
-                    self.next_temp_id
-                );
+                // println!(
+                //     "HERE I AM! Method call Allocating temp variable for return with index {}",
+                //     self.next_temp_id
+                // );
                 // Add allocation for the temp variable
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
                     variable: temp_var.clone(),
@@ -821,10 +821,10 @@ impl CfgBuilder {
                     var_type: to_type.clone(),
                 };
                 self.next_temp_id += 1;
-                println!(
-                    "HERE I AM! Cast Allocating temp variable for return with index {}",
-                    self.next_temp_id
-                );
+                // println!(
+                //     "HERE I AM! Cast Allocating temp variable for return with index {}",
+                //     self.next_temp_id
+                // );
                 // Add allocation for the temp variable
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
                     variable: temp_var.clone(),
@@ -925,10 +925,10 @@ impl CfgBuilder {
                     var_type: descriptor.var_type.clone(),
                 };
                 self.next_temp_id += 1;
-                println!(
-                    "HERE I AM! Array assignment Allocating temp variable for return with index {}",
-                    self.next_temp_id
-                );
+                // println!(
+                //     "HERE I AM! Array assignment Allocating temp variable for return with index {}",
+                //     self.next_temp_id
+                // );
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
                     variable: temp_var.clone(),
                     var_type: descriptor.var_type.clone(),
@@ -945,10 +945,10 @@ impl CfgBuilder {
                     var_type: IrVarType::Int, // Array indices are integers
                 };
                 self.next_temp_id += 1;
-                println!(
-                    "HERE I AM! Array assignment Allocating temp variable for return with index {}",
-                    self.next_temp_id
-                );
+                // println!(
+                //     "HERE I AM! Array assignment Allocating temp variable for return with index {}",
+                //     self.next_temp_id
+                // );
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
                     variable: index_temp_var.clone(),
                     var_type: IrVarType::Int,
@@ -1009,10 +1009,10 @@ impl CfgBuilder {
     }
 
     fn add_break(&mut self) -> CfgIrInstruction {
-        println!(
-            "Adding break to block {}, jumping to {}",
-            self.current_block, self.break_to
-        );
+        // println!(
+        //     "Adding break to block {}, jumping to {}",
+        //     self.current_block, self.break_to
+        // );
         let jump = CfgIrJump {
             target: self.break_to,
         };
@@ -1020,10 +1020,10 @@ impl CfgBuilder {
     }
 
     fn add_continue(&mut self) -> CfgIrInstruction {
-        println!(
-            "Adding continue to block {}, jumping to {}",
-            self.current_block, self.continue_to
-        );
+        // println!(
+        //     "Adding continue to block {}, jumping to {}",
+        //     self.current_block, self.continue_to
+        // );
         let jump = CfgIrJump {
             target: self.continue_to,
         };
@@ -1040,17 +1040,17 @@ impl CfgBuilder {
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         current_block.next_true_block_index = header_index;
 
-        println!(
-            "Created if-condition header block with index {}",
-            header_index
-        );
+        // println!(
+        //     "Created if-condition header block with index {}",
+        //     header_index
+        // );
 
         let true_index = header_index + 1;
         self.blocks.insert(true_index, CfgBlock::new());
 
         let false_index = true_index + 1;
         self.blocks.insert(false_index, CfgBlock::new());
-        println!("Created if-false block with index {}", false_index);
+        // println!("Created if-false block with index {}", false_index);
 
         let after_index = if if_else.else_block.is_some() {
             false_index + 1
@@ -1058,7 +1058,7 @@ impl CfgBuilder {
             false_index
         };
         self.blocks.insert(after_index, CfgBlock::new());
-        println!("Created if-after block with index {}", after_index);
+        // println!("Created if-after block with index {}", after_index);
 
         // construct blocks for the short circuiting
         // call build_short_circuit_cfg thing
@@ -1087,27 +1087,27 @@ impl CfgBuilder {
         self.blocks.insert(header_index, CfgBlock::new());
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         current_block.next_true_block_index = header_index;
-        println!(
-            "Created while-condition header block with index {}",
-            header_index
-        );
+        // println!(
+        //     "Created while-condition header block with index {}",
+        //     header_index
+        // );
 
         let true_index = header_index + 1;
         self.blocks.insert(true_index, CfgBlock::new());
-        println!("Created while-body block with index {}", true_index);
+        // println!("Created while-body block with index {}", true_index);
 
         let after_index = header_index + 2;
         self.blocks.insert(after_index, CfgBlock::new());
-        println!("Created while-after block with index {}", after_index);
+        // println!("Created while-after block with index {}", after_index);
 
         self.build_short_circuit_cfg(&while_loop.condition, header_index, true_index, after_index)?;
         self.current_block = true_index;
         self.break_to = after_index;
         self.continue_to = header_index;
-        println!(
-            "Setting break to after index {}, and continue to {}",
-            self.break_to, self.continue_to
-        );
+        // println!(
+        //     "Setting break to after index {}, and continue to {}",
+        //     self.break_to, self.continue_to
+        // );
         self.build_cfg_block(&while_loop.body, header_index, None)?;
         self.current_block = after_index;
         Ok(())
@@ -1124,18 +1124,18 @@ impl CfgBuilder {
             .get_mut(&current_block_index)
             .unwrap()
             .next_true_block_index = header_index;
-        println!(
-            "Created for-condition header block with index {}",
-            header_index
-        );
+        // println!(
+        //     "Created for-condition header block with index {}",
+        //     header_index
+        // );
 
         let true_index = header_index + 1;
         self.blocks.insert(true_index, CfgBlock::new());
-        println!("Created for-body block with index {}", true_index);
+        // println!("Created for-body block with index {}", true_index);
 
         let after_index = header_index + 2;
         self.blocks.insert(after_index, CfgBlock::new());
-        println!("Created for-after block with index {}", after_index);
+        // println!("Created for-after block with index {}", after_index);
 
         // Store the loop variable information for later use
         let loop_var_info = match &for_loop.loop_var {
@@ -1173,15 +1173,15 @@ impl CfgBuilder {
         update_block.instructions.extend(update_instructions);
         update_block.next_true_block_index = header_index;
         self.blocks.insert(update_index, update_block);
-        println!("Created for-update block with index {}", update_index);
+        // println!("Created for-update block with index {}", update_index);
 
         self.current_block = true_index;
         self.break_to = after_index;
         self.continue_to = update_index;
-        println!(
-            "Setting break to after index {}, and continue to {}",
-            self.break_to, self.continue_to
-        );
+        // println!(
+        //     "Setting break to after index {}, and continue to {}",
+        //     self.break_to, self.continue_to
+        // );
         self.build_cfg_block(&for_loop.body, update_index, None)?;
         self.current_block = after_index;
 
@@ -1197,10 +1197,10 @@ impl CfgBuilder {
     ) -> Result<(), String> {
         // First collect all the blocks we need to create
         let mut blocks_to_create = Vec::new();
-        println!(
-            "Building short-circuit cfg for boolean expression at header index {}",
-            header_index
-        );
+        // println!(
+        //     "Building short-circuit cfg for boolean expression at header index {}",
+        //     header_index
+        // );
         self.plan_short_circuit_blocks(
             boolean_expression,
             header_index,
@@ -1246,7 +1246,7 @@ impl CfgBuilder {
                                     name: format!("t{}", self.next_temp_id),
                                     var_type: resolved_type.clone(),
                                 };
-                                println!("HERE I AM! Allocating temp variable for AND return with index {}", self.next_temp_id);
+                                // println!("HERE I AM! Allocating temp variable for AND return with index {}", self.next_temp_id);
                                 self.next_temp_id += 1;
                                 current_block
                                     .instructions
@@ -1276,7 +1276,7 @@ impl CfgBuilder {
                                         },
                                     ));
                                 blocks.push((current_index, current_block));
-                                println!("Created short-circuit evaluation block for right AND expression with index {}", current_index);
+                                // println!("Created short-circuit evaluation block for right AND expression with index {}", current_index);
 
                                 // Plan right expression block
                                 self.plan_short_circuit_blocks(
@@ -1298,7 +1298,7 @@ impl CfgBuilder {
                                     var_type: resolved_type.clone(),
                                 };
                                 self.next_temp_id += 1;
-                                println!("HERE I AM! Allocating temp variable for OR return with index {}", self.next_temp_id);
+                                // println!("HERE I AM! Allocating temp variable for OR return with index {}", self.next_temp_id);
                                 current_block
                                     .instructions
                                     .push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1327,7 +1327,7 @@ impl CfgBuilder {
                                         },
                                     ));
                                 blocks.push((current_index, current_block));
-                                println!("Created short-circuit evaluation block ffor right OR expression with index {}", current_index);
+                                // println!("Created short-circuit evaluation block ffor right OR expression with index {}", current_index);
 
                                 // Plan right expression block
                                 self.plan_short_circuit_blocks(
@@ -1347,7 +1347,7 @@ impl CfgBuilder {
                             var_type: resolved_type.clone(),
                         };
                         self.next_temp_id += 1;
-                        println!("HERE I AM! Allocating temp variable for binary op return with index {}", self.next_temp_id);
+                        // println!("HERE I AM! Allocating temp variable for binary op return with index {}", self.next_temp_id);
                         current_block
                             .instructions
                             .push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1372,7 +1372,7 @@ impl CfgBuilder {
                         current_block.next_true_block_index = true_index;
                         current_block.next_false_block_index = Some(false_index);
                         blocks.push((current_index, current_block));
-                        println!("Created short-circuit evaluation block for regular binary operation with index {}", current_index);
+                        // println!("Created short-circuit evaluation block for regular binary operation with index {}", current_index);
                     }
                 }
             }
@@ -1401,7 +1401,7 @@ impl CfgBuilder {
                     var_type: resolved_type.clone(),
                 };
                 self.next_temp_id += 1;
-                println!("HERE I AM! Allocating temp variable for short-circuit evaluation with index {}", self.next_temp_id);
+                // println!("HERE I AM! Allocating temp variable for short-circuit evaluation with index {}", self.next_temp_id);
                 current_block
                     .instructions
                     .push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1424,10 +1424,10 @@ impl CfgBuilder {
                 current_block.next_true_block_index = true_index;
                 current_block.next_false_block_index = Some(false_index);
                 blocks.push((current_index, current_block));
-                println!(
-                    "Created short-circuit evaluation block with index {}",
-                    current_index
-                );
+                // println!(
+                //     "Created short-circuit evaluation block with index {}",
+                //     current_index
+                // );
             }
         }
 

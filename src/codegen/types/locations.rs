@@ -116,7 +116,7 @@ impl AsmLookupTable {
 
     // Constants: global constants, strings, arrays
     pub fn save_constant(&mut self, name: String) {
-        println!("Saving constant {}", name);
+        // println!("Saving constant {}", name);
         // If we try to insert and it turns it out was already there, we should complain
         if !self.constants.insert(name.clone()) {
             panic!("Constant {} already exists", name);
@@ -176,7 +176,7 @@ impl AsmLookupTable {
 
         // Add mappings to locations HashMap
         for name in names {
-            println!("Saving variable {}", name);
+            // println!("Saving variable {}", name);
             self.locations.insert(name, group_index);
         }
     }
@@ -195,7 +195,7 @@ impl AsmLookupTable {
         };
         let group_index = self.var_groups.len();
         self.var_groups.push(new_group);
-        println!("Saving array {}", name);
+        // println!("Saving array {}", name);
         self.locations.insert(name, group_index);
     }
 
@@ -219,7 +219,7 @@ impl AsmLookupTable {
 
         // Remove all mappings for those names and verify they exist
         for name in last_group.collect_names() {
-            println!("Deallocating {}", name);
+            // println!("Deallocating {}", name);
             assert!(
                 self.locations.contains_key(&name),
                 "Variable {} not found in locations map - inconsistent state",

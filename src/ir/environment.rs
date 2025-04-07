@@ -15,11 +15,11 @@ impl Symbol {
     pub fn get_index(&self) -> usize {
         match self {
             Symbol::Variable(_, index) => *index,
-            Symbol::Method(_, index) => *index, 
+            Symbol::Method(_, index) => *index,
             Symbol::Import(_, index) => *index,
         }
     }
-    
+
     // Helper to get descriptor or location
     pub fn get_location(&self) -> &SourceLocation {
         match self {
@@ -87,7 +87,7 @@ impl SymbolTable {
 impl SymbolTable {
     pub fn lookup_symbol(&self, name: &str) -> Option<&Symbol> {
         // First check in current scope
-        println!("Looking up symbol '{}' in current scope", name);
+        // println!("Looking up symbol '{}' in current scope", name);
         if let Some(symbol) = self.symbols.get(name) {
             Some(symbol)
         } else {

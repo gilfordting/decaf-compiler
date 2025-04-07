@@ -86,7 +86,7 @@ impl IrBuilder {
     pub fn build_program(&mut self, ast: &AstProgram) -> Result<IrProgram, Vec<IrBuilderError>> {
         // Build global symbol table first
         let mut global_symbols = SymbolTable::new();
-        println!("Building global symbol table");
+        // println!("Building global symbol table");
 
         // Add imports
         for import in &ast.imports {
@@ -113,7 +113,7 @@ impl IrBuilder {
 
         // Process methods in a single pass - this prevents forward referencing
         let mut ir_methods = Vec::new();
-        println!("Processing methods in a single pass");
+        // println!("Processing methods in a single pass");
 
         // Create a clone of the global symbol table that will be updated as we process each method
         let mut current_symbols = global_symbols.clone();
@@ -193,7 +193,7 @@ impl IrBuilder {
         &self,
         method: &AstMethodDef,
     ) -> Result<MethodDescriptor, IrBuilderError> {
-        println!("Building method descriptor for '{}'", method.name);
+        // println!("Building method descriptor for '{}'", method.name);
         let params = method
             .params
             .iter()
@@ -212,7 +212,7 @@ impl IrBuilder {
         method: &AstMethodDef,
         global_symbols: &SymbolTable,
     ) -> Result<IrMethodDef, IrBuilderError> {
-        println!("Building method definition for '{}'", method.name);
+        // println!("Building method definition for '{}'", method.name);
 
         // Get method descriptor
         let descriptor = match global_symbols.symbols.get(&method.name) {
@@ -377,7 +377,7 @@ impl IrBuilder {
             )),
             AstStatement::MethodCall(call) => {
                 // Debug print for method calls
-                println!("Building method call: {} at {:?}", call.name, call.location);
+                // println!("Building method call: {} at {:?}", call.name, call.location);
 
                 // Check if any arguments are variables
                 for (i, arg) in call.args.iter().enumerate() {
@@ -386,7 +386,7 @@ impl IrBuilder {
                         location,
                     })) = arg
                     {
-                        println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
+                        // println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
                     }
                 }
 
@@ -395,10 +395,10 @@ impl IrBuilder {
                 ))
             }
             AstStatement::Return(ret) => {
-                println!(
-                    "Building return for method: {}",
-                    self.current_method.clone().unwrap()
-                );
+                // println!(
+                //     "Building return for method: {}",
+                //     self.current_method.clone().unwrap()
+                // );
                 Ok(IrStatement::Return(self.build_return(ret, local_symbols)?))
             }
             AstStatement::Break(location) => {
@@ -426,8 +426,8 @@ impl IrBuilder {
                 Ok(IrStatement::WhileLoop(result))
             }
             AstStatement::IfElse(if_else) => {
-                println!("Building if-else at {:?}", if_else.location);
-                println!("  Condition: {:?}", if_else.condition);
+                // println!("Building if-else at {:?}", if_else.location);
+                // println!("  Condition: {:?}", if_else.condition);
 
                 // Check variables in condition
                 self.debug_check_variables_in_expression(&if_else.condition, local_symbols);
@@ -450,24 +450,24 @@ impl IrBuilder {
     ) {
         match expr {
             AstExpression::Location(AstLocation::Variable { name, location }) => {
-                println!("    Variable '{}' at {:?}", name, location);
+                // println!("    Variable '{}' at {:?}", name, location);
             }
             AstExpression::BinaryOp { left, right, .. } => {
-                println!("    Binary op");
+                // println!("    Binary op");
                 self.debug_check_variables_in_expression(left, local_symbols);
                 self.debug_check_variables_in_expression(right, local_symbols);
             }
             AstExpression::MethodCall(call) => {
-                println!("    Method call: {}", call.name);
+                // println!("    Method call: {}", call.name);
                 for (i, arg) in call.args.iter().enumerate() {
                     if let AstArg::Expression(expr) = arg {
-                        println!("      Arg {}", i);
+                        // println!("      Arg {}", i);
                         self.debug_check_variables_in_expression(expr, local_symbols);
                     }
                 }
             }
             _ => {
-                println!("    Other expression type: {:?}", expr);
+                // println!("    Other expression type: {:?}", expr);
             }
         }
     }
@@ -753,7 +753,7 @@ impl IrBuilder {
         call: &AstMethodCall,
         local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
-        println!("In build_method_call: {} at {:?}", call.name, call.location);
+        // println!("In build_method_call: {} at {:?}", call.name, call.location);
 
         if local_symbols.symbols.contains_key(&call.name) {
             return Err(IrBuilderError::VariableNotFunction {
@@ -764,7 +764,7 @@ impl IrBuilder {
 
         // First check if it's a local/global method
         if let Some(symbol) = local_symbols.lookup_symbol(&call.name) {
-            println!("  Found as local method");
+            // println!("  Found as local method");
             // Build method call with local method
             match symbol {
                 Symbol::Method(method, _) => {
@@ -782,7 +782,7 @@ impl IrBuilder {
             }
         }
 
-        println!("  Method not found: {}", call.name);
+        // println!("  Method not found: {}", call.name);
         Err(IrBuilderError::UndefinedMethod(
             call.name.clone(),
             call.location.clone(),
@@ -1414,10 +1414,10 @@ impl IrBuilder {
             }
 
             AstExpression::MethodCall(call) => {
-                println!(
-                    "Building method call expression: {} at {:?}",
-                    call.name, call.location
-                );
+                // println!(
+                //     "Building method call expression: {} at {:?}",
+                //     call.name, call.location
+                // );
                 // what the fuck is this code doing lmao
                 // Check if any arguments are variables
                 for (i, arg) in call.args.iter().enumerate() {
@@ -1426,7 +1426,7 @@ impl IrBuilder {
                         location,
                     })) = arg
                     {
-                        println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
+                        // println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
                     }
                 }
 
@@ -1540,10 +1540,10 @@ impl IrBuilder {
     ) -> Result<IrReturn, IrBuilderError> {
         // Get current method name and descriptor
         // TODO change this panic to an error
-        println!(
-            "Building return for method: {}",
-            self.current_method.clone().unwrap()
-        );
+        // println!(
+        //     "Building return for method: {}",
+        //     self.current_method.clone().unwrap()
+        // );
         let method_name = self
             .current_method
             .as_ref()
@@ -1757,7 +1757,7 @@ impl IrBuilder {
         if_else: &AstIfElse,
         local_symbols: &SymbolTable,
     ) -> Result<IrIfElse, IrBuilderError> {
-        println!("Building if-else at {:?}", if_else.location);
+        // println!("Building if-else at {:?}", if_else.location);
 
         // Build and check condition
         let condition = self.build_expression(&if_else.condition, local_symbols)?;
@@ -1774,13 +1774,13 @@ impl IrBuilder {
             });
         }
 
-        println!("  Building if block");
+        // println!("  Building if block");
         // Build if block
         let if_block = self.build_block(&if_else.if_body, local_symbols, None)?;
 
         // Build else block if it exists
         let else_block = if let Some(else_body) = &if_else.else_body {
-            println!("  Building else block");
+            // println!("  Building else block");
             Some(Box::new(self.build_block(
                 else_body,
                 local_symbols,
