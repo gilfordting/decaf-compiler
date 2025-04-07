@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use crate::cfg::builder::CfgBuilder;
 use crate::cfg::types::{CfgBlockProcessed, CfgIrControlDroppedError, CfgIrInstruction};
-use crate::codegen::traits::{Assemble, AssembleBlock, AssembleGlobal, AssembleProgram};
+use crate::codegen::traits::{Assemble, AssembleBlock, AssembleGlobal, AssembleProgram, ToX86};
 use crate::codegen::types::instructions::{InstOpValue, Instruction};
 use crate::codegen::types::labels::{BlockLabelMapping, Label};
 use crate::codegen::types::locations::AsmLookupTable;
@@ -155,6 +155,21 @@ impl AssembleBlock for CfgBlockProcessed {
                     instructions.extend(Instruction::move_sequence(source, dest));
                 }
             }
+            // For each variable, print out the location the table returns; do this for args, local_vars, local_arrays (base address)
+            instructions.push(Instruction::Comment(format!(
+                "variable locations: args={:?}, locals={:?}, arrays={:?}",
+                args.iter()
+                    .map(|arg| (arg, table.get_num_var_location(arg.clone()).to_x86()))
+                    .collect::<Vec<_>>(),
+                local_vars
+                    .iter()
+                    .map(|var| (var, table.get_num_var_location(var.clone()).to_x86()))
+                    .collect::<Vec<_>>(),
+                local_arrays
+                    .iter()
+                    .map(|(name, _)| (name, table.get_num_var_location(name.clone()).to_x86()))
+                    .collect::<Vec<_>>()
+            )));
         }
 
         // Now we iterate over all instructions and aggregate instructions!
