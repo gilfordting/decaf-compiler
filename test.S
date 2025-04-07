@@ -1,39 +1,57 @@
 .data
-t3:
-	.string "hey there"
+t0:
+	.string "Hello Decaf %d\n"
 	.align 4
 
 .text
 .globl main
 
-main:
+do_print:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 6 variables: [], ["t0", "t1", "t2"], [("x_3", 2)]
-	subq $48, %rsp
-	# variable locations: args=[], locals=[("t0", "16(%rsp)"), ("t1", "24(%rsp)"), ("t2", "32(%rsp)")], arrays=[("x_3", "(%rsp)")]
-	movq $0, %rdi
-	# moving base stack location of x_3 into %rbx, for array read
-	movq %rsp, %rbx
-	movq (%rbx,%rdi,8), %rax
-	movq %rax, 24(%rsp)
-	movq 24(%rsp), %rax
-	movq %rax, 16(%rsp)
-	movq $0, 32(%rsp)
-	movq 32(%rsp), %rdi
-	# moving base stack location of x_3 into %rbx, for array write
-	movq %rsp, %rbx
-	movq 16(%rsp), %rax
-	movq %rax, (%rbx,%rdi,8)
+	# make space on stack for 8 variables: ["a_3", "b_4", "c_5", "d_6", "g_7", "h_8", "i_9"], [], []
+	subq $64, %rsp
+	movq %rdi, (%rsp)
+	movq %rsi, 8(%rsp)
+	movq %rdx, 16(%rsp)
+	movq %rcx, 24(%rsp)
+	movq %r8, 32(%rsp)
+	movq %r9, 40(%rsp)
+	movq 64(%rsp), %rax
+	movq %rax, 48(%rsp)
+	# variable locations: args=[("a_3", "(%rsp)"), ("b_4", "8(%rsp)"), ("c_5", "16(%rsp)"), ("d_6", "24(%rsp)"), ("g_7", "32(%rsp)"), ("h_8", "40(%rsp)"), ("i_9", "48(%rsp)")], locals=[], arrays=[]
 	# save caller-saved registers
-	# storing 1 function arguments in registers
-	leaq t3(%rip), %rdi
+	# storing 2 function arguments in registers
+	leaq t0(%rip), %rdi
+	movq 48(%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
-	addq $48, %rsp
+	addq $64, %rsp
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
+
+main:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# save caller-saved registers
+	# storing 6 function arguments in registers
+	movq $10, %rdi
+	movq $1, %rsi
+	movq $20, %rdx
+	movq $0, %rcx
+	movq $30, %r8
+	movq $1, %r9
+	# storing 1 function arguments on stack
+	pushq $40
+	pushq $0
+	call do_print
+	addq $16, %rsp
 	# C convention: main must return 0
 	movq $0, %rax
 	# post-call ritual
