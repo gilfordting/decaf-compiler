@@ -1,0 +1,29 @@
+import printf;
+
+void main() {
+  int result;
+  
+  // Test arithmetic operator precedence
+  result = 2 + 3 * 4;
+  printf("2 + 3 * 4 = %d (should be 14)\n", result);
+  
+  result = 10 - 6 / 2;
+  printf("10 - 6 / 2 = %d (should be 7)\n", result);
+  
+  // Test multiple operators of same precedence (left associativity)
+  result = 8 - 4 - 2;
+  printf("8 - 4 - 2 = %d (should be 2)\n", result);
+  
+  // Test parentheses to override precedence
+  result = (2 + 3) * 4;
+  printf("(2 + 3) * 4 = %d (should be 20)\n", result);
+  
+  // Test logical operator precedence
+  bool b;
+  b = true && false || true;
+  if (b) {
+    printf("true && false || true is true (correct)\n");
+  } else {
+    printf("true && false || true is false (wrong)\n");
+  }
+} 
