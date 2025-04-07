@@ -54,8 +54,8 @@ impl Location {
     }
 
     // Array indexing -- assumes index is stored in %rdi, and base is stored in %rbx
-    pub fn make_local_array_pos() -> Location {
-        Location::Memory(MemoryLocation::make_local_array_indexed())
+    pub fn make_local_array_pos(offset: i32) -> Location {
+        Location::Memory(MemoryLocation::make_local_array_indexed(offset))
     }
 
     pub fn make_string(name: String) -> Location {

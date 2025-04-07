@@ -65,8 +65,8 @@ impl InstOpValue {
     }
 
     // base in %rbx, index in %rdi
-    pub fn make_local_array_pos() -> InstOpValue {
-        InstOpValue::Writable(Location::make_local_array_pos())
+    pub fn make_local_array_pos(offset: i32) -> InstOpValue {
+        InstOpValue::Writable(Location::make_local_array_pos(offset))
     }
 
     pub fn make_string(name: String) -> InstOpValue {
@@ -192,7 +192,7 @@ impl Instruction {
         }
     }
 
-    fn register_transfer(source: RegisterId, dest: RegisterId) -> Instruction {
+    pub fn register_transfer(source: RegisterId, dest: RegisterId) -> Instruction {
         Instruction::make_mov(
             InstOpValue::make_register(source),
             Location::make_register(dest),

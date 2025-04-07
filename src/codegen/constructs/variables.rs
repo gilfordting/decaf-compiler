@@ -9,6 +9,8 @@ use crate::{
             instructions::{DirectiveInst, InstOpValue, Instruction},
             labels::BlockLabelMapping,
             locations::{AsmLookupTable, Location},
+            memory::{MemoryLocation, MemoryOffset},
+            registers::RegisterId,
         },
     },
 };
@@ -56,17 +58,26 @@ impl Assemble for CfgIrArrayRead {
                 )
             } else {
                 // Otherwise, move base address into %rbx, and use local array pos; put that in dest, which should be a temp var location
-                let mut base_addressing_sequence = vec![
-                    Instruction::Comment(format!(
-                        "moving base address of {} into %rbx",
-                        arr_name.clone()
-                    )),
-                    Instruction::move_to_rbx(InstOpValue::Writable(
-                        table.get_num_var_location(arr_name.clone()),
-                    )),
-                ];
+                let mut base_addressing_sequence = Vec::new();
+                base_addressing_sequence.push(Instruction::Comment(format!(
+                    "moving base stack location of {} into %rbx, for array read",
+                    arr_name.clone()
+                )));
+                let offset = match table.get_num_var_location(arr_name.clone()) {
+                    Location::Memory(MemoryLocation {
+                        offset: MemoryOffset::Constant(val),
+                        ..
+                    }) => val,
+                    _ => panic!("For array, expected stack variable location with constant offset"),
+                };
+                // movq %rsp -> %rbx
+                // movq offset(%rbx, %rdi, 8), %rax
+                base_addressing_sequence.push(Instruction::register_transfer(
+                    RegisterId::Rsp,
+                    RegisterId::Rbx,
+                ));
                 base_addressing_sequence.extend(Instruction::move_sequence(
-                    InstOpValue::make_local_array_pos(),
+                    InstOpValue::make_local_array_pos(offset),
                     dest,
                 ));
 
@@ -98,18 +109,28 @@ impl Assemble for CfgIrArrayWrite {
                 Instruction::move_sequence(source, Location::make_const_array_pos(arr_name.clone()))
             } else {
                 // Otherwise, move base address into %rbx, and use local array pos; put that in dest, which should be a temp var location
-                let mut base_addressing_sequence = vec![
-                    Instruction::Comment(format!(
-                        "moving base address of {} into %rbx, for array write",
-                        arr_name.clone()
-                    )),
-                    Instruction::move_to_rbx(InstOpValue::Writable(
-                        table.get_num_var_location(arr_name.clone()),
-                    )),
-                ];
+                let mut base_addressing_sequence = Vec::new();
+                base_addressing_sequence.push(Instruction::Comment(format!(
+                    "moving base stack location of {} into %rbx, for array write",
+                    arr_name.clone()
+                )));
+
+                let offset = match table.get_num_var_location(arr_name.clone()) {
+                    Location::Memory(MemoryLocation {
+                        offset: MemoryOffset::Constant(val),
+                        ..
+                    }) => val,
+                    _ => panic!("For array, expected stack variable location with constant offset"),
+                };
+                // movq %rsp -> %rbx
+                // movq offset(%rbx, %rdi, 8), %rax
+                base_addressing_sequence.push(Instruction::register_transfer(
+                    RegisterId::Rsp,
+                    RegisterId::Rbx,
+                ));
                 base_addressing_sequence.extend(Instruction::move_sequence(
                     source,
-                    Location::make_local_array_pos(),
+                    Location::make_local_array_pos(offset),
                 ));
 
                 base_addressing_sequence

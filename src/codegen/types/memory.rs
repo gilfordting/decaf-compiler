@@ -31,9 +31,9 @@ impl MemoryLocation {
     }
 
     // Assumes that the index is stored in %rdi, and the base address is stored in %rbx
-    pub fn make_local_array_indexed() -> MemoryLocation {
+    pub fn make_local_array_indexed(offset: i32) -> MemoryLocation {
         MemoryLocation {
-            offset: MemoryOffset::Constant(0), // TODO: adjust?
+            offset: MemoryOffset::Constant(offset), // TODO: adjust?
             base: Some(Register::make_rbx()),
             index: Some(Register::make_rdi()),
             scale: Some(8), // TODO: fix once not all 8 bytes
