@@ -3,7 +3,7 @@ use super::{labels::Label, registers::Register};
 // uses the displacement(base, index, scale) syntax
 #[derive(Debug, Clone, PartialEq)]
 pub struct MemoryLocation {
-    pub offset: MemoryOffset, // Can also be an array address
+    pub offset: MemoryOffset, // Can also be an array address. If 0, gets omitted.
     pub base: Option<Register>,
     pub index: Option<Register>,
     pub scale: Option<usize>, // 1, 2, 4, or 8
@@ -21,10 +21,20 @@ impl MemoryLocation {
     }
 
     // Assumes that the index is stored in %rdi
-    pub fn make_array_indexed(arr_name: String) -> MemoryLocation {
+    pub fn make_const_array_indexed(arr_name: String) -> MemoryLocation {
         MemoryLocation {
             offset: MemoryOffset::make_global_label(arr_name),
             base: None,
+            index: Some(Register::make_rdi()),
+            scale: Some(8), // TODO: fix once not all 8 bytes
+        }
+    }
+
+    // Assumes that the index is stored in %rdi, and the base address is stored in %rbx
+    pub fn make_local_array_indexed() -> MemoryLocation {
+        MemoryLocation {
+            offset: MemoryOffset::Constant(0), // TODO: adjust?
+            base: Some(Register::make_rbx()),
             index: Some(Register::make_rdi()),
             scale: Some(8), // TODO: fix once not all 8 bytes
         }

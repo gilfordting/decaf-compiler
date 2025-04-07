@@ -11,33 +11,43 @@ do_print:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 16 variables
+	# make space on stack for 16 variables: [], ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9"], [("a_3", 5)]
 	subq $128, %rsp
 	movq $1, 40(%rsp)
 	movq $0, 48(%rsp)
 	movq 48(%rsp), %rdi
+	# moving base address of a_3 into %rbx, for array write
+	movq (%rsp), %rbx
 	movq 40(%rsp), %rax
-	movq %rax, a_3(,%rdi,8)
+	movq %rax, (%rbx,%rdi,8)
 	movq $2, 56(%rsp)
 	movq $1, 64(%rsp)
 	movq 64(%rsp), %rdi
+	# moving base address of a_3 into %rbx, for array write
+	movq (%rsp), %rbx
 	movq 56(%rsp), %rax
-	movq %rax, a_3(,%rdi,8)
+	movq %rax, (%rbx,%rdi,8)
 	movq $3, 72(%rsp)
 	movq $2, 80(%rsp)
 	movq 80(%rsp), %rdi
+	# moving base address of a_3 into %rbx, for array write
+	movq (%rsp), %rbx
 	movq 72(%rsp), %rax
-	movq %rax, a_3(,%rdi,8)
+	movq %rax, (%rbx,%rdi,8)
 	movq $4, 88(%rsp)
 	movq $3, 96(%rsp)
 	movq 96(%rsp), %rdi
+	# moving base address of a_3 into %rbx, for array write
+	movq (%rsp), %rbx
 	movq 88(%rsp), %rax
-	movq %rax, a_3(,%rdi,8)
+	movq %rax, (%rbx,%rdi,8)
 	movq $5, 104(%rsp)
 	movq $4, 112(%rsp)
 	movq 112(%rsp), %rdi
+	# moving base address of a_3 into %rbx, for array write
+	movq (%rsp), %rbx
 	movq 104(%rsp), %rax
-	movq %rax, a_3(,%rdi,8)
+	movq %rax, (%rbx,%rdi,8)
 	# save caller-saved registers
 	# storing 1 function arguments in registers
 	leaq t10(%rip), %rdi

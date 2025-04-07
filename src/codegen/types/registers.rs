@@ -1,6 +1,6 @@
 // Static array of argument registers in the order they are used for function arguments
 pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
-    RegisterId::Rdi, // First argument
+    RegisterId::Rdi, // First argument, index for memory addressing
     RegisterId::Rsi, // Second argument
     RegisterId::Rdx, // Third argument
     RegisterId::Rcx, // Fourth argument
@@ -96,6 +96,10 @@ impl Register {
 
     pub fn make_rax() -> Self {
         Register::make(RegisterId::Rax)
+    }
+
+    pub fn make_rbx() -> Self {
+        Register::make(RegisterId::Rbx)
     }
 
     pub fn make_rcx() -> Self {

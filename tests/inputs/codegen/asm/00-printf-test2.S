@@ -11,7 +11,7 @@ main:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 2 variables
+	# make space on stack for 2 variables: [], ["a_3"], []
 	subq $16, %rsp
 	movq $10, (%rsp)
 	# save caller-saved registers

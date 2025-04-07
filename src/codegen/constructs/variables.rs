@@ -26,6 +26,10 @@ impl Assemble for CfgIrAssign {
     }
 }
 
+// table.get_num_var_location will return either the base address or the string label
+// These look like t0 <- a[0]
+// a[0] <- t0
+
 impl Assemble for CfgIrArrayRead {
     // index gets stored in rdi
     // index is used as array_name(, rdi, 8)
@@ -37,14 +41,38 @@ impl Assemble for CfgIrArrayRead {
     ) -> Vec<Instruction> {
         let mut instructions = Vec::new();
 
-        // Move index into %rdi
+        // Move index into %rdi; use %rdi for addressing scheme; mem location to array location
         instructions.push(Instruction::move_to_rdi(self.index.to_inst_op_value(table)));
 
-        // Use %rdi for addressing scheme; mem location to array location
-        instructions.extend(Instruction::move_sequence(
-            InstOpValue::make_array_pos(self.array_name.clone()),
-            table.get_num_var_location(self.dest.name.clone()),
-        ));
+        // If array is a *local* array, we need to work with the base address first.
+        let arr_name = self.array_name.clone();
+        let dest = table.get_num_var_location(self.dest.name.clone());
+        instructions.extend(
+            // If global, just use the name
+            if table.is_global(arr_name.clone()) {
+                Instruction::move_sequence(
+                    InstOpValue::make_const_array_pos(arr_name.clone()),
+                    dest,
+                )
+            } else {
+                // Otherwise, move base address into %rbx, and use local array pos; put that in dest, which should be a temp var location
+                let mut base_addressing_sequence = vec![
+                    Instruction::Comment(format!(
+                        "moving base address of {} into %rbx",
+                        arr_name.clone()
+                    )),
+                    Instruction::move_to_rbx(InstOpValue::Writable(
+                        table.get_num_var_location(arr_name.clone()),
+                    )),
+                ];
+                base_addressing_sequence.extend(Instruction::move_sequence(
+                    InstOpValue::make_local_array_pos(),
+                    dest,
+                ));
+
+                base_addressing_sequence
+            },
+        );
 
         instructions
     }
@@ -61,11 +89,32 @@ impl Assemble for CfgIrArrayWrite {
         // move index into rdi
         instructions.push(Instruction::move_to_rdi(self.index.to_inst_op_value(table)));
 
-        // move variable into array location
-        instructions.extend(Instruction::move_sequence(
-            self.value.to_inst_op_value(table),
-            Location::make_array_pos(self.array_name.clone()),
-        ));
+        // If array is a *local* array, we need to work with the base address first.
+        let arr_name = self.array_name.clone();
+        let source = self.value.to_inst_op_value(table);
+        instructions.extend(
+            // If global, just use the name
+            if table.is_global(arr_name.clone()) {
+                Instruction::move_sequence(source, Location::make_const_array_pos(arr_name.clone()))
+            } else {
+                // Otherwise, move base address into %rbx, and use local array pos; put that in dest, which should be a temp var location
+                let mut base_addressing_sequence = vec![
+                    Instruction::Comment(format!(
+                        "moving base address of {} into %rbx, for array write",
+                        arr_name.clone()
+                    )),
+                    Instruction::move_to_rbx(InstOpValue::Writable(
+                        table.get_num_var_location(arr_name.clone()),
+                    )),
+                ];
+                base_addressing_sequence.extend(Instruction::move_sequence(
+                    source,
+                    Location::make_local_array_pos(),
+                ));
+
+                base_addressing_sequence
+            },
+        );
 
         instructions
     }

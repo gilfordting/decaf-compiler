@@ -31,7 +31,7 @@ main:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
-	# make space on stack for 10 variables
+	# make space on stack for 10 variables: [], ["i1_3", "t1", "t3", "t5", "t7", "t9", "t11", "t12", "t14", "t15"], []
 	subq $80, %rsp
 	# binary operation result for variable i1_3
 	movq $-2147483647, (%rsp)

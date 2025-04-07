@@ -37,6 +37,8 @@ impl AssembleBlock for CfgBlockProcessed {
 
         let is_func = self.block_index == self.method_index;
 
+        println!("In block {}", self.block_index);
+
         if is_func {
             // println!("Block {} is apparently a function", self.block_index);
             // println!("Args: {:?}", self.args);
@@ -90,6 +92,10 @@ impl AssembleBlock for CfgBlockProcessed {
             }
         }
 
+        println!("Args: {:?}", args);
+        println!("Local vars: {:?}", local_vars);
+        println!("Local arrays: {:?}", local_arrays);
+
         // Number of variables = #args, #local vars, #sum(array lengths)
         let mut num_vars = args.len()
             + local_vars.len()
@@ -109,8 +115,8 @@ impl AssembleBlock for CfgBlockProcessed {
         if num_vars > 0 {
             // Allocate space on the stack, decrementing the stack pointer
             instructions.push(Instruction::Comment(format!(
-                "make space on stack for {} variables",
-                num_vars
+                "make space on stack for {} variables: {:?}, {:?}, {:?}",
+                num_vars, args, local_vars, local_arrays
             )));
             instructions.push(Instruction::alloc_stack_var_space(num_vars));
 

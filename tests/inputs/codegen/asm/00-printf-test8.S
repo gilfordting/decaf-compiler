@@ -11,7 +11,7 @@ do_print:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 6 variables
+	# make space on stack for 6 variables: ["a_3", "b_4", "c_5", "d_6", "g_7"], [], []
 	subq $48, %rsp
 	movq %rdi, (%rsp)
 	movq %rsi, 8(%rsp)

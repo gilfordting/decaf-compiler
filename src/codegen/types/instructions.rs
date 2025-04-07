@@ -60,8 +60,13 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_stack_variable(offset))
     }
 
-    pub fn make_array_pos(array_name: String) -> InstOpValue {
-        InstOpValue::Writable(Location::make_array_pos(array_name))
+    pub fn make_const_array_pos(array_name: String) -> InstOpValue {
+        InstOpValue::Writable(Location::make_const_array_pos(array_name))
+    }
+
+    // base in %rbx, index in %rdi
+    pub fn make_local_array_pos() -> InstOpValue {
+        InstOpValue::Writable(Location::make_local_array_pos())
     }
 
     pub fn make_string(name: String) -> InstOpValue {
@@ -149,6 +154,10 @@ impl Instruction {
 
     pub fn move_to_rdi(source: InstOpValue) -> Instruction {
         Instruction::make_mov(source, Location::make_rdi())
+    }
+
+    pub fn move_to_rbx(source: InstOpValue) -> Instruction {
+        Instruction::make_mov(source, Location::make_rbx())
     }
 
     pub fn alloc_stack_var_space(num_vars: usize) -> Instruction {

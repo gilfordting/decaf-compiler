@@ -26,6 +26,10 @@ impl Location {
         Location::Register(Register::make_rax())
     }
 
+    pub fn make_rbx() -> Location {
+        Location::Register(Register::make_rbx())
+    }
+
     pub fn make_rcx() -> Location {
         Location::Register(Register::make_rcx())
     }
@@ -45,8 +49,13 @@ impl Location {
     }
 
     // Array indexing -- assumes index is stored in %rdi
-    pub fn make_array_pos(array_name: String) -> Location {
-        Location::Memory(MemoryLocation::make_array_indexed(array_name))
+    pub fn make_const_array_pos(array_name: String) -> Location {
+        Location::Memory(MemoryLocation::make_const_array_indexed(array_name))
+    }
+
+    // Array indexing -- assumes index is stored in %rdi, and base is stored in %rbx
+    pub fn make_local_array_pos() -> Location {
+        Location::Memory(MemoryLocation::make_local_array_indexed())
     }
 
     pub fn make_string(name: String) -> Location {
@@ -119,6 +128,10 @@ impl AsmLookupTable {
 
     pub fn is_string(&self, name: String) -> bool {
         self.constant_strings.contains(&name)
+    }
+
+    pub fn is_global(&self, name: String) -> bool {
+        self.constant_vals.contains(&name) || self.constant_strings.contains(&name)
     }
 
     pub fn all_vars(&self) -> Vec<String> {

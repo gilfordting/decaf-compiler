@@ -782,7 +782,7 @@ impl CfgBuilder {
                         // Add array access instruction
                         instructions.push(CfgIrInstruction::ArrayRead(CfgIrArrayRead {
                             dest: temp_var.clone(),
-                            array_name: name.clone(),
+                            array_name: unique_name.clone(),
                             index: index_value,
                             result_type: descriptor.var_type.clone(),
                         }));
