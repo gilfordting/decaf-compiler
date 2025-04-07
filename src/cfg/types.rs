@@ -1,32 +1,198 @@
-pub struct CfgForLoop {
-    // do initial assignment
-    // condition check
-    // T: loop body, then variable update --> edge pointing back to condition check
-    // F: exit
-}
+use crate::ir::types::*;
 
-pub struct CfgWhileLoop {
-    // condition check
-    // T: loop body  --> edge pointing back to condition check
-    // F: exit
-}
-
-pub struct CfgIfElse {
-    // condition check
-    // T: if block --> exit
-    // F: else block (if exists) -> exit
-}
-
-// reuse for main method (entrypoint)
-pub struct CfgMethodCall {
-    // param-arg mappings
-    // block of method
-}
-
+#[derive(Debug, Clone)]
 pub struct CfgBlock {
     // sequence of statements
-    // assignments, method calls, if else, for/while loops, returns, breaks, continues
-    // returns are fine -- just go straight to exit block
-    // breaks, and continues will be annoying for control flow
-    // keep track of loop level? as well as a pointer/identifier for the corresponding exit block/loop entry point
+    pub instructions: Vec<CfgIrInstruction>,
+    pub true_parent_blocks: Vec<usize>,
+    pub false_parent_blocks: Vec<usize>,
+    pub method_name: String,
+    pub method_index: usize,
+    pub next_true_block_index: usize,
+    pub next_false_block_index: Option<usize>,
+}
+
+pub struct CfgBlockProcessed {
+    pub args: Vec<CfgIrInstruction>,
+    pub variable_allocations: Vec<CfgIrInstruction>,
+    pub instructions: Vec<CfgIrInstruction>,
+    pub true_parent_blocks: Vec<usize>,
+    pub false_parent_blocks: Vec<usize>,
+    pub method_name: String,
+    pub method_index: usize,
+    pub next_true_block_index: usize,
+    pub next_false_block_index: Option<usize>,
+    pub block_index: usize,
+}
+
+impl CfgBlock {
+    pub fn new() -> Self {
+        CfgBlock {
+            // initialize with empty/default values
+            instructions: Vec::new(),
+            true_parent_blocks: Vec::new(),
+            false_parent_blocks: Vec::new(),
+            method_name: String::new(),
+            method_index: 0,
+            next_true_block_index: 0,
+            next_false_block_index: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrMethodInformation {
+    pub name: String,
+    pub args: Vec<CfgIrVariable>,
+    pub result_type: IrReturnType,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrMethodCall {
+    pub dest: Option<CfgIrVariable>,
+    pub name: String,
+    pub args: Vec<CfgIrValue>,
+    pub result_type: IrReturnType,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrReturn {
+    pub value: Option<CfgIrValue>,
+    pub result_type: IrReturnType,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrArrayRead {
+    pub dest: CfgIrVariable,
+    pub array_name: String,
+    pub index: CfgIrValue,
+    pub result_type: IrVarType,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrArrayWrite {
+    pub array_name: String,
+    pub index: CfgIrValue,
+    pub value: CfgIrValue,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrVariable {
+    pub name: String,
+    pub var_type: IrVarType,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrLiteral {
+    pub value: IrValue,
+    pub var_type: IrVarType,
+}
+
+#[derive(Debug, Clone)]
+pub enum CfgIrValue {
+    Variable(CfgIrVariable),
+    Literal(CfgIrLiteral),
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrJump {
+    pub target: usize,
+}
+#[derive(Debug, Clone)]
+pub struct CfgIrJumpConditional {
+    pub variable: String,
+    pub true_target: usize,
+    pub false_target: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum CfgIrVarType {
+    Int,
+    Long,
+    Bool,
+    None, // Added for void method calls used in expressions
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrBinaryOp {
+    pub dest: CfgIrVariable,
+    pub op: IrBinaryOperator,
+    pub left: CfgIrValue,
+    pub right: CfgIrValue,
+    pub result_type: IrVarType,
+}
+#[derive(Debug, Clone)]
+pub struct CfgIrAssign {
+    pub dest: CfgIrVariable,
+    pub source: CfgIrValue,
+    pub result_type: IrVarType,
+}
+#[derive(Debug, Clone)]
+pub struct CfgIrAllocVariable {
+    pub variable: CfgIrVariable,
+    pub var_type: IrVarType,
+}
+#[derive(Debug, Clone)]
+pub struct CfgIrAllocArray {
+    pub array: CfgIrVariable,
+    pub var_type: IrVarType,
+    pub size: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrCast {
+    pub dest: CfgIrVariable,
+    pub source: CfgIrValue,
+    pub source_type: IrVarType,
+    pub target_type: IrVarType,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrStringAssign {
+    pub dest: CfgIrVariable,
+    pub value: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrImport {
+    pub name: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrControlDroppedError {
+    pub method_name: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct CfgIrAllocateArgument {
+    pub dest: CfgIrVariable,
+    pub arg_index: usize,
+    pub result_type: IrVarType,
+}
+
+#[derive(Debug, Clone)]
+pub enum CfgIrInstruction {
+    // --- variables.rs ---
+    // Assemble
+    Assign(CfgIrAssign),
+    ArrayRead(CfgIrArrayRead),
+    ArrayWrite(CfgIrArrayWrite),
+    // AssembleGlobal
+    StringAssign(CfgIrStringAssign),
+    AllocVariable(CfgIrAllocVariable), // does not have trait directly, used for CfgBlockProcessed trait
+    AllocArray(CfgIrAllocArray), // does not have trait directly, used for CfgBlockProcessed trait
+    // --- operations.rs ---
+    BinaryOp(CfgIrBinaryOp),
+    Cast(CfgIrCast),
+    // --- functions.rs ---
+    Import(CfgIrImport),
+    Call(CfgIrMethodCall),
+    Return(CfgIrReturn),
+    // --- control_flow.rs ---
+    Jump(CfgIrJump),                       // conversion in control_flow.rs
+    JumpConditional(CfgIrJumpConditional), // conversion in control_flow.rs
+    // -- program.rs ---
+    AllocateArgument(CfgIrAllocateArgument), // does not have trait directly, used for CfgBlockProcessed trait
+    ControlDroppedError(CfgIrControlDroppedError),
+    Exit,
 }

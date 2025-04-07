@@ -1,0 +1,322 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "zero",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 3,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 3,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "one",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "a",
+                    location: SourceLocation {
+                        line: 7,
+                        column: 14,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 7,
+                    column: 17,
+                },
+            },
+            location: SourceLocation {
+                line: 7,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "two",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "a",
+                    location: SourceLocation {
+                        line: 11,
+                        column: 14,
+                    },
+                },
+                AstParam {
+                    typ: Int,
+                    name: "b",
+                    location: SourceLocation {
+                        line: 11,
+                        column: 21,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 11,
+                    column: 24,
+                },
+            },
+            location: SourceLocation {
+                line: 11,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "three",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "a",
+                    location: SourceLocation {
+                        line: 15,
+                        column: 16,
+                    },
+                },
+                AstParam {
+                    typ: Int,
+                    name: "b",
+                    location: SourceLocation {
+                        line: 15,
+                        column: 23,
+                    },
+                },
+                AstParam {
+                    typ: Int,
+                    name: "c",
+                    location: SourceLocation {
+                        line: 15,
+                        column: 30,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 15,
+                    column: 33,
+                },
+            },
+            location: SourceLocation {
+                line: 15,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 9,
+                                },
+                            },
+                            AstVariable {
+                                name: "b",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 12,
+                                },
+                            },
+                            AstVariable {
+                                name: "c",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 20,
+                                    column: 15,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 20,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    MethodCall(
+                        AstMethodCall {
+                            name: "zero",
+                            args: [],
+                            location: SourceLocation {
+                                line: 21,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    MethodCall(
+                        AstMethodCall {
+                            name: "one",
+                            args: [
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 22,
+                                                column: 9,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "b",
+                                            location: SourceLocation {
+                                                line: 22,
+                                                column: 12,
+                                            },
+                                        },
+                                    ),
+                                ),
+                            ],
+                            location: SourceLocation {
+                                line: 22,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    MethodCall(
+                        AstMethodCall {
+                            name: "two",
+                            args: [
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 23,
+                                                column: 9,
+                                            },
+                                        },
+                                    ),
+                                ),
+                            ],
+                            location: SourceLocation {
+                                line: 23,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    MethodCall(
+                        AstMethodCall {
+                            name: "three",
+                            args: [
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 24,
+                                                column: 11,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "b",
+                                            location: SourceLocation {
+                                                line: 24,
+                                                column: 14,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "c",
+                                            location: SourceLocation {
+                                                line: 24,
+                                                column: 17,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 24,
+                                                column: 20,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "b",
+                                            location: SourceLocation {
+                                                line: 24,
+                                                column: 23,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "c",
+                                            location: SourceLocation {
+                                                line: 24,
+                                                column: 26,
+                                            },
+                                        },
+                                    ),
+                                ),
+                            ],
+                            location: SourceLocation {
+                                line: 24,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 19,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 19,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 22, column 5: Method 'one' expects 1 arguments but found 2
+IR builder error: Error at line 23, column 5: Method 'two' expects 2 arguments but found 1
+IR builder error: Error at line 24, column 5: Method 'three' expects 3 arguments but found 6

@@ -1,0 +1,369 @@
+AstProgram {
+    imports: [],
+    fields: [
+        AstFieldDecl {
+            type_name: Int,
+            vars: [
+                AstVariable {
+                    name: "i",
+                    array_size: None,
+                    location: SourceLocation {
+                        line: 3,
+                        column: 5,
+                    },
+                },
+                AstVariable {
+                    name: "j",
+                    array_size: None,
+                    location: SourceLocation {
+                        line: 3,
+                        column: 8,
+                    },
+                },
+                AstVariable {
+                    name: "k",
+                    array_size: None,
+                    location: SourceLocation {
+                        line: 3,
+                        column: 11,
+                    },
+                },
+            ],
+            location: SourceLocation {
+                line: 3,
+                column: 1,
+            },
+        },
+    ],
+    methods: [
+        AstMethodDef {
+            return_type: Int,
+            name: "func",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "a",
+                    location: SourceLocation {
+                        line: 5,
+                        column: 14,
+                    },
+                },
+                AstParam {
+                    typ: Int,
+                    name: "b",
+                    location: SourceLocation {
+                        line: 5,
+                        column: 21,
+                    },
+                },
+                AstParam {
+                    typ: Int,
+                    name: "c",
+                    location: SourceLocation {
+                        line: 5,
+                        column: 28,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Assignment(
+                        Increment {
+                            var: Variable {
+                                name: "a",
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 5,
+                                },
+                            },
+                            op: Increment,
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "b",
+                                location: SourceLocation {
+                                    line: 7,
+                                    column: 5,
+                                },
+                            },
+                            op: PlusEqual,
+                            value: Location(
+                                Variable {
+                                    name: "i",
+                                    location: SourceLocation {
+                                        line: 7,
+                                        column: 10,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                BinaryOp {
+                                    op: Plus,
+                                    left: Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 8,
+                                                column: 12,
+                                            },
+                                        },
+                                    ),
+                                    right: BinaryOp {
+                                        op: Plus,
+                                        left: Location(
+                                            Variable {
+                                                name: "b",
+                                                location: SourceLocation {
+                                                    line: 8,
+                                                    column: 16,
+                                                },
+                                            },
+                                        ),
+                                        right: BinaryOp {
+                                            op: Plus,
+                                            left: Location(
+                                                Variable {
+                                                    name: "c",
+                                                    location: SourceLocation {
+                                                        line: 8,
+                                                        column: 20,
+                                                    },
+                                                },
+                                            ),
+                                            right: Location(
+                                                Variable {
+                                                    name: "j",
+                                                    location: SourceLocation {
+                                                        line: 8,
+                                                        column: 24,
+                                                    },
+                                                },
+                                            ),
+                                            location: SourceLocation {
+                                                line: 8,
+                                                column: 22,
+                                            },
+                                        },
+                                        location: SourceLocation {
+                                            line: 8,
+                                            column: 18,
+                                        },
+                                    },
+                                    location: SourceLocation {
+                                        line: 8,
+                                        column: 14,
+                                    },
+                                },
+                            ),
+                            location: SourceLocation {
+                                line: 8,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 5,
+                    column: 31,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 5,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "l",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 12,
+                                    column: 9,
+                                },
+                            },
+                            AstVariable {
+                                name: "m",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 12,
+                                    column: 12,
+                                },
+                            },
+                            AstVariable {
+                                name: "n",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 12,
+                                    column: 15,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 12,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "l",
+                                location: SourceLocation {
+                                    line: 13,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Int {
+                                    raw_str: "1",
+                                    location: SourceLocation {
+                                        line: 13,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "m",
+                                location: SourceLocation {
+                                    line: 14,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Int {
+                                    raw_str: "2",
+                                    location: SourceLocation {
+                                        line: 14,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "n",
+                                location: SourceLocation {
+                                    line: 15,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Int {
+                                    raw_str: "3",
+                                    location: SourceLocation {
+                                        line: 15,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "j",
+                                location: SourceLocation {
+                                    line: 16,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: BinaryOp {
+                                op: Plus,
+                                left: Location(
+                                    Variable {
+                                        name: "k",
+                                        location: SourceLocation {
+                                            line: 16,
+                                            column: 9,
+                                        },
+                                    },
+                                ),
+                                right: BinaryOp {
+                                    op: Plus,
+                                    left: Location(
+                                        Variable {
+                                            name: "l",
+                                            location: SourceLocation {
+                                                line: 16,
+                                                column: 13,
+                                            },
+                                        },
+                                    ),
+                                    right: BinaryOp {
+                                        op: Plus,
+                                        left: Location(
+                                            Variable {
+                                                name: "m",
+                                                location: SourceLocation {
+                                                    line: 16,
+                                                    column: 17,
+                                                },
+                                            },
+                                        ),
+                                        right: Location(
+                                            Variable {
+                                                name: "n",
+                                                location: SourceLocation {
+                                                    line: 16,
+                                                    column: 21,
+                                                },
+                                            },
+                                        ),
+                                        location: SourceLocation {
+                                            line: 16,
+                                            column: 19,
+                                        },
+                                    },
+                                    location: SourceLocation {
+                                        line: 16,
+                                        column: 15,
+                                    },
+                                },
+                                location: SourceLocation {
+                                    line: 16,
+                                    column: 11,
+                                },
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 11,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 11,
+                column: 6,
+            },
+        },
+    ],
+}
+CFG visualization saved to cfg.dot
+()

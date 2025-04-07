@@ -1,0 +1,136 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "i",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 3,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Bool,
+                        vars: [
+                            AstVariable {
+                                name: "v",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 4,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    MethodCall(
+                        AstMethodCall {
+                            name: "print",
+                            args: [
+                                StringLiteral {
+                                    raw_str: "\"hello\"",
+                                    location: SourceLocation {
+                                        line: 5,
+                                        column: 11,
+                                    },
+                                },
+                            ],
+                            location: SourceLocation {
+                                line: 5,
+                                column: 5,
+                            },
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "i",
+                                location: SourceLocation {
+                                    line: 6,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "getValue",
+                                    args: [],
+                                    location: SourceLocation {
+                                        line: 6,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "v",
+                                location: SourceLocation {
+                                    line: 7,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: MethodCall(
+                                AstMethodCall {
+                                    name: "isInt",
+                                    args: [
+                                        Expression(
+                                            Literal(
+                                                Int {
+                                                    raw_str: "35",
+                                                    location: SourceLocation {
+                                                        line: 7,
+                                                        column: 15,
+                                                    },
+                                                },
+                                            ),
+                                        ),
+                                    ],
+                                    location: SourceLocation {
+                                        line: 7,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 2,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 2,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 5, column 5: Undefined method 'print'
+IR builder error: Error at line 6, column 9: Undefined method 'getValue'
+IR builder error: Error at line 7, column 9: Undefined method 'isInt'

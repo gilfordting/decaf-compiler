@@ -1,0 +1,73 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "time",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "time",
+                    location: SourceLocation {
+                        line: 2,
+                        column: 15,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "time",
+                                location: SourceLocation {
+                                    line: 3,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Literal(
+                                Int {
+                                    raw_str: "0",
+                                    location: SourceLocation {
+                                        line: 3,
+                                        column: 12,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 2,
+                    column: 21,
+                },
+            },
+            location: SourceLocation {
+                line: 2,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [],
+                statements: [],
+                location: SourceLocation {
+                    line: 6,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 6,
+                column: 6,
+            },
+        },
+    ],
+}
+CFG visualization saved to cfg.dot
+()

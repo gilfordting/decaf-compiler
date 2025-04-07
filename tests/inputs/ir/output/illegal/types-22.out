@@ -1,0 +1,104 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 4,
+                                            column: 11,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 9,
+                                },
+                            },
+                            AstVariable {
+                                name: "b",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 16,
+                                },
+                            },
+                            AstVariable {
+                                name: "c",
+                                array_size: None,
+                                location: SourceLocation {
+                                    line: 4,
+                                    column: 19,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 4,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    Assignment(
+                        EqualAssign {
+                            var: Variable {
+                                name: "b",
+                                location: SourceLocation {
+                                    line: 5,
+                                    column: 5,
+                                },
+                            },
+                            op: Equal,
+                            value: Location(
+                                Array {
+                                    name: "a",
+                                    index: Cast {
+                                        type_name: Long,
+                                        expr: Location(
+                                            Variable {
+                                                name: "c",
+                                                location: SourceLocation {
+                                                    line: 5,
+                                                    column: 16,
+                                                },
+                                            },
+                                        ),
+                                        location: SourceLocation {
+                                            line: 5,
+                                            column: 11,
+                                        },
+                                    },
+                                    location: SourceLocation {
+                                        line: 5,
+                                        column: 9,
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 3,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 3,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 5, column 9: Array index must be an integer

@@ -1,0 +1,299 @@
+AstProgram {
+    imports: [],
+    fields: [],
+    methods: [
+        AstMethodDef {
+            return_type: Bool,
+            name: "func",
+            params: [
+                AstParam {
+                    typ: Int,
+                    name: "a",
+                    location: SourceLocation {
+                        line: 1,
+                        column: 15,
+                    },
+                },
+                AstParam {
+                    typ: Long,
+                    name: "b",
+                    location: SourceLocation {
+                        line: 1,
+                        column: 23,
+                    },
+                },
+                AstParam {
+                    typ: Bool,
+                    name: "c",
+                    location: SourceLocation {
+                        line: 1,
+                        column: 31,
+                    },
+                },
+            ],
+            body: AstBlock {
+                fields: [],
+                statements: [
+                    Return(
+                        AstReturn {
+                            value: Some(
+                                BinaryOp {
+                                    op: LogicalAnd,
+                                    left: BinaryOp {
+                                        op: Equal,
+                                        left: Location(
+                                            Array {
+                                                name: "a",
+                                                index: Literal(
+                                                    Int {
+                                                        raw_str: "0",
+                                                        location: SourceLocation {
+                                                            line: 2,
+                                                            column: 14,
+                                                        },
+                                                    },
+                                                ),
+                                                location: SourceLocation {
+                                                    line: 2,
+                                                    column: 12,
+                                                },
+                                            },
+                                        ),
+                                        right: Literal(
+                                            Int {
+                                                raw_str: "0",
+                                                location: SourceLocation {
+                                                    line: 2,
+                                                    column: 20,
+                                                },
+                                            },
+                                        ),
+                                        location: SourceLocation {
+                                            line: 2,
+                                            column: 17,
+                                        },
+                                    },
+                                    right: BinaryOp {
+                                        op: LogicalAnd,
+                                        left: BinaryOp {
+                                            op: Equal,
+                                            left: Location(
+                                                Array {
+                                                    name: "b",
+                                                    index: Literal(
+                                                        Int {
+                                                            raw_str: "0",
+                                                            location: SourceLocation {
+                                                                line: 2,
+                                                                column: 27,
+                                                            },
+                                                        },
+                                                    ),
+                                                    location: SourceLocation {
+                                                        line: 2,
+                                                        column: 25,
+                                                    },
+                                                },
+                                            ),
+                                            right: Literal(
+                                                Int {
+                                                    raw_str: "0",
+                                                    location: SourceLocation {
+                                                        line: 2,
+                                                        column: 33,
+                                                    },
+                                                },
+                                            ),
+                                            location: SourceLocation {
+                                                line: 2,
+                                                column: 30,
+                                            },
+                                        },
+                                        right: Location(
+                                            Array {
+                                                name: "c",
+                                                index: Literal(
+                                                    Int {
+                                                        raw_str: "0",
+                                                        location: SourceLocation {
+                                                            line: 2,
+                                                            column: 40,
+                                                        },
+                                                    },
+                                                ),
+                                                location: SourceLocation {
+                                                    line: 2,
+                                                    column: 38,
+                                                },
+                                            },
+                                        ),
+                                        location: SourceLocation {
+                                            line: 2,
+                                            column: 35,
+                                        },
+                                    },
+                                    location: SourceLocation {
+                                        line: 2,
+                                        column: 22,
+                                    },
+                                },
+                            ),
+                            location: SourceLocation {
+                                line: 2,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 1,
+                    column: 34,
+                },
+            },
+            location: SourceLocation {
+                line: 1,
+                column: 6,
+            },
+        },
+        AstMethodDef {
+            return_type: Void,
+            name: "main",
+            params: [],
+            body: AstBlock {
+                fields: [
+                    AstFieldDecl {
+                        type_name: Int,
+                        vars: [
+                            AstVariable {
+                                name: "a",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 7,
+                                            column: 11,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 7,
+                                    column: 9,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 7,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Long,
+                        vars: [
+                            AstVariable {
+                                name: "b",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 8,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 8,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 8,
+                            column: 5,
+                        },
+                    },
+                    AstFieldDecl {
+                        type_name: Bool,
+                        vars: [
+                            AstVariable {
+                                name: "c",
+                                array_size: Some(
+                                    Int {
+                                        raw_str: "10",
+                                        location: SourceLocation {
+                                            line: 9,
+                                            column: 12,
+                                        },
+                                    },
+                                ),
+                                location: SourceLocation {
+                                    line: 9,
+                                    column: 10,
+                                },
+                            },
+                        ],
+                        location: SourceLocation {
+                            line: 9,
+                            column: 5,
+                        },
+                    },
+                ],
+                statements: [
+                    MethodCall(
+                        AstMethodCall {
+                            name: "func",
+                            args: [
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "a",
+                                            location: SourceLocation {
+                                                line: 10,
+                                                column: 10,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "b",
+                                            location: SourceLocation {
+                                                line: 10,
+                                                column: 13,
+                                            },
+                                        },
+                                    ),
+                                ),
+                                Expression(
+                                    Location(
+                                        Variable {
+                                            name: "c",
+                                            location: SourceLocation {
+                                                line: 10,
+                                                column: 16,
+                                            },
+                                        },
+                                    ),
+                                ),
+                            ],
+                            location: SourceLocation {
+                                line: 10,
+                                column: 5,
+                            },
+                        },
+                    ),
+                ],
+                location: SourceLocation {
+                    line: 5,
+                    column: 13,
+                },
+            },
+            location: SourceLocation {
+                line: 5,
+                column: 6,
+            },
+        },
+    ],
+}
+IR builder error: Error at line 2, column 12: Cannot access non-array variable 'a' with index
+IR builder error: Error at line 10, column 10: Method 'func' parameter 'a' cannot be an array
