@@ -10,6 +10,7 @@ do_print:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
+	# Allocating dummy variable because pre call ritual changes stack
 	# make space on stack for 18 variables: [], ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11"], [("a_3", 6)]
 	subq $144, %rsp
 	# variable locations: args=[], locals=[("t0", "48(%rsp)"), ("t1", "56(%rsp)"), ("t2", "64(%rsp)"), ("t3", "72(%rsp)"), ("t4", "80(%rsp)"), ("t5", "88(%rsp)"), ("t6", "96(%rsp)"), ("t7", "104(%rsp)"), ("t8", "112(%rsp)"), ("t9", "120(%rsp)"), ("t10", "128(%rsp)"), ("t11", "136(%rsp)")], arrays=[("a_3", "(%rsp)")]
@@ -60,19 +61,24 @@ do_print:
 	leaq t12(%rip), %rdi
 	movq $0, %rax
 	call printf
+	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
-	addq $144, %rsp
+	addq $152, %rsp
 	# post-call ritual
 	movq %rbp, %rsp
 	popq %rbp
 	ret
+	# Deallocating two dummy variables because post call ritual changes stack
+	# Deallocating two variable groups of size 0 and 1
 
 main:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
+	# Allocating dummy variable because pre call ritual changes stack
 	# save caller-saved registers
 	call do_print
+	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# C convention: main must return 0
 	movq $0, %rax
@@ -80,3 +86,5 @@ main:
 	movq %rbp, %rsp
 	popq %rbp
 	ret
+	# Deallocating two dummy variables because post call ritual changes stack
+	# Deallocating two variable groups of size 1 and 1

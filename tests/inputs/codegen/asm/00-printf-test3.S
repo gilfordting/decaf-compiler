@@ -10,23 +10,29 @@ do_print:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
+	# Allocating dummy variable because pre call ritual changes stack
 	# save caller-saved registers
 	# storing 1 function arguments in registers
 	leaq t0(%rip), %rdi
 	movq $0, %rax
 	call printf
+	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# post-call ritual
 	movq %rbp, %rsp
 	popq %rbp
 	ret
+	# Deallocating two dummy variables because post call ritual changes stack
+	# Deallocating two variable groups of size 1 and 1
 
 main:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
+	# Allocating dummy variable because pre call ritual changes stack
 	# save caller-saved registers
 	call do_print
+	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	# C convention: main must return 0
 	movq $0, %rax
@@ -34,3 +40,5 @@ main:
 	movq %rbp, %rsp
 	popq %rbp
 	ret
+	# Deallocating two dummy variables because post call ritual changes stack
+	# Deallocating two variable groups of size 1 and 1

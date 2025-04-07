@@ -10,6 +10,7 @@ main:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
+	# Allocating dummy variable because pre call ritual changes stack
 	# one dummy variable needed for stack alignment
 	# make space on stack for 2 variables: [], ["a_3"], []
 	subq $16, %rsp
@@ -20,6 +21,7 @@ main:
 	leaq t0(%rip), %rdi
 	movq $0, %rax
 	call printf
+	# Allocating dummy variable because `call` changes stack
 	addq $0, %rsp
 	addq $16, %rsp
 	# C convention: main must return 0
@@ -28,3 +30,5 @@ main:
 	movq %rbp, %rsp
 	popq %rbp
 	ret
+	# Deallocating two dummy variables because post call ritual changes stack
+	# Deallocating two variable groups of size 1 and 1
