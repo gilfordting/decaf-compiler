@@ -8,7 +8,7 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Test files
-TEST_DIR="tests/inputs/codegen/"
+TEST_DIR="tests/inputs/codegen"
 ASSEMBLY_DIR="$TEST_DIR/asm"
 EXPECTED_OUTPUT_DIR="$TEST_DIR/output"
 ACTUAL_OUTPUT_DIR="$TEST_DIR/actual"
@@ -20,14 +20,15 @@ mkdir -p "$ACTUAL_OUTPUT_DIR"
 TOTAL=0
 PASSED=0
 FAILED=0
+FAILED_TESTS=()  # Array to store names of failed tests
 
 # Function to run a single test
 run_test() {
     local ASM_FILE=$1
     local FILENAME=$(basename "$ASM_FILE" .S)
     local EXECUTABLE="$ASSEMBLY_DIR/${FILENAME}"
-    local EXPECTED_OUTPUT="$EXPECTED_OUTPUT_DIR/${FILENAME}.out"
-    local ACTUAL_OUTPUT="$ACTUAL_OUTPUT_DIR/${FILENAME}.out"
+    local EXPECTED_OUTPUT="$EXPECTED_OUTPUT_DIR/${FILENAME}.dcf.out"
+    local ACTUAL_OUTPUT="$ACTUAL_OUTPUT_DIR/${FILENAME}.dcf.out"
 
     echo -e "\n${BLUE}Testing${NC} $ASM_FILE..."
 
@@ -38,6 +39,7 @@ run_test() {
     # Check if compilation was successful
     if [ $? -ne 0 ]; then
         echo -e "${RED}Error:${NC} Failed to compile assembly"
+        FAILED_TESTS+=("$FILENAME (compilation failed)")
         return 1
     fi
 
@@ -56,6 +58,7 @@ run_test() {
         cat "$EXPECTED_OUTPUT"
         echo -e "\n${YELLOW}Actual output:${NC}"
         cat "$ACTUAL_OUTPUT"
+        FAILED_TESTS+=("$FILENAME")
         return 1
     fi
 }
@@ -85,6 +88,14 @@ echo -e "\n${BLUE}Test Summary:${NC}"
 echo -e "${GREEN}Passed:${NC} $PASSED"
 echo -e "${RED}Failed:${NC} $FAILED"
 echo -e "${BLUE}Total:${NC} $((PASSED + FAILED))"
+
+# Print failed test names if any
+if [ ${#FAILED_TESTS[@]} -gt 0 ]; then
+    echo -e "\n${RED}Failed Tests:${NC}"
+    for test in "${FAILED_TESTS[@]}"; do
+        echo -e "${RED}✗${NC} $test"
+    done
+fi
 
 # Exit with failure if any tests failed
 [ $FAILED -eq 0 ] 
