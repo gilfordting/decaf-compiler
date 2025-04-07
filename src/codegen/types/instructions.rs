@@ -3,7 +3,7 @@ use crate::codegen::types::registers::ARGUMENT_REGISTERS;
 use super::immediates::Immediate;
 use super::labels::Label;
 use super::locations::Location;
-use super::registers::RegisterId;
+use super::registers::{Register, RegisterId};
 
 // Operand sizes affect instruction suffixes.
 #[derive(Debug, Clone, PartialEq)]
@@ -63,6 +63,10 @@ impl InstOpValue {
     pub fn make_array_pos(array_name: String) -> InstOpValue {
         InstOpValue::Writable(Location::make_array_pos(array_name))
     }
+
+    pub fn make_string(name: String) -> InstOpValue {
+        InstOpValue::Writable(Location::make_string(name))
+    }
 }
 
 // TODO: validation that the suffix given matches the operands in the instruction
@@ -121,7 +125,7 @@ impl Instruction {
 
     pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
         assert!(arg_num < 6);
-        Instruction::make_mov(source, Location::make_register(ARGUMENT_REGISTERS[arg_num]))
+        Instruction::make_mov(source, Location::make_arg_reg(arg_num))
     }
 
     pub fn push_stack_dummy() -> Instruction {
@@ -201,7 +205,7 @@ impl Instruction {
         // movq  %rsp, %rbp
         vec![
             Instruction::Comment(String::from("pre-call ritual")),
-            Instruction::push_stack_dummy(),
+            // Instruction::push_stack_dummy(),
             Instruction::stack_push(InstOpValue::make_register(RegisterId::Rbp)),
             Instruction::register_transfer(RegisterId::Rsp, RegisterId::Rbp),
         ]
@@ -215,7 +219,7 @@ impl Instruction {
             Instruction::Comment(String::from("post-call ritual")),
             Instruction::register_transfer(RegisterId::Rbp, RegisterId::Rsp),
             Instruction::stack_pop(Location::make_register(RegisterId::Rbp)),
-            Instruction::dealloc_stack_var_space(1),
+            // Instruction::dealloc_stack_var_space(1),
         ]
     }
 
@@ -282,6 +286,30 @@ impl Instruction {
             source_2: InstOpValue::make_rax(),
             source_1: InstOpValue::make_rcx(),
         }
+    }
+
+    pub fn load_string(source: InstOpValue, dest: Location) -> Instruction {
+        Instruction::ArithOp {
+            suffix: InstOpSize::QuadWord,
+            inst: ArithOpInst::Binary {
+                op: BinaryOp::LoadEffectiveAddr,
+                source,
+                dest,
+            },
+        }
+    }
+
+    pub fn load_string_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
+        Self::load_string(source, Location::make_arg_reg(arg_num))
+    }
+
+    // pass through %rax
+    pub fn load_string_stack(source: InstOpValue) -> Vec<Instruction> {
+        // load string into %rax, push onto stack
+        vec![
+            Self::load_string(source, Location::make_rax()),
+            Instruction::stack_push(InstOpValue::make_rax()),
+        ]
     }
 }
 

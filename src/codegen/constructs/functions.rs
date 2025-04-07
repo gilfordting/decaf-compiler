@@ -1,4 +1,4 @@
-use crate::cfg::types::{CfgIrImport, CfgIrMethodCall, CfgIrReturn};
+use crate::cfg::types::{CfgIrImport, CfgIrMethodCall, CfgIrReturn, CfgIrValue};
 use crate::codegen::traits::Assemble;
 use crate::codegen::types::instructions::InstOpSize;
 use crate::codegen::types::labels::{BlockLabelMapping, Label};
@@ -56,15 +56,25 @@ impl Assemble for CfgIrMethodCall {
             name: self.name.clone(),
         };
 
-        let args: Vec<InstOpValue> = self
+        println!("{:?}", self.args);
+
+        let args: Vec<(InstOpValue, bool)> = self
             .args
             .iter()
-            .map(|arg| arg.to_inst_op_value(table))
+            .map(|arg| {
+                let name = match arg {
+                    CfgIrValue::Variable(var) => Some(var.name.clone()),
+                    _ => None,
+                };
+                let is_string = name.map(|n| table.is_string(n)).unwrap_or(false);
+                (arg.to_inst_op_value(table), is_string)
+            })
             .collect();
+        println!("{:?}", args);
         let dest_location = self
             .dest
             .as_ref()
-            .map(|var| table.get_var_location(var.name.clone()));
+            .map(|var| table.get_num_var_location(var.name.clone()));
         // TODO past phase 3: save caller-saved registers
         let regs_to_save = vec![];
 
@@ -81,7 +91,7 @@ impl Assemble for CfgIrMethodCall {
 pub fn function_caller_sequence(
     func_label: Label,
     dest_location: Option<Location>,
-    args: Vec<InstOpValue>,
+    args: Vec<(InstOpValue, bool)>, // InstOpValue, and if it's a string
     regs_to_save: Vec<RegisterId>,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
@@ -102,14 +112,35 @@ pub fn function_caller_sequence(
 
     // Store function arguments in registers and stack
     // If we store stuff on the stack, record how many times we pushed.
-    for (i, arg) in args.iter().enumerate() {
+    for (i, (arg, arg_is_string)) in args.iter().enumerate() {
         if i < ARGUMENT_REGISTERS.len() {
+            if i == 0 {
+                instructions.push(Instruction::Comment(format!(
+                    "storing {} function arguments in registers",
+                    args.len().min(ARGUMENT_REGISTERS.len())
+                )));
+            }
             // Move local variables into argument registers
-            instructions.push(Instruction::move_to_arg_reg(arg.clone(), i));
+            instructions.push(if *arg_is_string {
+                Instruction::load_string_arg_reg(arg.clone(), i)
+            } else {
+                Instruction::move_to_arg_reg(arg.clone(), i)
+            });
             continue;
         }
+        if i == ARGUMENT_REGISTERS.len() {
+            instructions.push(Instruction::Comment(format!(
+                "storing {} function arguments on stack",
+                i - ARGUMENT_REGISTERS.len() + 1
+            )));
+        }
         // If we have more than 6 arguments, we push them to the stack.
-        instructions.push(Instruction::stack_push(arg.clone()));
+        if *arg_is_string {
+            instructions.extend(Instruction::load_string_stack(arg.clone()));
+        } else {
+            instructions.push(Instruction::stack_push(arg.clone()));
+        }
+
         num_stack_pushes += 1;
     }
 

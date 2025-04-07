@@ -50,6 +50,8 @@ pub enum RegisterId {
     R13, // callee-saved
     R14, // callee-saved
     R15, // callee-saved
+
+    Rip, // instruction pointer register
 }
 
 impl RegisterId {
@@ -106,6 +108,15 @@ impl Register {
 
     pub fn make_rsp() -> Self {
         Register::make(RegisterId::Rsp)
+    }
+
+    pub fn make_rip() -> Self {
+        Register::make(RegisterId::Rip)
+    }
+
+    pub fn make_arg_reg(arg_num: usize) -> Self {
+        assert!(arg_num < ARGUMENT_REGISTERS.len());
+        Register::make(ARGUMENT_REGISTERS[arg_num])
     }
 
     pub fn is_callee_saved(&self) -> bool {

@@ -37,7 +37,7 @@ impl Assemble for CfgIrJumpConditional {
         let false_label = mapping.get_label(self.false_target);
 
         // Load the condition variable into %rax
-        let cond_var_loc = table.get_var_location(self.variable.clone());
+        let cond_var_loc = table.get_num_var_location(self.variable.clone());
         instructions.push(Instruction::make_mov(
             InstOpValue::make_location(cond_var_loc),
             Location::make_rax(),

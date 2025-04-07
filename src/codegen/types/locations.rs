@@ -48,6 +48,14 @@ impl Location {
     pub fn make_array_pos(array_name: String) -> Location {
         Location::Memory(MemoryLocation::make_array_indexed(array_name))
     }
+
+    pub fn make_string(name: String) -> Location {
+        Location::Memory(MemoryLocation::make_string(name))
+    }
+
+    pub fn make_arg_reg(arg_num: usize) -> Self {
+        Location::Register(Register::make_arg_reg(arg_num))
+    }
 }
 
 // For the purposes of stack allocation, a "group of variables" can either be a collection of non-array variables, or a single array
@@ -76,7 +84,8 @@ impl VarGroup {
 #[derive(Debug, Clone)]
 
 pub struct AsmLookupTable {
-    constants: HashSet<String>,        // global constants
+    constant_vals: HashSet<String>,    // global typed constants
+    constant_strings: HashSet<String>, // global string constants
     var_groups: Vec<VarGroup>, // stack grows from top down; the order of the variables here goes bottom up (so offset 0, then 8, then 16, etc)
     locations: HashMap<String, usize>, // mapping of variable name to index of its group in var_groups
 }
@@ -97,7 +106,8 @@ impl Default for AsmLookupTable {
 impl AsmLookupTable {
     pub fn new() -> Self {
         Self {
-            constants: HashSet::new(),
+            constant_vals: HashSet::new(),
+            constant_strings: HashSet::new(),
             var_groups: Vec::new(),
             locations: HashMap::new(),
         }
@@ -105,6 +115,10 @@ impl AsmLookupTable {
 
     pub fn has_var_binding(&self, name: String) -> bool {
         self.locations.contains_key(&name)
+    }
+
+    pub fn is_string(&self, name: String) -> bool {
+        self.constant_strings.contains(&name)
     }
 
     pub fn all_vars(&self) -> Vec<String> {
@@ -115,20 +129,29 @@ impl AsmLookupTable {
     }
 
     // Constants: global constants, strings, arrays
-    pub fn save_constant(&mut self, name: String) {
-        // println!("Saving constant {}", name);
-        // If we try to insert and it turns it out was already there, we should complain
-        if !self.constants.insert(name.clone()) {
+    pub fn save_constant_val(&mut self, name: String) {
+        if !self.constant_vals.insert(name.clone()) {
             panic!("Constant {} already exists", name);
         }
     }
 
+    pub fn save_constant_string(&mut self, name: String) {
+        if !self.constant_strings.insert(name.clone()) {
+            panic!("Constant {} already exists", name);
+        }
+    }
+
+    // TODO: a distinction was made between numeric vars (can just use mov) and string vars (use leaq). May affect some things; see how these functions are used.
+
     // TODO: adjust past phase 3
     // Get the *stack* location of a given variable name.
     // If an array name is passed in, returns base address.
-    pub fn get_var_location(&self, name: String) -> Location {
+    // Call this only for non-String values
+    pub fn get_num_var_location(&self, name: String) -> Location {
+        // Never call this function for a string
+        assert!(!self.is_string(name.clone()));
         // First, check if this is a global constant
-        if self.constants.contains(&name) {
+        if self.constant_vals.contains(&name) {
             return Location::make_constant(name);
         }
         // Find the index of the variable group this index is in; it might be in the past
@@ -150,6 +173,19 @@ impl AsmLookupTable {
             base_offset + var_index
         };
         Location::make_stack_variable(8 * total_offset as i32)
+    }
+
+    pub fn get_string_var_location(&self, name: String) -> Location {
+        assert!(self.constant_strings.contains(&name));
+        Location::make_string(name)
+    }
+
+    // Returns location and then if it is a String location.
+    pub fn get_var_location(&self, name: String) -> (Location, bool) {
+        if self.is_string(name.clone()) {
+            return (self.get_string_var_location(name), true);
+        }
+        (self.get_num_var_location(name), false)
     }
 
     pub fn allocate_dummy_var(&mut self) {

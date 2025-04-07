@@ -21,7 +21,7 @@ impl Assemble for CfgIrAssign {
     ) -> Vec<Instruction> {
         Instruction::move_sequence(
             self.source.to_inst_op_value(table),
-            table.get_var_location(self.dest.name.clone()),
+            table.get_num_var_location(self.dest.name.clone()),
         )
     }
 }
@@ -43,7 +43,7 @@ impl Assemble for CfgIrArrayRead {
         // Use %rdi for addressing scheme; mem location to array location
         instructions.extend(Instruction::move_sequence(
             InstOpValue::make_array_pos(self.array_name.clone()),
-            table.get_var_location(self.dest.name.clone()),
+            table.get_num_var_location(self.dest.name.clone()),
         ));
 
         instructions
@@ -81,7 +81,7 @@ impl Assemble for CfgIrArrayWrite {
 impl AssembleGlobal for CfgIrAllocArray {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
         let arr_name = self.array.name.clone();
-        table.save_constant(arr_name.clone());
+        table.save_constant_val(arr_name.clone());
 
         DirectiveInst::ArrayAlloc {
             name: arr_name.clone(),
@@ -93,7 +93,7 @@ impl AssembleGlobal for CfgIrAllocArray {
 impl AssembleGlobal for CfgIrAllocVariable {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
         let var_name = self.variable.name.clone();
-        table.save_constant(var_name.clone());
+        table.save_constant_val(var_name.clone());
 
         DirectiveInst::VarAlloc {
             name: var_name.clone(),
@@ -104,7 +104,7 @@ impl AssembleGlobal for CfgIrAllocVariable {
 impl AssembleGlobal for CfgIrStringAssign {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
         let str_name = self.dest.name.clone();
-        table.save_constant(str_name.clone());
+        table.save_constant_string(str_name.clone());
 
         DirectiveInst::StringAlloc {
             name: str_name.clone(),

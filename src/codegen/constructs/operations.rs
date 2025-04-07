@@ -7,7 +7,6 @@ use crate::{
             instructions::*,
             labels::BlockLabelMapping,
             locations::{AsmLookupTable, Location},
-            registers::*,
         },
     },
     ir::types::*,
@@ -36,7 +35,7 @@ impl Assemble for CfgIrBinaryOp {
             "binary operation result for variable {}",
             self.dest.name.clone()
         ))];
-        let dest_location = table.get_var_location(self.dest.name.clone());
+        let dest_location = table.get_num_var_location(self.dest.name.clone());
         let (left_val, right_val) = self.to_inst_op_values(table);
         instructions.extend(match self.op.clone() {
             IrBinaryOperator::Arithmetic(op) => {
@@ -113,8 +112,6 @@ fn logical_op_sequence(
     right: &InstOpValue,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
-    let rax_location = Location::Register(Register::make(RegisterId::Rax));
-    let rcx_location = Location::Register(Register::make(RegisterId::Rcx));
     // Move left into rax, and right into rcx.
     instructions.push(Instruction::move_to_rax(left.clone()));
     instructions.push(Instruction::move_to_rcx(right.clone()));
@@ -126,8 +123,8 @@ fn logical_op_sequence(
                 IrLogicalOp::And => BinaryOp::BitwiseAnd,
                 IrLogicalOp::Or => BinaryOp::BitwiseOr,
             },
-            source: InstOpValue::Writable(Location::Register(Register::make(RegisterId::Rax))),
-            dest: rax_location.clone(),
+            source: InstOpValue::make_rcx(),
+            dest: Location::make_rax(),
         },
     });
 

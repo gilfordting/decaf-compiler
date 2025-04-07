@@ -131,7 +131,7 @@ impl AssembleBlock for CfgBlockProcessed {
                     // Move arguments from the first 6 registers to their stack locations
                     instructions.extend(Instruction::move_sequence(
                         InstOpValue::make_register(ARGUMENT_REGISTERS[i]),
-                        table.get_var_location(arg_name.clone()),
+                        table.get_num_var_location(arg_name.clone()),
                     ));
                 } else {
                     // Arguments beyond the 6th were pushed onto the stack, with the first one topmost; must read from *original* stack position and move to new allocated position
@@ -145,7 +145,7 @@ impl AssembleBlock for CfgBlockProcessed {
 
                     let source =
                         InstOpValue::make_stack_variable(base_offset_bytes + arg_offset_bytes);
-                    let dest = table.get_var_location(arg_name.clone());
+                    let dest = table.get_num_var_location(arg_name.clone());
                     instructions.extend(Instruction::move_sequence(source, dest));
                 }
             }

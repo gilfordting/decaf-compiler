@@ -133,10 +133,10 @@ fn main() {
                 }
             };
             // Generate and save CFG visualization
-            // if let Err(e) = cfg_builder.to_graphviz("cfg.dot") {
-            //     writeln!(writer, "Failed to generate CFG visualization: {}", e).unwrap();
-            //     std::process::exit(1);
-            // }
+            if let Err(e) = cfg_builder.to_graphviz("cfg.dot") {
+                println!("Failed to generate CFG visualization: {}", e);
+                // std::process::exit(1);
+            }
 
             // println!();
             // println!("Starting conversion to x86-64 assembly!");

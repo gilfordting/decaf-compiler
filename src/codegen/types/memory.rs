@@ -39,6 +39,15 @@ impl MemoryLocation {
             scale: None,
         }
     }
+
+    pub fn make_string(name: String) -> MemoryLocation {
+        MemoryLocation {
+            offset: MemoryOffset::GlobalLabel(Label { name }),
+            base: Some(Register::make_rip()),
+            index: None,
+            scale: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

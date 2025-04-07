@@ -357,6 +357,7 @@ impl ToX86 for Register {
             RegisterId::R13 => "13",
             RegisterId::R14 => "14",
             RegisterId::R15 => "15",
+            RegisterId::Rip => "ip",
         };
 
         let suffix = match self.size {
@@ -369,6 +370,7 @@ impl ToX86 for Register {
                 | RegisterId::Rdi
                 | RegisterId::Rsp
                 | RegisterId::Rbp => "l",
+                RegisterId::Rip => "",
                 _ => "b",
             },
             RegisterSize::Word => match self.id {
@@ -382,6 +384,7 @@ impl ToX86 for Register {
                 | RegisterId::R13
                 | RegisterId::R14
                 | RegisterId::R15 => "w",
+                RegisterId::Rip => "",
             },
             RegisterSize::DoubleWord => match self.id {
                 RegisterId::Rax | RegisterId::Rcx | RegisterId::Rdx | RegisterId::Rbx => "x",
@@ -394,6 +397,7 @@ impl ToX86 for Register {
                 | RegisterId::R13
                 | RegisterId::R14
                 | RegisterId::R15 => "d",
+                RegisterId::Rip => "",
             },
             RegisterSize::QuadWord => match self.id {
                 RegisterId::Rax | RegisterId::Rcx | RegisterId::Rdx | RegisterId::Rbx => "x",
