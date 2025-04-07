@@ -50,10 +50,10 @@ impl fmt::Display for IrReturnType {
 
 pub struct IrBuilder {
     current_method: Option<String>,
-    loop_depth: usize,               // Track how many nested loops we're in
-    variable_counter: usize,         // Track how many variables we've seen
-    errors: Vec<IrBuilderError>,     // Add a field to collect errors
-    next_symbol_id: usize,           // Global counter for symbol IDs
+    loop_depth: usize,           // Track how many nested loops we're in
+    variable_counter: usize,     // Track how many variables we've seen
+    errors: Vec<IrBuilderError>, // Add a field to collect errors
+    next_symbol_id: usize,       // Global counter for symbol IDs
 }
 
 impl IrBuilder {
@@ -91,9 +91,9 @@ impl IrBuilder {
         // Add imports
         for import in &ast.imports {
             if let Some(_) = self.add_import_to_symbol_table(
-                &mut global_symbols.symbols, 
-                import.name.clone(), 
-                import.location.clone()
+                &mut global_symbols.symbols,
+                import.name.clone(),
+                import.location.clone(),
             ) {
                 self.add_error(IrBuilderError::DuplicateImport(
                     import.name.clone(),
@@ -134,15 +134,15 @@ impl IrBuilder {
                     // Add the method descriptor to the current symbol table
                     self.add_method_to_symbol_table(
                         &mut current_symbols.symbols,
-                        method.name.clone(), 
-                        descriptor.clone()
+                        method.name.clone(),
+                        descriptor.clone(),
                     );
 
                     // Also add to the global symbol table for the final program
                     self.add_method_to_symbol_table(
                         &mut global_symbols.symbols,
-                        method.name.clone(), 
-                        descriptor
+                        method.name.clone(),
+                        descriptor,
                     );
 
                     // Now build the method body using the current symbol table
@@ -246,7 +246,11 @@ impl IrBuilder {
                 location: param.location.clone(),
             };
 
-            self.add_variable_to_symbol_table(&mut local_symbols.symbols, param.name.clone(), var_desc);
+            self.add_variable_to_symbol_table(
+                &mut local_symbols.symbols,
+                param.name.clone(),
+                var_desc,
+            );
         }
 
         // Build the method body, collecting any errors
@@ -496,7 +500,12 @@ impl IrBuilder {
                 let target = self.build_location(var, local_symbols)?;
 
                 // Check if we're trying to assign to an array variable without an index
-                if let IrLocation::Variable { name, unique_name, descriptor } = &target {
+                if let IrLocation::Variable {
+                    name,
+                    unique_name,
+                    descriptor,
+                } = &target
+                {
                     if descriptor.is_array {
                         return Err(IrBuilderError::NonArrayAccess(
                             name.clone(),
@@ -515,8 +524,11 @@ impl IrBuilder {
                 };
 
                 // Check if the value is an array variable (for all assignment types)
-                if let IrExpression::Location(IrLocation::Variable { name, unique_name, descriptor }) =
-                    value.as_ref()
+                if let IrExpression::Location(IrLocation::Variable {
+                    name,
+                    unique_name,
+                    descriptor,
+                }) = value.as_ref()
                 {
                     if descriptor.is_array {
                         return Err(IrBuilderError::TypeMismatch {
@@ -618,7 +630,12 @@ impl IrBuilder {
                 let target = self.build_location(var, local_symbols)?;
 
                 // Check if we're trying to increment an array variable (but allow array element access)
-                if let IrLocation::Variable { name, unique_name, descriptor } = &target {
+                if let IrLocation::Variable {
+                    name,
+                    unique_name,
+                    descriptor,
+                } = &target
+                {
                     if descriptor.is_array {
                         return Err(IrBuilderError::InvalidOperation {
                             op_type: InvalidOperationType::Increment(op.clone()),
@@ -689,13 +706,15 @@ impl IrBuilder {
         location: &IrLocation,
     ) -> Result<IrExpression, IrBuilderError> {
         match location {
-            IrLocation::Variable { name, unique_name, descriptor } => {
-                Ok(IrExpression::Location(IrLocation::Variable {
-                    name: name.clone(),
-                    unique_name: unique_name.clone(),
-                    descriptor: descriptor.clone(),
-                }))
-            }
+            IrLocation::Variable {
+                name,
+                unique_name,
+                descriptor,
+            } => Ok(IrExpression::Location(IrLocation::Variable {
+                name: name.clone(),
+                unique_name: unique_name.clone(),
+                descriptor: descriptor.clone(),
+            })),
             IrLocation::Array {
                 name,
                 unique_name,
@@ -976,15 +995,16 @@ impl IrBuilder {
                 location,
             } => {
                 // First look up the variable with shadowing
-                let (descriptor, unique_id) =
-                    if let Some(Symbol::Variable(descriptor, unique_id)) = local_symbols.lookup_symbol(name) {
-                        (descriptor.clone(), unique_id)
-                    } else {
-                        return Err(IrBuilderError::UndefinedVariable(
-                            name.clone(),
-                            location.clone(),
-                        ));
-                    };
+                let (descriptor, unique_id) = if let Some(Symbol::Variable(descriptor, unique_id)) =
+                    local_symbols.lookup_symbol(name)
+                {
+                    (descriptor.clone(), unique_id)
+                } else {
+                    return Err(IrBuilderError::UndefinedVariable(
+                        name.clone(),
+                        location.clone(),
+                    ));
+                };
 
                 // Check (a): verify that this is an array variable
                 if !descriptor.is_array {
@@ -1143,7 +1163,8 @@ impl IrBuilder {
                     | AstBinaryOperator::GreaterThanEqualTo => {
                         // Check that both operands are numeric types and the same type
                         match (left_type.clone(), right_type.clone()) {
-                            (IrVarType::Int, IrVarType::Int) | (IrVarType::Long, IrVarType::Long) => {
+                            (IrVarType::Int, IrVarType::Int)
+                            | (IrVarType::Long, IrVarType::Long) => {
                                 let ir_op = match op {
                                     AstBinaryOperator::LessThan => {
                                         IrBinaryOperator::Comparison(IrComparisonOp::LessThan)
@@ -1163,7 +1184,8 @@ impl IrBuilder {
                                 };
                                 (ir_op, IrVarType::Bool)
                             }
-                            (IrVarType::Int, IrVarType::Long) | (IrVarType::Long, IrVarType::Int) => {
+                            (IrVarType::Int, IrVarType::Long)
+                            | (IrVarType::Long, IrVarType::Int) => {
                                 return Err(IrBuilderError::TypeMismatch {
                                     expected: left_type.clone(),
                                     found: right_type.clone(),
@@ -1634,7 +1656,12 @@ impl IrBuilder {
         )?;
 
         // Check if the loop variable is an array
-        if let IrLocation::Variable { name, unique_name, descriptor } = &loop_var {
+        if let IrLocation::Variable {
+            name,
+            unique_name,
+            descriptor,
+        } = &loop_var
+        {
             if descriptor.is_array {
                 return Err(IrBuilderError::NonArrayAccess(
                     name.clone(),
@@ -1871,7 +1898,7 @@ impl IrBuilder {
         self.next_symbol_id += 1;
         symbols.insert(name, Symbol::Variable(descriptor, id));
     }
-    
+
     fn add_method_to_symbol_table(
         &mut self,
         symbols: &mut HashMap<String, Symbol>,
@@ -1882,11 +1909,11 @@ impl IrBuilder {
         self.next_symbol_id += 1;
         symbols.insert(name, Symbol::Method(descriptor, id));
     }
-    
+
     fn add_import_to_symbol_table(
         &mut self,
         symbols: &mut HashMap<String, Symbol>,
-        name: String, 
+        name: String,
         location: SourceLocation,
     ) -> Option<Symbol> {
         let id = self.next_symbol_id;
