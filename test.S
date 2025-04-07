@@ -1,5 +1,5 @@
 .data
-t0:
+t3:
 	.string "hey there"
 	.align 4
 
@@ -11,16 +11,29 @@ main:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 4 variables: [], [], [("x_3", 3)]
-	subq $32, %rsp
-	# variable locations: args=[], locals=[], arrays=[("x_3", "(%rsp)")]
+	# make space on stack for 6 variables: [], ["t0", "t1", "t2"], [("x_3", 2)]
+	subq $48, %rsp
+	# variable locations: args=[], locals=[("t0", "16(%rsp)"), ("t1", "24(%rsp)"), ("t2", "32(%rsp)")], arrays=[("x_3", "(%rsp)")]
+	movq $1, %rdi
+	# moving base address of x_3 into %rbx
+	movq (%rsp), %rbx
+	movq (%rbx,%rdi,8), %rax
+	movq %rax, 24(%rsp)
+	movq 24(%rsp), %rax
+	movq %rax, 16(%rsp)
+	movq $0, 32(%rsp)
+	movq 32(%rsp), %rdi
+	# moving base address of x_3 into %rbx, for array write
+	movq (%rsp), %rbx
+	movq 16(%rsp), %rax
+	movq %rax, (%rbx,%rdi,8)
 	# save caller-saved registers
 	# storing 1 function arguments in registers
-	leaq t0(%rip), %rdi
+	leaq t3(%rip), %rdi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
-	addq $32, %rsp
+	addq $48, %rsp
 	# C convention: main must return 0
 	movq $0, %rax
 	# post-call ritual

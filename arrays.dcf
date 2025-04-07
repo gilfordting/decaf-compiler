@@ -1,7 +1,7 @@
 import printf;
 
 void main() {
-    int x[3];
-    // x[0] = x[1];
+    int x[2];
+    x[0] = x[1];
     printf("hey there");
 }
