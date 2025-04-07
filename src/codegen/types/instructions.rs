@@ -215,7 +215,7 @@ impl Instruction {
             Instruction::Comment(String::from("post-call ritual")),
             Instruction::register_transfer(RegisterId::Rbp, RegisterId::Rsp),
             Instruction::stack_pop(Location::make_register(RegisterId::Rbp)),
-            Instruction::dealloc_stack_var_space(1),
+            // Instruction::dealloc_stack_var_space(1),
         ]
     }
 
