@@ -249,6 +249,7 @@ impl AssembleBlock for CfgBlockProcessed {
                 instructions.push(Instruction::dealloc_stack_var_space(total_num_vars));
             }
             // void main() must store $0 in %rax, according to C convention
+            // here, we also don't need to deallocate dummies because we were called by an external source; we need to deallocate the first one because of the precall ritual, but `call` was external and we did not see it
             if void_return && self.method_name == "main" {
                 instructions.push(Instruction::Comment(String::from(
                     "C convention: main must return 0",
@@ -259,16 +260,26 @@ impl AssembleBlock for CfgBlockProcessed {
             instructions.extend(Instruction::post_call_ritual());
             instructions.push(Instruction::func_return());
             instructions.push(Instruction::Comment(String::from(
-                "Deallocating two dummy variables because post call ritual changes stack",
+                "Deallocating one dummy variables because post call ritual changes stack",
             )));
             let num_dealloc_1 = table.deallocate_latest(); // deallocate when popq
-            let num_dealloc_2 = table.deallocate_latest(); // deallocate when ret
             instructions.push(Instruction::Comment(format!(
-                "Deallocating two variable groups of size {} and {}",
-                num_dealloc_1, num_dealloc_2
+                "Deallocating one variable groups of size {}",
+                num_dealloc_1
             )));
-        }
 
+            // If not main method, we also deallocate another one
+            if !(void_return && self.method_name == "main") {
+                instructions.push(Instruction::Comment(String::from(
+                    "Deallocating another dummy variable because of what `call` did to stack",
+                )));
+                let num_dealloc_2 = table.deallocate_latest(); // deallocate when ret
+                instructions.push(Instruction::Comment(format!(
+                    "Deallocating another variable group of size {}",
+                    num_dealloc_2
+                )));
+            }
+        }
         (
             CodeBlock {
                 // label: mapping.get_label(self.method_index),

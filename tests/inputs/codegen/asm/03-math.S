@@ -163,5 +163,5 @@ main:
 	movq %rbp, %rsp
 	popq %rbp
 	ret
-	# Deallocating two dummy variables because post call ritual changes stack
-	# Deallocating two variable groups of size 1 and 1
+	# Deallocating one dummy variables because post call ritual changes stack
+	# Deallocating one variable groups of size 1

@@ -62,8 +62,10 @@ do_print:
 	movq %rbp, %rsp
 	popq %rbp
 	ret
-	# Deallocating two dummy variables because post call ritual changes stack
-	# Deallocating two variable groups of size 1 and 1
+	# Deallocating one dummy variables because post call ritual changes stack
+	# Deallocating one variable groups of size 1
+	# Deallocating another dummy variable because of what `call` did to stack
+	# Deallocating another variable group of size 1
 
 main:
 	# pre-call ritual
@@ -80,5 +82,5 @@ main:
 	movq %rbp, %rsp
 	popq %rbp
 	ret
-	# Deallocating two dummy variables because post call ritual changes stack
-	# Deallocating two variable groups of size 1 and 1
+	# Deallocating one dummy variables because post call ritual changes stack
+	# Deallocating one variable groups of size 1
