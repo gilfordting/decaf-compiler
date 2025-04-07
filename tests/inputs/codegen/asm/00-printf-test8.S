@@ -1,0 +1,52 @@
+.data
+t0:
+	.string "Hello Decaf %d\n"
+	.align 4
+
+.text
+.globl main
+
+do_print:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# one dummy variable needed for stack alignment
+	# make space on stack for 6 variables
+	subq $48, %rsp
+	movq %rdi, (%rsp)
+	movq %rsi, 8(%rsp)
+	movq %rdx, 16(%rsp)
+	movq %rcx, 24(%rsp)
+	movq %r8, 32(%rsp)
+	# save caller-saved registers
+	# storing 2 function arguments in registers
+	leaq t0(%rip), %rdi
+	movq 16(%rsp), %rsi
+	movq $0, %rax
+	call printf
+	addq $0, %rsp
+	addq $48, %rsp
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
+
+main:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# save caller-saved registers
+	# storing 5 function arguments in registers
+	movq $10, %rdi
+	movq $1, %rsi
+	movq $20, %rdx
+	movq $0, %rcx
+	movq $30, %r8
+	call do_print
+	addq $0, %rsp
+	# C convention: main must return 0
+	movq $0, %rax
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret

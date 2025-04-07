@@ -1,0 +1,360 @@
+.data
+base_cases_5:
+	.zero 16
+	.align 4
+memoization_6:
+	.zero 800
+	.align 4
+is_memoized_7:
+	.zero 800
+	.align 4
+t33:
+	.string "recursive: %d\n"
+	.align 4
+t35:
+	.string "memoized: %d\n"
+	.align 4
+t37:
+	.string "iterative: %d\n"
+	.align 4
+
+.text
+.globl main
+
+fib_recursive:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# make space on stack for 12 variables
+	subq $96, %rsp
+	movq %rdi, 88(%rsp)
+	# jump to block 3's label
+	jmp fib_recursive_3
+
+fib_recursive_3:
+	# binary operation result for variable t1
+	movq 88(%rsp), %rax
+	movq $0, %rcx
+	test %rax, %rcx
+	cmove $1, (%rsp)
+	movq (%rsp), %rax
+	test %rax, %rax
+	# jump to block 7's label, for false case
+	jnz fib_recursive_7
+	# jump to block 4's label, for true case
+	jmp fib_recursive_4
+
+fib_recursive_7:
+	# binary operation result for variable t2
+	movq 88(%rsp), %rax
+	movq $1, %rcx
+	test %rax, %rcx
+	cmove $1, 80(%rsp)
+	movq 80(%rsp), %rax
+	test %rax, %rax
+	# jump to block 5's label, for false case
+	jnz fib_recursive_5
+	# jump to block 4's label, for true case
+	jmp fib_recursive_4
+
+fib_recursive_5:
+	# binary operation result for variable t6
+	movq 88(%rsp), %rax
+	movq %rax, 40(%rsp)
+	subq $1, 40(%rsp)
+	# save caller-saved registers
+	# storing 1 function arguments in registers
+	movq 40(%rsp), %rdi
+	call fib_recursive
+	movq %rax, 48(%rsp)
+	addq $0, %rsp
+	movq 48(%rsp), %rax
+	movq %rax, 32(%rsp)
+	# binary operation result for variable t8
+	movq 88(%rsp), %rax
+	movq %rax, 56(%rsp)
+	subq $2, 56(%rsp)
+	# save caller-saved registers
+	# storing 1 function arguments in registers
+	movq 56(%rsp), %rdi
+	call fib_recursive
+	movq %rax, 64(%rsp)
+	addq $0, %rsp
+	movq 64(%rsp), %rax
+	movq %rax, 24(%rsp)
+	# binary operation result for variable t9
+	movq 32(%rsp), %rax
+	movq %rax, 72(%rsp)
+	addq 24(%rsp), 72(%rsp)
+	movq 72(%rsp), %rax
+	addq $96, %rsp
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
+
+fib_recursive_4:
+	movq 88(%rsp), %rdi
+	movq base_cases(,%rdi,8), %rax
+	movq %rax, 16(%rsp)
+	movq 16(%rsp), %rax
+	movq %rax, 8(%rsp)
+	movq 8(%rsp), %rax
+	addq $96, %rsp
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
+
+fib_memoized:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# one dummy variable needed for stack alignment
+	# make space on stack for 20 variables
+	subq $160, %rsp
+	movq %rdi, 144(%rsp)
+	# jump to block 9's label
+	jmp fib_memoized_9
+
+fib_memoized_9:
+	movq 144(%rsp), %rdi
+	movq is_memoized(,%rdi,8), %rax
+	movq %rax, 8(%rsp)
+	movq 8(%rsp), %rax
+	movq %rax, (%rsp)
+	movq (%rsp), %rax
+	test %rax, %rax
+	# jump to block 11's label, for false case
+	jnz fib_memoized_11
+	# jump to block 10's label, for true case
+	jmp fib_memoized_10
+
+fib_memoized_13:
+	# binary operation result for variable t15
+	movq 144(%rsp), %rax
+	movq $0, %rcx
+	test %rax, %rcx
+	cmove $1, 40(%rsp)
+	movq 40(%rsp), %rax
+	test %rax, %rax
+	# jump to block 17's label, for false case
+	jnz fib_memoized_17
+	# jump to block 14's label, for true case
+	jmp fib_memoized_14
+
+fib_memoized_17:
+	# binary operation result for variable t16
+	movq 144(%rsp), %rax
+	movq $1, %rcx
+	test %rax, %rcx
+	cmove $1, 136(%rsp)
+	movq 136(%rsp), %rax
+	test %rax, %rax
+	# jump to block 15's label, for false case
+	jnz fib_memoized_15
+	# jump to block 14's label, for true case
+	jmp fib_memoized_14
+
+fib_memoized_15:
+	# binary operation result for variable t18
+	movq 144(%rsp), %rax
+	movq %rax, 64(%rsp)
+	subq $1, 64(%rsp)
+	# save caller-saved registers
+	# storing 1 function arguments in registers
+	movq 64(%rsp), %rdi
+	call fib_memoized
+	movq %rax, 72(%rsp)
+	addq $0, %rsp
+	movq 72(%rsp), %rax
+	movq %rax, 56(%rsp)
+	# binary operation result for variable t20
+	movq 144(%rsp), %rax
+	movq %rax, 80(%rsp)
+	subq $2, 80(%rsp)
+	# save caller-saved registers
+	# storing 1 function arguments in registers
+	movq 80(%rsp), %rdi
+	call fib_memoized
+	movq %rax, 88(%rsp)
+	addq $0, %rsp
+	movq 88(%rsp), %rax
+	movq %rax, 48(%rsp)
+	# binary operation result for variable res_16
+	movq 56(%rsp), %rax
+	movq %rax, 32(%rsp)
+	addq 48(%rsp), 32(%rsp)
+	# jump to block 16's label
+	jmp fib_memoized_16
+
+fib_memoized_16:
+	movq 32(%rsp), %rax
+	movq %rax, 96(%rsp)
+	movq 144(%rsp), %rax
+	movq %rax, 104(%rsp)
+	movq 104(%rsp), %rdi
+	movq 96(%rsp), %rax
+	movq %rax, memoization_6(,%rdi,8)
+	movq $1, 112(%rsp)
+	movq 144(%rsp), %rax
+	movq %rax, 120(%rsp)
+	movq 120(%rsp), %rdi
+	movq 112(%rsp), %rax
+	movq %rax, is_memoized_7(,%rdi,8)
+	movq 32(%rsp), %rax
+	movq %rax, 128(%rsp)
+	movq 128(%rsp), %rax
+	addq $160, %rsp
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
+
+fib_memoized_14:
+	movq 144(%rsp), %rax
+	movq %rax, 32(%rsp)
+	# jump to block 16's label
+	jmp fib_memoized_16
+
+fib_memoized_10:
+	movq 144(%rsp), %rdi
+	movq memoization(,%rdi,8), %rax
+	movq %rax, 24(%rsp)
+	movq 24(%rsp), %rax
+	movq %rax, 16(%rsp)
+	movq 16(%rsp), %rax
+	addq $160, %rsp
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
+
+fib_iterative:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# one dummy variable needed for stack alignment
+	# make space on stack for 8 variables
+	subq $64, %rsp
+	movq %rdi, 48(%rsp)
+	movq $0, 16(%rsp)
+	movq $1, (%rsp)
+	movq $2, 8(%rsp)
+	# jump to block 19's label
+	jmp fib_iterative_19
+
+fib_iterative_19:
+	# binary operation result for variable t26
+	movq 8(%rsp), %rax
+	movq 48(%rsp), %rcx
+	test %rax, %rcx
+	cmovle $1, 24(%rsp)
+	movq 24(%rsp), %rax
+	test %rax, %rax
+	# jump to block 21's label, for false case
+	jnz fib_iterative_21
+	# jump to block 20's label, for true case
+	jmp fib_iterative_20
+
+fib_iterative_21:
+	movq (%rsp), %rax
+	movq %rax, 40(%rsp)
+	movq 40(%rsp), %rax
+	addq $64, %rsp
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
+
+fib_iterative_20:
+	# binary operation result for variable c_25
+	movq 16(%rsp), %rax
+	movq %rax, 32(%rsp)
+	addq (%rsp), 32(%rsp)
+	movq (%rsp), %rax
+	movq %rax, 16(%rsp)
+	movq 32(%rsp), %rax
+	movq %rax, (%rsp)
+	# jump to block 22's label
+	jmp fib_iterative_22
+
+fib_iterative_22:
+	# binary operation result for variable i_24
+	movq 8(%rsp), %rax
+	movq %rax, 8(%rsp)
+	addq $1, 8(%rsp)
+	# jump to block 19's label
+	jmp fib_iterative_19
+
+main:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# one dummy variable needed for stack alignment
+	# make space on stack for 10 variables
+	subq $80, %rsp
+	movq $8, 8(%rsp)
+	movq $0, (%rsp)
+	movq $0, 16(%rsp)
+	movq $0, 24(%rsp)
+	movq 24(%rsp), %rdi
+	movq 16(%rsp), %rax
+	movq %rax, base_cases_5(,%rdi,8)
+	movq $1, 32(%rsp)
+	movq $1, 40(%rsp)
+	movq 40(%rsp), %rdi
+	movq 32(%rsp), %rax
+	movq %rax, base_cases_5(,%rdi,8)
+	# save caller-saved registers
+	# storing 1 function arguments in registers
+	movq 8(%rsp), %rdi
+	call fib_recursive
+	movq %rax, 48(%rsp)
+	addq $0, %rsp
+	movq 48(%rsp), %rax
+	movq %rax, (%rsp)
+	# save caller-saved registers
+	# storing 2 function arguments in registers
+	leaq t33(%rip), %rdi
+	movq (%rsp), %rsi
+	movq $0, %rax
+	call printf
+	addq $0, %rsp
+	# save caller-saved registers
+	# storing 1 function arguments in registers
+	movq 8(%rsp), %rdi
+	call fib_memoized
+	movq %rax, 56(%rsp)
+	addq $0, %rsp
+	movq 56(%rsp), %rax
+	movq %rax, (%rsp)
+	# save caller-saved registers
+	# storing 2 function arguments in registers
+	leaq t35(%rip), %rdi
+	movq (%rsp), %rsi
+	movq $0, %rax
+	call printf
+	addq $0, %rsp
+	# save caller-saved registers
+	# storing 1 function arguments in registers
+	movq 8(%rsp), %rdi
+	call fib_iterative
+	movq %rax, 64(%rsp)
+	addq $0, %rsp
+	movq 64(%rsp), %rax
+	movq %rax, (%rsp)
+	# save caller-saved registers
+	# storing 2 function arguments in registers
+	leaq t37(%rip), %rdi
+	movq (%rsp), %rsi
+	movq $0, %rax
+	call printf
+	addq $0, %rsp
+	addq $80, %rsp
+	# C convention: main must return 0
+	movq $0, %rax
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret

@@ -1,0 +1,69 @@
+.data
+t12:
+	.string "Hello Decaf\n"
+	.align 4
+
+.text
+.globl main
+
+do_print:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# make space on stack for 18 variables
+	subq $144, %rsp
+	movq $1, 48(%rsp)
+	movq $0, 56(%rsp)
+	movq 56(%rsp), %rdi
+	movq 48(%rsp), %rax
+	movq %rax, a_3(,%rdi,8)
+	movq $2, 64(%rsp)
+	movq $1, 72(%rsp)
+	movq 72(%rsp), %rdi
+	movq 64(%rsp), %rax
+	movq %rax, a_3(,%rdi,8)
+	movq $3, 80(%rsp)
+	movq $2, 88(%rsp)
+	movq 88(%rsp), %rdi
+	movq 80(%rsp), %rax
+	movq %rax, a_3(,%rdi,8)
+	movq $4, 96(%rsp)
+	movq $3, 104(%rsp)
+	movq 104(%rsp), %rdi
+	movq 96(%rsp), %rax
+	movq %rax, a_3(,%rdi,8)
+	movq $5, 112(%rsp)
+	movq $4, 120(%rsp)
+	movq 120(%rsp), %rdi
+	movq 112(%rsp), %rax
+	movq %rax, a_3(,%rdi,8)
+	movq $6, 128(%rsp)
+	movq $5, 136(%rsp)
+	movq 136(%rsp), %rdi
+	movq 128(%rsp), %rax
+	movq %rax, a_3(,%rdi,8)
+	# save caller-saved registers
+	# storing 1 function arguments in registers
+	leaq t12(%rip), %rdi
+	movq $0, %rax
+	call printf
+	addq $0, %rsp
+	addq $144, %rsp
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
+
+main:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# save caller-saved registers
+	call do_print
+	addq $0, %rsp
+	# C convention: main must return 0
+	movq $0, %rax
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret

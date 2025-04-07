@@ -9,16 +9,12 @@ NC='\033[0m' # No Color
 
 # Test files
 TEST_DIR="tests/inputs/codegen/"
-INPUT_DIR="$TEST_DIR/input"
-EXPECTED_OUTPUT_DIR="$TEST_DIR/output"
-
-# Intermediates and outputs
 ASSEMBLY_DIR="$TEST_DIR/asm"
+EXPECTED_OUTPUT_DIR="$TEST_DIR/output"
 ACTUAL_OUTPUT_DIR="$TEST_DIR/actual"
 
 # Create necessary directories if they don't exist
-mkdir -p tests/inputs/codegen/asm
-mkdir -p tests/inputs/codegen/actual
+mkdir -p "$ACTUAL_OUTPUT_DIR"
 
 # Initialize counters
 TOTAL=0
@@ -27,24 +23,13 @@ FAILED=0
 
 # Function to run a single test
 run_test() {
-    local SOURCE_FILE=$1
-    local FILENAME=$(basename "$SOURCE_FILE" .dcf)
-    local ASM_FILE="$ASSEMBLY_DIR/${FILENAME}.S"
+    local ASM_FILE=$1
+    local FILENAME=$(basename "$ASM_FILE" .S)
     local EXECUTABLE="$ASSEMBLY_DIR/${FILENAME}"
     local EXPECTED_OUTPUT="$EXPECTED_OUTPUT_DIR/${FILENAME}.out"
-    local ACTUAL_OUTPUT="$EXPECTED_OUTPUT_DIR/${FILENAME}.out"
+    local ACTUAL_OUTPUT="$ACTUAL_OUTPUT_DIR/${FILENAME}.out"
 
-    echo -e "\n${BLUE}Testing${NC} $SOURCE_FILE..."
-
-    # Generate assembly
-    echo -e "${BLUE}Generating assembly...${NC}"
-    cargo run -- -t assembly "$SOURCE_FILE" -o "$ASM_FILE"
-
-    # Check if assembly generation was successful
-    if [ $? -ne 0 ]; then
-        echo -e "${RED}Error:${NC} Failed to generate assembly"
-        return 1
-    fi
+    echo -e "\n${BLUE}Testing${NC} $ASM_FILE..."
 
     # Compile assembly to executable
     echo -e "${BLUE}Compiling assembly...${NC}"
@@ -83,10 +68,10 @@ if [ $# -eq 1 ]; then
         FAILED=$((FAILED + 1))
     fi
 else
-    # Loop over all .c files in the input directory
-    for SOURCE_FILE in tests/inputs/codegen/input/*.dcf; do
-        if [ -f "$SOURCE_FILE" ]; then
-            if run_test "$SOURCE_FILE"; then
+    # Loop over all .S files in the assembly directory
+    for ASM_FILE in "$ASSEMBLY_DIR"/*.S; do
+        if [ -f "$ASM_FILE" ]; then
+            if run_test "$ASM_FILE"; then
                 PASSED=$((PASSED + 1))
             else
                 FAILED=$((FAILED + 1))
