@@ -1,0 +1,23 @@
+.data
+t0:
+	.string "Hello Decaf\n"
+	.align 4
+
+.text
+.globl main
+
+main:
+	# pre-call ritual
+	pushq %rbp
+	movq %rsp, %rbp
+	# save caller-saved registers
+	movq t0, %rdi
+	movq $0, %rax
+	call printf
+	addq $0, %rsp
+	# C convention: main must return 0
+	movq $0, %rax
+	# post-call ritual
+	movq %rbp, %rsp
+	popq %rbp
+	ret
