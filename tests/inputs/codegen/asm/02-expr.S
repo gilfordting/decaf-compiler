@@ -13,24 +13,24 @@ main:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
-	# make space on stack for 8 variables: [], ["b_4", "c_5", "h_9", "e_7", "a_3", "d_6", "g_8", "t0"], []
+	# make space on stack for 8 variables: [], ["d_6", "a_3", "c_5", "e_7", "g_8", "h_9", "b_4", "t0"], []
 	subq $64, %rsp
-	# variable locations: args=[], locals=[("b_4", "(%rsp)"), ("c_5", "8(%rsp)"), ("h_9", "16(%rsp)"), ("e_7", "24(%rsp)"), ("a_3", "32(%rsp)"), ("d_6", "40(%rsp)"), ("g_8", "48(%rsp)"), ("t0", "56(%rsp)")], arrays=[]
-	movq $10, 32(%rsp)
-	movq $20, (%rsp)
-	movq $30, 8(%rsp)
+	# variable locations: args=[], locals=[("d_6", "(%rsp)"), ("a_3", "8(%rsp)"), ("c_5", "16(%rsp)"), ("e_7", "24(%rsp)"), ("g_8", "32(%rsp)"), ("h_9", "40(%rsp)"), ("b_4", "48(%rsp)"), ("t0", "56(%rsp)")], arrays=[]
+	movq $10, 8(%rsp)
+	movq $20, 48(%rsp)
+	movq $30, 16(%rsp)
 	# binary operation result for variable d_6
-	movq 32(%rsp), %rax
-	movq (%rsp), %rcx
-	addq %rcx, %rax
-	movq %rax, 40(%rsp)
-	# binary operation result for variable e_7
 	movq 8(%rsp), %rax
+	movq 48(%rsp), %rcx
+	addq %rcx, %rax
+	movq %rax, (%rsp)
+	# binary operation result for variable e_7
+	movq 16(%rsp), %rax
 	movq $3, %rcx
 	imulq %rcx, %rax
 	movq %rax, 24(%rsp)
 	# binary operation result for variable t0
-	movq 40(%rsp), %rax
+	movq (%rsp), %rax
 	movq 24(%rsp), %rcx
 	imulq %rcx, %rax
 	movq %rax, 56(%rsp)
@@ -42,30 +42,30 @@ main:
 	# save caller-saved registers
 	# storing 3 function arguments in registers
 	leaq t1(%rip), %rdi
-	movq 40(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq 24(%rsp), %rdx
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
 	# binary operation result for variable g_8
-	# 48(%rsp) <- 40(%rsp) divop $16
-	movq 40(%rsp), %rax
+	# 32(%rsp) <- (%rsp) divop $16
+	movq (%rsp), %rax
 	cqto
 	movq $16, %rcx
 	idivq %rcx
-	movq %rdx, 48(%rsp)
+	movq %rdx, 32(%rsp)
 	# binary operation result for variable h_9
-	# 16(%rsp) <- 24(%rsp) divop $100
+	# 40(%rsp) <- 24(%rsp) divop $100
 	movq 24(%rsp), %rax
 	cqto
 	movq $100, %rcx
 	idivq %rcx
-	movq %rax, 16(%rsp)
+	movq %rax, 40(%rsp)
 	# save caller-saved registers
 	# storing 3 function arguments in registers
 	leaq t2(%rip), %rdi
-	movq 48(%rsp), %rsi
-	movq 16(%rsp), %rdx
+	movq 32(%rsp), %rsi
+	movq 40(%rsp), %rdx
 	movq $0, %rax
 	call printf
 	addq $0, %rsp

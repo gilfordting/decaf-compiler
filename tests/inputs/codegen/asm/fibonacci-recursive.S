@@ -108,23 +108,23 @@ main:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 4 variables: [], ["n_12", "res_13", "t9"], []
+	# make space on stack for 4 variables: [], ["res_13", "n_12", "t9"], []
 	subq $32, %rsp
-	# variable locations: args=[], locals=[("n_12", "(%rsp)"), ("res_13", "8(%rsp)"), ("t9", "16(%rsp)")], arrays=[]
-	movq $8, (%rsp)
-	movq $0, 8(%rsp)
+	# variable locations: args=[], locals=[("res_13", "(%rsp)"), ("n_12", "8(%rsp)"), ("t9", "16(%rsp)")], arrays=[]
+	movq $8, 8(%rsp)
+	movq $0, (%rsp)
 	# save caller-saved registers
 	# storing 1 function arguments in registers
-	movq (%rsp), %rdi
+	movq 8(%rsp), %rdi
 	call fib_recursive
 	movq %rax, 16(%rsp)
 	addq $0, %rsp
 	movq 16(%rsp), %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t10(%rip), %rdi
-	movq 8(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
