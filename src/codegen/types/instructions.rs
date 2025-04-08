@@ -1,9 +1,7 @@
-use crate::codegen::types::registers::ARGUMENT_REGISTERS;
-
 use super::immediates::Immediate;
 use super::labels::Label;
 use super::locations::Location;
-use super::registers::{Register, RegisterId};
+use super::registers::RegisterId;
 
 // Operand sizes affect instruction suffixes.
 #[derive(Debug, Clone, PartialEq)]
@@ -99,6 +97,7 @@ pub enum Instruction {
     ProcCall(ProcCallInst), // procedure calls: call, leave, ret, etc.
     Directive(DirectiveInst), // directives: string allocation, array allocation, etc
     Comment(String),       // inline comments
+    Label(String),         // for nested label stuff; conditionals use this
 }
 
 // TODO: edit these once we start working with suffixes
@@ -108,6 +107,22 @@ impl Instruction {
             suffix: InstOpSize::QuadWord,
             inst: DataMoveInst::Move { source, dest },
         }
+    }
+
+    pub fn make_cmov(code: CondCodeReq, source: InstOpValue, dest: Location) -> Instruction {
+        Instruction::Conditional(CondInst::Move {
+            req: code,
+            source,
+            dest,
+        })
+    }
+
+    pub fn make_cmov_equal(source: InstOpValue, dest: Location) -> Instruction {
+        Instruction::make_cmov(CondCodeReq::Equal, source, dest)
+    }
+
+    pub fn make_cmov_not_equal(source: InstOpValue, dest: Location) -> Instruction {
+        Instruction::make_cmov(CondCodeReq::NotEqual, source, dest)
     }
 
     // Returns a sequence of instructions corresponding to moving source -> dest.
@@ -126,6 +141,98 @@ impl Instruction {
                 vec![Instruction::make_mov(source, dest)]
             }
         }
+    }
+
+    pub fn cmov_sequence(
+        code: CondCodeReq,
+        source: InstOpValue,
+        dest: Location,
+        label_name: String,
+    ) -> Vec<Instruction> {
+        // First, move source into a rax, regardless of what it is.
+        let mut instructions = Vec::new();
+        instructions.push(Instruction::move_to_rax(source));
+        // cmov{code} rax into rcx
+        instructions.push(Instruction::cond_register_transfer(
+            code,
+            RegisterId::Rax,
+            RegisterId::Rcx,
+        ));
+        // move rcx into destination only if condition flags are not equal. so do
+        // jne skip_write
+        // move rax into destination
+        // skip_write:
+        instructions.push(Instruction::make_cond_jump(code, label_name.clone()));
+        instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
+        instructions.push(Instruction::Label(label_name.clone()));
+
+        instructions
+    }
+
+    // Conditional move for moving source to destination
+    // Source can only be registers or memory locations -- no immediates.
+    // Destination can only be registers.
+    pub fn cmove_sequence(
+        source: InstOpValue,
+        dest: Location,
+        label_name: String,
+    ) -> Vec<Instruction> {
+        // First, move source into a rax, regardless of what it is.
+        let mut instructions = Vec::new();
+        instructions.push(Instruction::move_to_rax(source));
+        // cmove rax into rcx
+        instructions.push(Instruction::cond_equal_register_transfer(
+            RegisterId::Rax,
+            RegisterId::Rcx,
+        ));
+        // move rcx into destination only if condition flags are not equal. so do
+        // jne skip_write
+        // move rax into destination
+        // skip_write:
+        instructions.push(Instruction::make_jne(label_name.clone()));
+        instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
+        instructions.push(Instruction::Label(label_name.clone()));
+
+        instructions
+    }
+
+    pub fn cmovne_sequence(
+        source: InstOpValue,
+        dest: Location,
+        label_name: String,
+    ) -> Vec<Instruction> {
+        // First, move source into a rax, regardless of what it is.
+        let mut instructions = Vec::new();
+        instructions.push(Instruction::move_to_rax(source));
+        // cmove rax into rcx
+        instructions.push(Instruction::cond_not_equal_register_transfer(
+            RegisterId::Rax,
+            RegisterId::Rcx,
+        ));
+        // move rcx into destination only if condition flags are not equal. so do
+        // je skip_write
+        // move rax into destination
+        // skip_write:
+        instructions.push(Instruction::make_je(label_name.clone()));
+        instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
+        instructions.push(Instruction::Label(label_name.clone()));
+
+        instructions
+    }
+
+    pub fn make_cond_jump(code: CondCodeReq, label_name: String) -> Instruction {
+        Instruction::Conditional(CondInst::Jump {
+            req: code,
+            label: Label { name: label_name },
+        })
+    }
+
+    pub fn make_jne(label_name: String) -> Instruction {
+        Instruction::make_cond_jump(CondCodeReq::NotEqual, label_name)
+    }
+
+    pub fn make_je(label_name: String) -> Instruction {
+        Instruction::make_cond_jump(CondCodeReq::Equal, label_name)
     }
 
     pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
@@ -197,6 +304,26 @@ impl Instruction {
             InstOpValue::make_register(source),
             Location::make_register(dest),
         )
+    }
+
+    pub fn cond_register_transfer(
+        code: CondCodeReq,
+        source: RegisterId,
+        dest: RegisterId,
+    ) -> Instruction {
+        Instruction::make_cmov(
+            code,
+            InstOpValue::make_register(source),
+            Location::make_register(dest),
+        )
+    }
+
+    pub fn cond_equal_register_transfer(source: RegisterId, dest: RegisterId) -> Instruction {
+        Instruction::cond_register_transfer(CondCodeReq::Equal, source, dest)
+    }
+
+    pub fn cond_not_equal_register_transfer(source: RegisterId, dest: RegisterId) -> Instruction {
+        Instruction::cond_register_transfer(CondCodeReq::NotEqual, source, dest)
     }
 
     // movq $0,

@@ -3,7 +3,6 @@ use crate::{
     codegen::{
         traits::{Assemble, ToX86},
         types::{
-            immediates::Immediate,
             instructions::*,
             labels::BlockLabelMapping,
             locations::{AsmLookupTable, Location},
@@ -11,6 +10,9 @@ use crate::{
     },
     ir::types::*,
 };
+
+// scuffed but works
+static mut COND_LABEL_COUNTER: usize = 0;
 
 impl CfgIrBinaryOp {
     pub fn to_inst_op_values(&self, table: &AsmLookupTable) -> (InstOpValue, InstOpValue) {
@@ -143,18 +145,37 @@ fn logical_op_sequence(
     // Test the result: rax, rax
     instructions.push(Instruction::test_rax());
 
-    // Move in 0 if zero, and 1 if nonzero
-    instructions.push(Instruction::Conditional(CondInst::Move {
-        req: CondCodeReq::Zero,
-        source: InstOpValue::Constant(Immediate { value: 0 }),
-        dest: dest_location.clone(),
-    }));
+    // cmove $0, dest
+    instructions.extend(Instruction::cmove_sequence(
+        InstOpValue::make_immediate(0),
+        dest_location.clone(),
+        unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
+    ));
+    unsafe {
+        COND_LABEL_COUNTER += 1;
+    }
+    // cmovne $1, dest
+    instructions.extend(Instruction::cmovne_sequence(
+        InstOpValue::make_immediate(1),
+        dest_location.clone(),
+        unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
+    ));
+    unsafe {
+        COND_LABEL_COUNTER += 1;
+    }
 
-    instructions.push(Instruction::Conditional(CondInst::Move {
-        req: CondCodeReq::NotZero,
-        source: InstOpValue::Constant(Immediate { value: 1 }),
-        dest: dest_location.clone(),
-    }));
+    // // Move in 0 if zero, and 1 if nonzero
+    // instructions.push(Instruction::Conditional(CondInst::Move {
+    //     req: CondCodeReq::Zero,
+    //     source: InstOpValue::Constant(Immediate { value: 0 }),
+    //     dest: dest_location.clone(),
+    // }));
+
+    // instructions.push(Instruction::Conditional(CondInst::Move {
+    //     req: CondCodeReq::NotZero,
+    //     source: InstOpValue::Constant(Immediate { value: 1 }),
+    //     dest: dest_location.clone(),
+    // }));
 
     instructions
 }
@@ -174,8 +195,8 @@ fn compare_op_sequence(
     instructions.push(Instruction::test_rax_rcx());
 
     // Based on the comparison flags, cmov 1 into the dest location
-    instructions.push(Instruction::Conditional(CondInst::Move {
-        req: match op {
+    instructions.extend(Instruction::cmov_sequence(
+        match op {
             IrComparisonOp::LessThan => CondCodeReq::Less,
             IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
             IrComparisonOp::GreaterThan => CondCodeReq::Greater,
@@ -183,11 +204,28 @@ fn compare_op_sequence(
             IrComparisonOp::Equal => CondCodeReq::Equal,
             IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
         },
-        source: InstOpValue::Constant(Immediate { value: 1 }),
-        dest: dest_location.clone(),
-    }));
+        InstOpValue::make_immediate(1),
+        dest_location.clone(),
+        unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
+    ));
+    unsafe {
+        COND_LABEL_COUNTER += 1;
+    }
 
     instructions
+
+    // instructions.push(Instruction::Conditional(CondInst::Move {
+    //     req: match op {
+    //         IrComparisonOp::LessThan => CondCodeReq::Less,
+    //         IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
+    //         IrComparisonOp::GreaterThan => CondCodeReq::Greater,
+    //         IrComparisonOp::GreaterThanEqual => CondCodeReq::GreaterEqual,
+    //         IrComparisonOp::Equal => CondCodeReq::Equal,
+    //         IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
+    //     },
+    //     source: InstOpValue::Constant(Immediate { value: 1 }),
+    //     dest: dest_location.clone(),
+    // }));
 }
 
 // TODO: revisit past Phase 3
