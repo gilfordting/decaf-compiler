@@ -3,7 +3,7 @@
 # Parser
 
 -   [x] Change binary ops from left-associative to right-associative
--   [] Add back InvalidBinaryOp error
+-   [ ] Add back InvalidBinaryOp error
 
 # AST
 
@@ -11,55 +11,55 @@
 
 # IR, semantic checker
 
--   [] clean up old files/datatypes that were unused, like Environment
--   [] general refactoring
--   [] break down invalid tests into finer granularity
--   [] Move around files and reorganize
--   [] types should be int long bool int[] long[] bool[]
--   [] types-11: c \*= x; // int[] and long gives "Cannot access non-array variable 'c' with index"
--   [] types-13: n %= b; // bool[] and int gives "Cannot access non-array variable 'n' with index" (similar for 16)
--   [] types-14: c++; // location is int[] gives Invalid operation '++' for type 'int', should be int[]
--   [] types-20: b = a[a]; // cannot use int[] as index gives Method 'main' parameter 'a' cannot be an array
--   [] types-31: errors here should be int[], long[] etc
--   [] numeric negation is 0 - expr
--   [] logical negation is expr == false
+-   [ ] clean up old files/datatypes that were unused, like Environment
+-   [ ] general refactoring
+-   [ ] break down invalid tests into finer granularity
+-   [ ] Move around files and reorganize
+-   [ ] types should be int long bool int[] long[] bool[]
+-   [ ] types-11: c \*= x; // int[] and long gives "Cannot access non-array variable 'c' with index"
+-   [ ] types-13: n %= b; // bool[] and int gives "Cannot access non-array variable 'n' with index" (similar for 16)
+-   [ ] types-14: c++; // location is int[] gives Invalid operation '++' for type 'int', should be int[]
+-   [ ] types-20: b = a[a]; // cannot use int[] as index gives Method 'main' parameter 'a' cannot be an array
+-   [ ] types-31: errors here should be int[], long[] etc
+-   [ ] numeric negation is 0 - expr
+-   [ ] logical negation is expr == false
 
 # CFG
 
 # Codegen
 
--   [] Long immediates are not directly supported; i32 in struct Immediate
--   [] where does .globl main go within the program?
--   [] might want to separate out `main` from rest of program in datatypes
--   [] impl ToX86 for MethodBody
--   [] do stuff with caller-saved-registers in impl Assemble for CfgIrMethodCall
--   [] don't move stuff if already in the right place; don't do mov %rax, %rax for example
--   [] Put two ints in 64 bytes; stop using 64 bytes everywhere (check everywhere QuadWord is used); check factory functions
--   [] Condition codes! impl Assemble for CfgIrBinaryOp
--   [] Conditional ops use a global counter for labels to give stuff unique names
--   [] clean up comments
--   [] CfgIrCast is useless rn
--   [] do we need BlockLabelMapping at all?
--   [] control dropped error; Exit instruction?
--   [] caller, callee-saved registers
--   [] magic numbers like 8 will mess up the 64-byte change thing later
--   [] return statements going to a non-exit block
--   [] Optional suffixes?
--   [] do we handle out of bounds indexing?
--   [] bring back MethodBody?
+-   [ ] Long immediates are not directly supported; i32 in struct Immediate
+-   [ ] where does .globl main go within the program?
+-   [ ] might want to separate out `main` from rest of program in datatypes
+-   [ ] impl ToX86 for MethodBody
+-   [ ] do stuff with caller-saved-registers in impl Assemble for CfgIrMethodCall
+-   [ ] don't move stuff if already in the right place; don't do mov %rax, %rax for example
+-   [ ] Put two ints in 64 bytes; stop using 64 bytes everywhere (check everywhere QuadWord is used); check factory functions
+-   [ ] Condition codes! impl Assemble for CfgIrBinaryOp
+-   [ ] Conditional ops use a global counter for labels to give stuff unique names
+-   [ ] clean up comments
+-   [ ] CfgIrCast is useless rn
+-   [ ] do we need BlockLabelMapping at all?
+-   [ ] control dropped error; Exit instruction?
+-   [ ] caller, callee-saved registers
+-   [ ] magic numbers like 8 will mess up the 64-byte change thing later
+-   [ ] return statements going to a non-exit block
+-   [ ] Optional suffixes?
+-   [ ] do we handle out of bounds indexing?
+-   [ ] bring back MethodBody?
 
 # Dataflow
 
--   [] Update gitignore once test folder layout finalized
+-   [ ] Update gitignore once test folder layout finalized
 
 # Register allocation
 
 # Testing infra
 
--   [] Tests for codegen
--   [] Bring in public tests for previous stages
--   [] Integration with `cargo test`
+-   [ ] Tests for codegen
+-   [ ] Bring in public tests for previous stages
+-   [ ] Integration with `cargo test`
 
 # Command-line interface
 
--   [] DRY out main.rs
+-   [ ] DRY out main.rs
