@@ -4,6 +4,14 @@
 rm -r ./outputs
 mkdir -p ./outputs
 
+# Build the compiler once
+echo -e "${BLUE}Building compiler...${NC}"
+cargo build
+if [ $? -ne 0 ]; then
+    echo -e "${RED}Error:${NC} Failed to build compiler"
+    exit 1
+fi
+
 # Process each .dcf file in the input directory
 for input_file in ../public-tests/phase1-scanner/public/input/*.dcf; do
     # Get the base filename without path and extension
@@ -14,7 +22,7 @@ for input_file in ../public-tests/phase1-scanner/public/input/*.dcf; do
     
     # Run the command with -o flag
     echo "Processing $filename..."
-    cargo run -- "$input_file" --target scan -o "$output_file"
+    target/debug/team13_compiler -t scan "$input_file" -o "$output_file"
 done
 
 echo "Done!"

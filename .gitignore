@@ -4,6 +4,27 @@ test.dcf
 test.out
 **/.DS_Store
 cfg.dot
-*.S
-*.out
-*.dcf
+/*.S
+/*.out
+/*.dcf
+
+# Ignore actual outputs of tests, as they differ from run to run and can easily be regenerated
+tests/parser/public/actual/illegal/*
+tests/parser/public/actual/legal/*
+tests/parser/custom/actual/illegal/*
+tests/parser/custom/actual/legal/*
+
+tests/scanner/public/actual/illegal/*
+tests/scanner/public/actual/legal/*
+tests/scanner/custom/actual/illegal/*
+tests/scanner/custom/actual/legal/*
+
+tests/semantics/public/actual/illegal/*
+tests/semantics/public/actual/legal/*
+tests/semantics/custom/actual/illegal/*
+tests/semantics/custom/actual/legal/*
+
+# tests/codegen/public/actual/asm/*
+tests/codegen/public/actual/output/*
+# tests/codegen/custom/actual/asm/*
+tests/codegen/custom/actual/output/*

@@ -46,14 +46,21 @@ FAILED=0
 PASSED=0
 FAILED_TESTS=()
 
+# Build the compiler once
+echo -e "${BLUE}Building compiler...${NC}"
+cargo build
+if [ $? -ne 0 ]; then
+    echo -e "${RED}Error:${NC} Failed to build compiler"
+    exit 1
+fi
+
 # Function to run test and filter out warnings
 run_test() {
     local test_file=$1
     local output_dir=$2
     local base_name=$(basename "$test_file" .dcf)
     local output_file="$output_dir/$base_name.out"
-    # Run cargo with warnings suppressed and redirect output to .out file
-    RUSTFLAGS="-A warnings" cargo run --quiet -- -t inter "$test_file" -o "$output_file" > /dev/null 2> /dev/null
+    target/debug/team13_compiler -t inter "$test_file" -o "$output_file" > /dev/null 2> /dev/null
     return $?
 }
 
