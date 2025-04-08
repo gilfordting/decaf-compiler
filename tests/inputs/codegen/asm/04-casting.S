@@ -11,37 +11,37 @@ main:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 12 variables: [], ["a_3", "e_7", "f_8", "c_5", "b_4", "d_6", "t0", "t1", "t2", "t3", "t4"], []
+	# make space on stack for 12 variables: [], ["d_6", "c_5", "b_4", "e_7", "f_8", "a_3", "t0", "t1", "t2", "t3", "t4"], []
 	subq $96, %rsp
-	# variable locations: args=[], locals=[("a_3", "(%rsp)"), ("e_7", "8(%rsp)"), ("f_8", "16(%rsp)"), ("c_5", "24(%rsp)"), ("b_4", "32(%rsp)"), ("d_6", "40(%rsp)"), ("t0", "48(%rsp)"), ("t1", "56(%rsp)"), ("t2", "64(%rsp)"), ("t3", "72(%rsp)"), ("t4", "80(%rsp)")], arrays=[]
-	movq $5, (%rsp)
-	movq $15, 32(%rsp)
+	# variable locations: args=[], locals=[("d_6", "(%rsp)"), ("c_5", "8(%rsp)"), ("b_4", "16(%rsp)"), ("e_7", "24(%rsp)"), ("f_8", "32(%rsp)"), ("a_3", "40(%rsp)"), ("t0", "48(%rsp)"), ("t1", "56(%rsp)"), ("t2", "64(%rsp)"), ("t3", "72(%rsp)"), ("t4", "80(%rsp)")], arrays=[]
+	movq $5, 40(%rsp)
+	movq $15, 16(%rsp)
 	movq $25, 48(%rsp)
 	movq 48(%rsp), %rax
-	movq %rax, 24(%rsp)
+	movq %rax, 8(%rsp)
 	movq $35, 56(%rsp)
 	movq 56(%rsp), %rax
-	movq %rax, 40(%rsp)
-	movq 24(%rsp), %rax
+	movq %rax, (%rsp)
+	movq 8(%rsp), %rax
 	movq %rax, 64(%rsp)
 	movq 64(%rsp), %rax
-	movq %rax, 24(%rsp)
-	movq 40(%rsp), %rax
+	movq %rax, 8(%rsp)
+	movq (%rsp), %rax
 	movq %rax, 72(%rsp)
 	movq 72(%rsp), %rax
-	movq %rax, 40(%rsp)
-	movq 40(%rsp), %rax
+	movq %rax, (%rsp)
+	movq (%rsp), %rax
 	movq %rax, 80(%rsp)
 	movq 80(%rsp), %rax
-	movq %rax, 8(%rsp)
+	movq %rax, 24(%rsp)
 	# save caller-saved registers
 	# storing 6 function arguments in registers
 	leaq t5(%rip), %rdi
-	movq (%rsp), %rsi
-	movq 32(%rsp), %rdx
-	movq 24(%rsp), %rcx
-	movq 40(%rsp), %r8
-	movq 8(%rsp), %r9
+	movq 40(%rsp), %rsi
+	movq 16(%rsp), %rdx
+	movq 8(%rsp), %rcx
+	movq (%rsp), %r8
+	movq 24(%rsp), %r9
 	movq $0, %rax
 	call printf
 	addq $0, %rsp

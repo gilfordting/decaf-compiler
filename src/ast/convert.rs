@@ -443,18 +443,57 @@ impl AstGeneration for AddExpression {
 
     fn to_ast(&self) -> AstExpression {
         match &self {
-            AddExpression::ConcreteAdd(e) => AstExpression::BinaryOp {
-                op: match &e.op.token_type {
+            AddExpression::ConcreteAdd(e) => {
+                let op = match &e.op.token_type {
                     TokenType::Plus => AstBinaryOperator::Plus,
                     TokenType::Minus => AstBinaryOperator::Minus,
                     _ => panic!("invalid op in AddExpression"),
-                },
-                left: Box::new(e.left.to_ast()),
-                right: Box::new(e.right.to_ast()),
-                location: SourceLocation {
-                    line: e.op.line,
-                    column: e.op.column,
-                },
+                };
+                
+                // Modify the right expression's operators if needed
+                let right_expr = match &*e.right {
+                    AddExpression::ConcreteAdd(inner_e) => {
+                        // Create a modified version of the right expression with flipped operators
+                        let inner_op = match &inner_e.op.token_type {
+                            TokenType::Plus => {
+                                if matches!(e.op.token_type, TokenType::Minus) {
+                                    AstBinaryOperator::Minus // a - (b + c) => a - b - c
+                                } else {
+                                    AstBinaryOperator::Plus
+                                }
+                            },
+                            TokenType::Minus => {
+                                if matches!(e.op.token_type, TokenType::Minus) {
+                                    AstBinaryOperator::Plus // a - (b - c) => a - b + c
+                                } else {
+                                    AstBinaryOperator::Minus
+                                }
+                            },
+                            _ => panic!("invalid op in nested AddExpression"),
+                        };
+                        
+                        AstExpression::BinaryOp {
+                            op: inner_op,
+                            left: Box::new(inner_e.left.to_ast()),
+                            right: Box::new(inner_e.right.to_ast()),
+                            location: SourceLocation {
+                                line: inner_e.op.line,
+                                column: inner_e.op.column,
+                            },
+                        }
+                    },
+                    _ => e.right.to_ast(),
+                };
+                
+                AstExpression::BinaryOp {
+                    op,
+                    left: Box::new(e.left.to_ast()),
+                    right: Box::new(right_expr),
+                    location: SourceLocation {
+                        line: e.op.line,
+                        column: e.op.column,
+                    },
+                }
             },
             AddExpression::MulExpression(e) => e.to_ast(),
         }
@@ -466,19 +505,59 @@ impl AstGeneration for MulExpression {
 
     fn to_ast(&self) -> AstExpression {
         match &self {
-            MulExpression::ConcreteMul(e) => AstExpression::BinaryOp {
-                op: match &e.op.token_type {
+            MulExpression::ConcreteMul(e) => {
+                let op = match &e.op.token_type {
                     TokenType::Multiply => AstBinaryOperator::Multiply,
                     TokenType::Divide => AstBinaryOperator::Divide,
                     TokenType::Modulo => AstBinaryOperator::Modulo,
                     _ => panic!("invalid op in RelExpression"),
-                },
-                left: Box::new(e.left.to_ast()),
-                right: Box::new(e.right.to_ast()),
-                location: SourceLocation {
-                    line: e.op.line,
-                    column: e.op.column,
-                },
+                };
+                
+                // Modify the right expression's operators if needed
+                let right_expr = match &*e.right {
+                    MulExpression::ConcreteMul(inner_e) => {
+                        // Create a modified version of the right expression with flipped operators
+                        let inner_op = match &inner_e.op.token_type {
+                            TokenType::Multiply => {
+                                if matches!(e.op.token_type, TokenType::Divide) {
+                                    AstBinaryOperator::Divide // a / (b * c) => a / b / c
+                                } else {
+                                    AstBinaryOperator::Multiply
+                                }
+                            },
+                            TokenType::Divide => {
+                                if matches!(e.op.token_type, TokenType::Divide) {
+                                    AstBinaryOperator::Multiply // a / (b / c) => a / b * c
+                                } else {
+                                    AstBinaryOperator::Divide
+                                }
+                            },
+                            TokenType::Modulo => AstBinaryOperator::Modulo,
+                            _ => panic!("invalid op in nested MulExpression"),
+                        };
+                        
+                        AstExpression::BinaryOp {
+                            op: inner_op,
+                            left: Box::new(inner_e.left.to_ast()),
+                            right: Box::new(inner_e.right.to_ast()),
+                            location: SourceLocation {
+                                line: inner_e.op.line,
+                                column: inner_e.op.column,
+                            },
+                        }
+                    },
+                    _ => e.right.to_ast(),
+                };
+                
+                AstExpression::BinaryOp {
+                    op,
+                    left: Box::new(e.left.to_ast()),
+                    right: Box::new(right_expr),
+                    location: SourceLocation {
+                        line: e.op.line,
+                        column: e.op.column,
+                    },
+                }
             },
             MulExpression::CastExpression(e) => e.to_ast(),
         }

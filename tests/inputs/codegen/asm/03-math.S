@@ -66,7 +66,7 @@ main:
 	# binary operation result for variable t3
 	movq $50, %rax
 	movq $40, %rcx
-	subq %rcx, %rax
+	addq %rcx, %rax
 	movq %rax, 16(%rsp)
 	# binary operation result for variable i1_3
 	movq $100, %rax
@@ -83,7 +83,7 @@ main:
 	# binary operation result for variable t5
 	movq $50, %rax
 	movq $40, %rcx
-	addq %rcx, %rax
+	subq %rcx, %rax
 	movq %rax, 24(%rsp)
 	# binary operation result for variable i1_3
 	movq $100, %rax

@@ -370,5 +370,11 @@ AstProgram {
         },
     ],
 }
-CFG visualization saved to cfg.dot
-()
+IR builder error: Error at line 8, column 13: Type mismatch, expected 'int' but found 'long'
+IR builder error: Error at line 9, column 13: Type mismatch, expected 'int' but found 'long'
+IR builder error: Error at line 10, column 13: Type mismatch, expected 'int' but found 'long'
+IR builder error: Error at line 11, column 13: Type mismatch, expected 'int' but found 'long'
+IR builder error: Error at line 14, column 13: Type mismatch, expected 'long' but found 'int'
+IR builder error: Error at line 15, column 13: Type mismatch, expected 'long' but found 'int'
+IR builder error: Error at line 16, column 13: Type mismatch, expected 'long' but found 'int'
+IR builder error: Error at line 17, column 13: Type mismatch, expected 'long' but found 'int'

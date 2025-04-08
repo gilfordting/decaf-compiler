@@ -140,5 +140,4 @@ AstProgram {
         },
     ],
 }
-CFG visualization saved to cfg.dot
-()
+IR builder error: Error at line 6, column 5: Type mismatch, expected 'int' but found 'boolean'
