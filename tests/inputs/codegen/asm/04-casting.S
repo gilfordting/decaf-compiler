@@ -29,8 +29,8 @@ main:
 	movq (%rsp), %rax
 	movq %rax, 72(%rsp)
 	movq 72(%rsp), %rax
-	movq %rax, (%rsp)
-	movq (%rsp), %rax
+	movq %rax, 24(%rsp)
+	movq 24(%rsp), %rax
 	movq %rax, 80(%rsp)
 	movq 80(%rsp), %rax
 	movq %rax, 8(%rsp)

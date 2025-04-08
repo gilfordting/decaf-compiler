@@ -34,6 +34,7 @@ main:
 	movq 8(%rsp), %rcx
 	imulq %rcx, %rax
 	movq %rax, 56(%rsp)
+	imulq 16(%rsp), 56(%rsp)
 	# binary operation result for variable e_7
 	movq 56(%rsp), %rax
 	movq $100, %rcx

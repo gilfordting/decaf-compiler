@@ -1,8 +1,8 @@
 .data
-is_memoized_6:
+memoization_5:
 	.zero 800
 	.align 4
-memoization_5:
+is_memoized_6:
 	.zero 800
 	.align 4
 t28:
@@ -119,8 +119,10 @@ fib_memoized:
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
 	# make space on stack for 20 variables: ["n_14"], ["t9", "t10", "t11", "t12", "res_15", "t14", "l_16", "r_17", "t17", "t16", "t19", "t18", "t20", "t21", "t22", "t23", "t24", "t15"], []
+	# make space on stack for 20 variables: ["n_14"], ["t9", "t10", "t11", "t12", "res_15", "t14", "l_16", "r_17", "t17", "t16", "t19", "t18", "t20", "t21", "t22", "t23", "t24", "t15"], []
 	subq $160, %rsp
 	movq %rdi, 144(%rsp)
+	# variable locations: args=[("n_14", "144(%rsp)")], locals=[("t9", "(%rsp)"), ("t10", "8(%rsp)"), ("t11", "16(%rsp)"), ("t12", "24(%rsp)"), ("res_15", "32(%rsp)"), ("t14", "40(%rsp)"), ("l_16", "48(%rsp)"), ("r_17", "56(%rsp)"), ("t17", "64(%rsp)"), ("t16", "72(%rsp)"), ("t19", "80(%rsp)"), ("t18", "88(%rsp)"), ("t20", "96(%rsp)"), ("t21", "104(%rsp)"), ("t22", "112(%rsp)"), ("t23", "120(%rsp)"), ("t24", "128(%rsp)"), ("t15", "136(%rsp)")], arrays=[]
 	# variable locations: args=[("n_14", "144(%rsp)")], locals=[("t9", "(%rsp)"), ("t10", "8(%rsp)"), ("t11", "16(%rsp)"), ("t12", "24(%rsp)"), ("res_15", "32(%rsp)"), ("t14", "40(%rsp)"), ("l_16", "48(%rsp)"), ("r_17", "56(%rsp)"), ("t17", "64(%rsp)"), ("t16", "72(%rsp)"), ("t19", "80(%rsp)"), ("t18", "88(%rsp)"), ("t20", "96(%rsp)"), ("t21", "104(%rsp)"), ("t22", "112(%rsp)"), ("t23", "120(%rsp)"), ("t24", "128(%rsp)"), ("t15", "136(%rsp)")], arrays=[]
 	# jump to block 9's label
 	jmp fib_memoized_9
@@ -190,6 +192,7 @@ fib_memoized_15:
 	addq $0, %rsp
 	movq 72(%rsp), %rax
 	movq %rax, 48(%rsp)
+	movq %rax, 48(%rsp)
 	# binary operation result for variable t19
 	movq 144(%rsp), %rax
 	movq $2, %rcx
@@ -203,7 +206,10 @@ fib_memoized_15:
 	addq $0, %rsp
 	movq 88(%rsp), %rax
 	movq %rax, 56(%rsp)
+	movq %rax, 56(%rsp)
 	# binary operation result for variable res_15
+	movq 48(%rsp), %rax
+	movq 56(%rsp), %rcx
 	movq 48(%rsp), %rax
 	movq 56(%rsp), %rcx
 	addq %rcx, %rax
@@ -323,36 +329,46 @@ main:
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
 	# make space on stack for 6 variables: [], ["res_28", "n_27", "t27", "t29", "t31"], []
+	# make space on stack for 6 variables: [], ["res_28", "n_27", "t27", "t29", "t31"], []
 	subq $48, %rsp
+	# variable locations: args=[], locals=[("res_28", "(%rsp)"), ("n_27", "8(%rsp)"), ("t27", "16(%rsp)"), ("t29", "24(%rsp)"), ("t31", "32(%rsp)")], arrays=[]
+	movq $8, 8(%rsp)
+	movq $0, (%rsp)
 	# variable locations: args=[], locals=[("res_28", "(%rsp)"), ("n_27", "8(%rsp)"), ("t27", "16(%rsp)"), ("t29", "24(%rsp)"), ("t31", "32(%rsp)")], arrays=[]
 	movq $8, 8(%rsp)
 	movq $0, (%rsp)
 	# save caller-saved registers
 	# storing 1 function arguments in registers
 	movq 8(%rsp), %rdi
+	movq 8(%rsp), %rdi
 	call fib_recursive
 	movq %rax, 16(%rsp)
 	addq $0, %rsp
 	movq 16(%rsp), %rax
 	movq %rax, (%rsp)
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t28(%rip), %rdi
+	movq (%rsp), %rsi
 	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
 	# save caller-saved registers
 	# storing 1 function arguments in registers
+	movq 8(%rsp), %rdi
 	movq 8(%rsp), %rdi
 	call fib_memoized
 	movq %rax, 24(%rsp)
 	addq $0, %rsp
 	movq 24(%rsp), %rax
 	movq %rax, (%rsp)
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t30(%rip), %rdi
+	movq (%rsp), %rsi
 	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
@@ -360,14 +376,17 @@ main:
 	# save caller-saved registers
 	# storing 1 function arguments in registers
 	movq 8(%rsp), %rdi
+	movq 8(%rsp), %rdi
 	call fib_iterative
 	movq %rax, 32(%rsp)
 	addq $0, %rsp
 	movq 32(%rsp), %rax
 	movq %rax, (%rsp)
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t32(%rip), %rdi
+	movq (%rsp), %rsi
 	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
