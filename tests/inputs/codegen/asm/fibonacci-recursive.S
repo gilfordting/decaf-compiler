@@ -1,3 +1,8 @@
+.data
+t10:
+	.string "recursive: %d\n"
+	.align 4
+
 .text
 .globl main
 
@@ -116,6 +121,13 @@ main:
 	addq $0, %rsp
 	movq 16(%rsp), %rax
 	movq %rax, 8(%rsp)
+	# save caller-saved registers
+	# storing 2 function arguments in registers
+	leaq t10(%rip), %rdi
+	movq 8(%rsp), %rsi
+	movq $0, %rax
+	call printf
+	addq $0, %rsp
 	addq $32, %rsp
 	# C convention: main must return 0
 	movq $0, %rax

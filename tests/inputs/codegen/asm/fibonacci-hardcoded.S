@@ -262,19 +262,19 @@ fib_iterative:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 8 variables: ["n_20"], ["i_23", "b_22", "a_21", "t25", "c_24", "t26"], []
+	# make space on stack for 8 variables: ["n_20"], ["b_22", "i_23", "a_21", "t25", "c_24", "t26"], []
 	subq $64, %rsp
 	movq %rdi, 48(%rsp)
-	# variable locations: args=[("n_20", "48(%rsp)")], locals=[("i_23", "(%rsp)"), ("b_22", "8(%rsp)"), ("a_21", "16(%rsp)"), ("t25", "24(%rsp)"), ("c_24", "32(%rsp)"), ("t26", "40(%rsp)")], arrays=[]
+	# variable locations: args=[("n_20", "48(%rsp)")], locals=[("b_22", "(%rsp)"), ("i_23", "8(%rsp)"), ("a_21", "16(%rsp)"), ("t25", "24(%rsp)"), ("c_24", "32(%rsp)"), ("t26", "40(%rsp)")], arrays=[]
 	movq $0, 16(%rsp)
-	movq $1, 8(%rsp)
-	movq $2, (%rsp)
+	movq $1, (%rsp)
+	movq $2, 8(%rsp)
 	# jump to block 19's label
 	jmp fib_iterative_19
 
 fib_iterative_19:
 	# binary operation result for variable t25
-	movq (%rsp), %rax
+	movq 8(%rsp), %rax
 	movq 48(%rsp), %rcx
 	cmp %rcx, %rax
 	movq $1, %rax
@@ -291,7 +291,7 @@ fib_iterative_19:
 	jmp fib_iterative_20
 
 fib_iterative_21:
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq %rax, 40(%rsp)
 	movq 40(%rsp), %rax
 	addq $64, %rsp
@@ -303,22 +303,22 @@ fib_iterative_21:
 fib_iterative_20:
 	# binary operation result for variable c_24
 	movq 16(%rsp), %rax
-	movq 8(%rsp), %rcx
+	movq (%rsp), %rcx
 	addq %rcx, %rax
 	movq %rax, 32(%rsp)
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq %rax, 16(%rsp)
 	movq 32(%rsp), %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# jump to block 22's label
 	jmp fib_iterative_22
 
 fib_iterative_22:
 	# binary operation result for variable i_23
-	movq (%rsp), %rax
+	movq 8(%rsp), %rax
 	movq $1, %rcx
 	addq %rcx, %rax
-	movq %rax, (%rsp)
+	movq %rax, 8(%rsp)
 	# jump to block 19's label
 	jmp fib_iterative_19
 

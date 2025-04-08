@@ -27,5 +27,5 @@ void main() {
 //  base_cases[1] = 1;
 
   res = fib_recursive(n);
-//   printf("recursive: %d\n", res);
+   printf("recursive: %d\n", res);
 }
