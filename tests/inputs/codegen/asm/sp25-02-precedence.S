@@ -111,6 +111,7 @@ main:
 	skip_write_0:
 	movq $1, %rax
 	cmovne %rax, %rcx
+	movq $0, 48(%rsp)
 	je skip_write_1
 	movq %rax, 48(%rsp)
 	skip_write_1:
@@ -127,6 +128,7 @@ main:
 	skip_write_2:
 	movq $1, %rax
 	cmovne %rax, %rcx
+	movq $0, (%rsp)
 	je skip_write_3
 	movq %rax, (%rsp)
 	skip_write_3:

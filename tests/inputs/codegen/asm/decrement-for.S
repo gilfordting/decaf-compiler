@@ -47,6 +47,7 @@ main_3:
 	cmp %rcx, %rax
 	movq $1, %rax
 	cmovg %rax, %rcx
+	movq $0, 16(%rsp)
 	jg skip_write_0
 	movq %rax, 16(%rsp)
 	skip_write_0:
@@ -82,6 +83,7 @@ main_7:
 	cmp %rcx, %rax
 	movq $1, %rax
 	cmovg %rax, %rcx
+	movq $0, 24(%rsp)
 	jg skip_write_1
 	movq %rax, 24(%rsp)
 	skip_write_1:
@@ -116,6 +118,7 @@ main_11:
 	cmp %rcx, %rax
 	movq $1, %rax
 	cmovg %rax, %rcx
+	movq $0, 32(%rsp)
 	jg skip_write_2
 	movq %rax, 32(%rsp)
 	skip_write_2:
@@ -148,6 +151,7 @@ main_15:
 	cmp %rcx, %rax
 	movq $1, %rax
 	cmovg %rax, %rcx
+	movq $0, 48(%rsp)
 	jg skip_write_3
 	movq %rax, 48(%rsp)
 	skip_write_3:

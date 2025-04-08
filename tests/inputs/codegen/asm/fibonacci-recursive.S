@@ -20,6 +20,7 @@ fib_recursive_3:
 	cmp %rcx, %rax
 	movq $1, %rax
 	cmove %rax, %rcx
+	movq $0, (%rsp)
 	je skip_write_0
 	movq %rax, (%rsp)
 	skip_write_0:
@@ -37,6 +38,7 @@ fib_recursive_7:
 	cmp %rcx, %rax
 	movq $1, %rax
 	cmove %rax, %rcx
+	movq $0, 72(%rsp)
 	je skip_write_1
 	movq %rax, 72(%rsp)
 	skip_write_1:
