@@ -25,9 +25,9 @@ main:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
-	# make space on stack for 8 variables: [], ["b_4", "result_3", "t0", "t2", "t4", "t6", "t8", "t9"], []
+	# make space on stack for 8 variables: [], ["result_3", "b_4", "t0", "t2", "t4", "t6", "t8", "t9"], []
 	subq $64, %rsp
-	# variable locations: args=[], locals=[("b_4", "(%rsp)"), ("result_3", "8(%rsp)"), ("t0", "16(%rsp)"), ("t2", "24(%rsp)"), ("t4", "32(%rsp)"), ("t6", "40(%rsp)"), ("t8", "48(%rsp)"), ("t9", "56(%rsp)")], arrays=[]
+	# variable locations: args=[], locals=[("result_3", "(%rsp)"), ("b_4", "8(%rsp)"), ("t0", "16(%rsp)"), ("t2", "24(%rsp)"), ("t4", "32(%rsp)"), ("t6", "40(%rsp)"), ("t8", "48(%rsp)"), ("t9", "56(%rsp)")], arrays=[]
 	# binary operation result for variable t0
 	movq $3, %rax
 	movq $4, %rcx
@@ -37,11 +37,11 @@ main:
 	movq $2, %rax
 	movq 16(%rsp), %rcx
 	addq %rcx, %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t1(%rip), %rdi
-	movq 8(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
@@ -56,11 +56,11 @@ main:
 	movq $10, %rax
 	movq 24(%rsp), %rcx
 	subq %rcx, %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t3(%rip), %rdi
-	movq 8(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
@@ -73,11 +73,11 @@ main:
 	movq $8, %rax
 	movq 32(%rsp), %rcx
 	subq %rcx, %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t5(%rip), %rdi
-	movq 8(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
@@ -90,11 +90,11 @@ main:
 	movq 40(%rsp), %rax
 	movq $4, %rcx
 	imulq %rcx, %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t7(%rip), %rdi
-	movq 8(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
@@ -121,18 +121,18 @@ main:
 	movq $0, %rax
 	cmove %rax, %rcx
 	jne skip_write_2
-	movq %rax, (%rsp)
+	movq %rax, 8(%rsp)
 	skip_write_2:
 	movq $1, %rax
 	cmovne %rax, %rcx
 	je skip_write_3
-	movq %rax, (%rsp)
+	movq %rax, 8(%rsp)
 	skip_write_3:
 	# jump to block 3's label
 	jmp main_3
 
 main_3:
-	movq (%rsp), %rax
+	movq 8(%rsp), %rax
 	movq %rax, 56(%rsp)
 	movq 56(%rsp), %rax
 	test %rax, %rax
