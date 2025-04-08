@@ -13,10 +13,10 @@ fib_recursive:
 	# pre-call ritual
 	pushq %rbp
 	movq %rsp, %rbp
-	# make space on stack for 12 variables: ["n_8"], ["t1", "t3", "t4", "l_9", "r_10", "t6", "t5", "t8", "t7", "t9", "t2"], []
+	# make space on stack for 12 variables: ["n_8"], ["t1", "t3", "t4", "r_10", "l_9", "t6", "t5", "t8", "t7", "t9", "t2"], []
 	subq $96, %rsp
 	movq %rdi, 88(%rsp)
-	# variable locations: args=[("n_8", "88(%rsp)")], locals=[("t1", "(%rsp)"), ("t3", "8(%rsp)"), ("t4", "16(%rsp)"), ("l_9", "24(%rsp)"), ("r_10", "32(%rsp)"), ("t6", "40(%rsp)"), ("t5", "48(%rsp)"), ("t8", "56(%rsp)"), ("t7", "64(%rsp)"), ("t9", "72(%rsp)"), ("t2", "80(%rsp)")], arrays=[]
+	# variable locations: args=[("n_8", "88(%rsp)")], locals=[("t1", "(%rsp)"), ("t3", "8(%rsp)"), ("t4", "16(%rsp)"), ("r_10", "24(%rsp)"), ("l_9", "32(%rsp)"), ("t6", "40(%rsp)"), ("t5", "48(%rsp)"), ("t8", "56(%rsp)"), ("t7", "64(%rsp)"), ("t9", "72(%rsp)"), ("t2", "80(%rsp)")], arrays=[]
 	# jump to block 3's label
 	jmp fib_recursive_3
 
@@ -24,7 +24,7 @@ fib_recursive_3:
 	# binary operation result for variable t1
 	movq 88(%rsp), %rax
 	movq $0, %rcx
-	test %rax, %rcx
+	cmp %rax, %rcx
 	movq $1, %rax
 	cmove %rax, %rcx
 	je skip_write_0
@@ -41,7 +41,7 @@ fib_recursive_7:
 	# binary operation result for variable t2
 	movq 88(%rsp), %rax
 	movq $1, %rcx
-	test %rax, %rcx
+	cmp %rax, %rcx
 	movq $1, %rax
 	cmove %rax, %rcx
 	je skip_write_1
@@ -67,7 +67,7 @@ fib_recursive_5:
 	movq %rax, 48(%rsp)
 	addq $0, %rsp
 	movq 48(%rsp), %rax
-	movq %rax, 24(%rsp)
+	movq %rax, 32(%rsp)
 	# binary operation result for variable t8
 	movq 88(%rsp), %rax
 	movq $2, %rcx
@@ -80,10 +80,10 @@ fib_recursive_5:
 	movq %rax, 64(%rsp)
 	addq $0, %rsp
 	movq 64(%rsp), %rax
-	movq %rax, 32(%rsp)
+	movq %rax, 24(%rsp)
 	# binary operation result for variable t9
-	movq 24(%rsp), %rax
-	movq 32(%rsp), %rcx
+	movq 32(%rsp), %rax
+	movq 24(%rsp), %rcx
 	addq %rcx, %rax
 	movq %rax, 72(%rsp)
 	movq 72(%rsp), %rax
