@@ -25,8 +25,7 @@ impl CfgIrBinaryOp {
 
 impl Assemble for CfgIrBinaryOp {
     // Assume we have some data structure that can map variable names to locations: either memory locations or registers.
-    // For Phase 3, all variable names get mapped to stack locations. Thus, we don't have to worry about register allocation stuff. TODO: fix
-    // TODO: also fix for condition codes
+    // For Phase 3, all variable names get mapped to stack locations. Thus, we don't have to worry about register allocation stuff.
 
     fn to_inst_sequence(
         &self,
@@ -53,8 +52,6 @@ impl Assemble for CfgIrBinaryOp {
         instructions
     }
 }
-
-// TODO: refactor, use factory functions.
 
 // will overwrite %rax and %rdx if op is Divide or Modulo
 fn arith_inst_sequence(
@@ -228,7 +225,6 @@ fn compare_op_sequence(
     // }));
 }
 
-// TODO: revisit past Phase 3
 // Useless for now, because everything is a 64-bit word
 impl Assemble for CfgIrCast {
     fn to_inst_sequence(

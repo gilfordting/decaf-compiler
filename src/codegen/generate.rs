@@ -42,17 +42,6 @@ impl ToX86 for DataSection {
 }
 
 impl ToX86 for CodeSection {
-    // TODO: bring back
-    // fn to_x86(&self) -> String {
-    //     let methods = self
-    //         .methods
-    //         .iter()
-    //         .map(|m| m.to_x86())
-    //         .collect::<Vec<String>>()
-    //         .join("\n");
-    //     format!(".text\n{}\n.globl main\n{}", methods, self.main.to_x86())
-    // }
-
     fn to_x86(&self) -> String {
         let blocks = self
             .blocks
@@ -64,35 +53,6 @@ impl ToX86 for CodeSection {
     }
 }
 
-// TODO: bring this back
-// impl ToX86 for MethodBody {
-//     fn to_x86(&self) -> String {
-//         let first_section = self
-//             .first_section
-//             .iter()
-//             .map(|inst| format!("\t{}", inst.to_x86()))
-//             .collect::<Vec<String>>()
-//             .join("\n");
-//         let extra_blocks = self
-//             .extra_blocks
-//             .iter()
-//             .map(|block| block.to_x86())
-//             .collect::<Vec<String>>()
-//             .join("\n");
-//         let cleanup_section = self
-//             .cleanup
-//             .iter()
-//             .map(|inst| format!("\t{}", inst.to_x86()))
-//             .collect::<Vec<String>>()
-//             .join("\n");
-//         format!(
-//             "{}:\n{}\n{}\n{}_cleanup:\n{}",
-//             self.label.name, first_section, extra_blocks, self.label.name, cleanup_section
-//         )
-//     }
-// }
-
-// TODO: make this somewhere
 impl ToX86 for CodeBlock {
     fn to_x86(&self) -> String {
         let instructions = self

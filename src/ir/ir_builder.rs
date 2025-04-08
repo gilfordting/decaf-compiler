@@ -1539,11 +1539,6 @@ impl IrBuilder {
         local_symbols: &SymbolTable,
     ) -> Result<IrReturn, IrBuilderError> {
         // Get current method name and descriptor
-        // TODO change this panic to an error
-        // println!(
-        //     "Building return for method: {}",
-        //     self.current_method.clone().unwrap()
-        // );
         let method_name = self
             .current_method
             .as_ref()

@@ -37,10 +37,7 @@ impl Assemble for CfgIrReturn {
             });
         }
 
-        // TODO: fix?
-        // DON'T ACTUALLY CALL RET we just move return value first. need to do other things, like stack cleanup, postcall ritual, caller-saved registers
-        // Call the `ret` instruction
-        // instructions.push(Instruction::ProcCall(ProcCallInst::Ret));
+        // We don't actually call `ret` here; we just move the return value, because we need to do other things like stack cleanup, postcall ritual, caller-saved registers. The level above this one will handle those and then add a `ret` instruction
 
         instructions
     }
@@ -75,7 +72,7 @@ impl Assemble for CfgIrMethodCall {
             .dest
             .as_ref()
             .map(|var| table.get_num_var_location(var.name.clone()));
-        // TODO past phase 3: save caller-saved registers
+        // TODO: caller-saved registers
         let regs_to_save = vec![];
 
         function_caller_sequence(table, func_label, dest_location, args, regs_to_save)
@@ -109,7 +106,6 @@ pub fn function_caller_sequence(
 
     // Next, move arguments into their respective places (registers or stack).
     // TODO past phase 3: check if already in the right place (i.e. don't move %rax to %rax)
-    // TODO past phase 3: for now, we have `int`s just extended to fill a full register. If we do some wacky thing where two ints are in one register, we might need to adjust this part
 
     // Store function arguments in registers and stack
     // If we store stuff on the stack, record how many times we pushed.
@@ -158,14 +154,8 @@ pub fn function_caller_sequence(
 
     // Call the function!
     instructions.push(Instruction::call_func(func_label.clone()));
-    // `call` implicitly puts stuff on the stack, so we need to add dummies
-    // TODO: we don't actually need to, because after this instruction we need to assume that it returned properly.
-    // instructions.push(Instruction::Comment(String::from(
-    //     "Allocating dummy variable because `call` changes stack",
-    // )));
-    //
-    // table.allocate_dummy_var();
-    // This gets deallocated by `ret` later
+
+    // We do not need to allocate dummy variables; the lines of code that come after this one will have %rsp reset back already
 
     // Use the return value; move from %rax to destination location
     if let Some(loc) = dest_location {

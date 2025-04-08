@@ -280,7 +280,6 @@ impl Parser {
         // If we didn't get anything, throw error
         let Some(token) = self.peek() else {
             return self.handle_array_field_error(self.position + 1, start_pos);
-            // TODO: when the index passed is out-of-range, handle it and turn into out of bounds error
         };
 
         if token.token_type != TokenType::RightSquareBrace {
@@ -1891,7 +1890,6 @@ impl Parser {
         }
     }
 
-    // TODO: use the question mark everywhere
     fn has_method_call_statement(&mut self) -> Result<(bool, usize), SyntaxError> {
         let (call_type, num_tokens) = self.has_method_call()?;
         if call_type == MethodCallType::Invalid {

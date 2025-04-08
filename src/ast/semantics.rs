@@ -1,8 +1,6 @@
 use crate::ast::errors::*;
 use crate::ast::types::*;
 
-// TODO: convert AST into IR if it has zero issues (is this required for phase 2?)
-
 // Symbol table datatype
 pub struct Environment {
     // TODO: add more fields!

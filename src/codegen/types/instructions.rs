@@ -14,7 +14,8 @@ pub enum InstOpSize {
 
 // In x86, source can be a register, memory location, or immediate.
 // dest can be register or memory location, but not an immediate.
-// We also can't have both source and dest be memory locations, except for some special instructions like movsb. TODO: make this enforceable?
+// We also can't have both source and dest be memory locations, except for some special instructions like movsb.
+// make_mov factory will implicitly pass things through registers if needed
 #[derive(Debug, Clone, PartialEq)]
 pub enum InstOpValue {
     Writable(Location),
@@ -73,7 +74,6 @@ impl InstOpValue {
 }
 
 // TODO: validation that the suffix given matches the operands in the instruction
-// TODO: for now, we set all suffixes as None, but will need to change in future.
 // TODO: optional suffix
 #[derive(Debug, Clone, PartialEq)]
 pub enum Instruction {
@@ -100,7 +100,6 @@ pub enum Instruction {
     Label(String),         // for nested label stuff; conditionals use this
 }
 
-// TODO: edit these once we start working with suffixes
 impl Instruction {
     pub fn make_mov(source: InstOpValue, dest: Location) -> Instruction {
         Instruction::DataMovement {
@@ -162,7 +161,10 @@ impl Instruction {
         // jne skip_write
         // move rax into destination
         // skip_write:
-        instructions.push(Instruction::make_mov(InstOpValue::make_immediate(0), dest.clone()));
+        instructions.push(Instruction::make_mov(
+            InstOpValue::make_immediate(0),
+            dest.clone(),
+        ));
         instructions.push(Instruction::make_cond_jump(code, label_name.clone()));
         instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
         instructions.push(Instruction::Label(label_name.clone()));
@@ -190,7 +192,10 @@ impl Instruction {
         // jne skip_write
         // move rax into destination
         // skip_write:
-        instructions.push(Instruction::make_mov(InstOpValue::make_immediate(0), dest.clone()));
+        instructions.push(Instruction::make_mov(
+            InstOpValue::make_immediate(0),
+            dest.clone(),
+        ));
         instructions.push(Instruction::make_jne(label_name.clone()));
         instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
         instructions.push(Instruction::Label(label_name.clone()));
@@ -215,7 +220,10 @@ impl Instruction {
         // je skip_write
         // move rax into destination
         // skip_write:
-        instructions.push(Instruction::make_mov(InstOpValue::make_immediate(0), dest.clone()));
+        instructions.push(Instruction::make_mov(
+            InstOpValue::make_immediate(0),
+            dest.clone(),
+        ));
         instructions.push(Instruction::make_je(label_name.clone()));
         instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
         instructions.push(Instruction::Label(label_name.clone()));
@@ -507,7 +515,6 @@ pub enum ArithOpInst {
 }
 
 impl ArithOpInst {
-    // TODO: fix past Phase 3
     pub fn alloc_stack_var_space(num_vars: usize) -> ArithOpInst {
         let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
