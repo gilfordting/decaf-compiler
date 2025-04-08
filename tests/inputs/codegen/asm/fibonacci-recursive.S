@@ -2,9 +2,6 @@
 base_cases_5:
 	.zero 16
 	.align 4
-t15:
-	.string "recursive: %d\n"
-	.align 4
 
 .text
 .globl main
@@ -111,11 +108,11 @@ main:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 8 variables: [], ["n_13", "res_14", "t10", "t11", "t12", "t13", "t14"], []
+	# make space on stack for 8 variables: [], ["res_14", "n_13", "t10", "t11", "t12", "t13", "t14"], []
 	subq $64, %rsp
-	# variable locations: args=[], locals=[("n_13", "(%rsp)"), ("res_14", "8(%rsp)"), ("t10", "16(%rsp)"), ("t11", "24(%rsp)"), ("t12", "32(%rsp)"), ("t13", "40(%rsp)"), ("t14", "48(%rsp)")], arrays=[]
-	movq $8, (%rsp)
-	movq $0, 8(%rsp)
+	# variable locations: args=[], locals=[("res_14", "(%rsp)"), ("n_13", "8(%rsp)"), ("t10", "16(%rsp)"), ("t11", "24(%rsp)"), ("t12", "32(%rsp)"), ("t13", "40(%rsp)"), ("t14", "48(%rsp)")], arrays=[]
+	movq $8, 8(%rsp)
+	movq $0, (%rsp)
 	movq $0, 16(%rsp)
 	movq $0, 24(%rsp)
 	movq 24(%rsp), %rdi
@@ -128,19 +125,12 @@ main:
 	movq %rax, base_cases_5(,%rdi,8)
 	# save caller-saved registers
 	# storing 1 function arguments in registers
-	movq (%rsp), %rdi
+	movq 8(%rsp), %rdi
 	call fib_recursive
 	movq %rax, 48(%rsp)
 	addq $0, %rsp
 	movq 48(%rsp), %rax
-	movq %rax, 8(%rsp)
-	# save caller-saved registers
-	# storing 2 function arguments in registers
-	leaq t15(%rip), %rdi
-	movq 8(%rsp), %rsi
-	movq $0, %rax
-	call printf
-	addq $0, %rsp
+	movq %rax, (%rsp)
 	addq $64, %rsp
 	# C convention: main must return 0
 	movq $0, %rax
