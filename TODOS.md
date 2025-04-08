@@ -1,9 +1,15 @@
+# Scanner
+
 # Parser
 
 -   [x] Change binary ops from left-associative to right-associative
 -   [] Add back InvalidBinaryOp error
 
-# Semantic checker
+# AST
+
+-   [x] Remove hack for left-associativity
+
+# IR, semantic checker
 
 -   [] general refactoring
 -   [] break down invalid tests into finer granularity
@@ -14,6 +20,10 @@
 -   [] types-14: c++; // location is int[] gives Invalid operation '++' for type 'int', should be int[]
 -   [] types-20: b = a[a]; // cannot use int[] as index gives Method 'main' parameter 'a' cannot be an array
 -   [] types-31: errors here should be int[], long[] etc
+-   [] numeric negation is 0 - expr
+-   [] logical negation is expr == false
+
+# CFG
 
 # Testing infra
 
