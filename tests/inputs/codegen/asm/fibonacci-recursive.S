@@ -6,10 +6,10 @@ fib_recursive:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 12 variables: ["n_7"], ["t1", "t3", "l_8", "r_9", "t5", "t4", "t7", "t6", "t8", "t2"], []
+	# make space on stack for 12 variables: ["n_7"], ["t1", "t3", "r_9", "l_8", "t5", "t4", "t7", "t6", "t8", "t2"], []
 	subq $96, %rsp
 	movq %rdi, 80(%rsp)
-	# variable locations: args=[("n_7", "80(%rsp)")], locals=[("t1", "(%rsp)"), ("t3", "8(%rsp)"), ("l_8", "16(%rsp)"), ("r_9", "24(%rsp)"), ("t5", "32(%rsp)"), ("t4", "40(%rsp)"), ("t7", "48(%rsp)"), ("t6", "56(%rsp)"), ("t8", "64(%rsp)"), ("t2", "72(%rsp)")], arrays=[]
+	# variable locations: args=[("n_7", "80(%rsp)")], locals=[("t1", "(%rsp)"), ("t3", "8(%rsp)"), ("r_9", "16(%rsp)"), ("l_8", "24(%rsp)"), ("t5", "32(%rsp)"), ("t4", "40(%rsp)"), ("t7", "48(%rsp)"), ("t6", "56(%rsp)"), ("t8", "64(%rsp)"), ("t2", "72(%rsp)")], arrays=[]
 	# jump to block 3's label
 	jmp fib_recursive_3
 
@@ -60,7 +60,7 @@ fib_recursive_5:
 	movq %rax, 40(%rsp)
 	addq $0, %rsp
 	movq 40(%rsp), %rax
-	movq %rax, 16(%rsp)
+	movq %rax, 24(%rsp)
 	# binary operation result for variable t7
 	movq 80(%rsp), %rax
 	movq $2, %rcx
@@ -73,10 +73,10 @@ fib_recursive_5:
 	movq %rax, 56(%rsp)
 	addq $0, %rsp
 	movq 56(%rsp), %rax
-	movq %rax, 24(%rsp)
+	movq %rax, 16(%rsp)
 	# binary operation result for variable t8
-	movq 16(%rsp), %rax
-	movq 24(%rsp), %rcx
+	movq 24(%rsp), %rax
+	movq 16(%rsp), %rcx
 	addq %rcx, %rax
 	movq %rax, 64(%rsp)
 	movq 64(%rsp), %rax

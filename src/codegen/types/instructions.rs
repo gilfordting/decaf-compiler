@@ -189,6 +189,7 @@ impl Instruction {
         // jne skip_write
         // move rax into destination
         // skip_write:
+        instructions.push(Instruction::make_mov(InstOpValue::make_immediate(0), dest.clone()));
         instructions.push(Instruction::make_jne(label_name.clone()));
         instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
         instructions.push(Instruction::Label(label_name.clone()));
