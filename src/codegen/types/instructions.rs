@@ -424,11 +424,11 @@ impl Instruction {
         }
     }
 
-    pub fn cmp_rax_rcx() -> Instruction {
+    pub fn cmp_rcx_rax() -> Instruction {
         Instruction::CompareTest {
             op: ComparisonOp::Compare,
-            source_2: InstOpValue::make_rax(),
-            source_1: InstOpValue::make_rcx(),
+            source_2: InstOpValue::make_rcx(),
+            source_1: InstOpValue::make_rax(),
         }
     }
 

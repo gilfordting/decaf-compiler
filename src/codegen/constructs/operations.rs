@@ -192,7 +192,7 @@ fn compare_op_sequence(
     instructions.push(Instruction::move_to_rax(left.clone()));
     instructions.push(Instruction::move_to_rcx(right.clone()));
     // do cmp on S2 and S1
-    instructions.push(Instruction::cmp_rax_rcx());
+    instructions.push(Instruction::cmp_rcx_rax());
 
     // Based on the comparison flags, cmov 1 into the dest location
     instructions.extend(Instruction::cmov_sequence(
