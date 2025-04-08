@@ -8,10 +8,10 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Test files
-TEST_DIR="tests/inputs/codegen"
-ASSEMBLY_DIR="$TEST_DIR/asm"
+TEST_DIR="tests/codegen/public"
+ASSEMBLY_DIR="$TEST_DIR/actual/asm"
 EXPECTED_OUTPUT_DIR="$TEST_DIR/output"
-ACTUAL_OUTPUT_DIR="$TEST_DIR/actual"
+ACTUAL_OUTPUT_DIR="$TEST_DIR/actual/output"
 
 # Create necessary directories if they don't exist
 mkdir -p "$ACTUAL_OUTPUT_DIR"

@@ -6,18 +6,14 @@ RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 # Directory containing test files
-TEST_DIR="tests/inputs/ir"
+TEST_DIR="tests/semantics/custom/input"
 LEGAL_DIR="$TEST_DIR/legal"
 ILLEGAL_DIR="$TEST_DIR/illegal"
 
 # Output directories
-OUTPUT_DIR="tests/inputs/ir/output"
+OUTPUT_DIR="tests/semantics/custom/actual"
 LEGAL_OUTPUT_DIR="$OUTPUT_DIR/legal"
 ILLEGAL_OUTPUT_DIR="$OUTPUT_DIR/illegal"
-
-# Create output directories if they don't exist
-mkdir -p "$LEGAL_OUTPUT_DIR"
-mkdir -p "$ILLEGAL_OUTPUT_DIR"
 
 # Debug information
 echo "Looking for tests in:"

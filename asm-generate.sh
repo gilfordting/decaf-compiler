@@ -6,9 +6,9 @@ RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 # Test files
-TEST_DIR="tests/inputs/codegen"
+TEST_DIR="tests/codegen/public"
 INPUT_DIR="$TEST_DIR/input"
-ASSEMBLY_DIR="$TEST_DIR/asm"
+ASSEMBLY_DIR="$TEST_DIR/actual/asm"
 
 # Create necessary directories if they don't exist
 mkdir -p "$ASSEMBLY_DIR"
