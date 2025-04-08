@@ -424,6 +424,14 @@ impl Instruction {
         }
     }
 
+    pub fn cmp_rax_rcx() -> Instruction {
+        Instruction::CompareTest {
+            op: ComparisonOp::Compare,
+            source_2: InstOpValue::make_rax(),
+            source_1: InstOpValue::make_rcx(),
+        }
+    }
+
     pub fn load_string(source: InstOpValue, dest: Location) -> Instruction {
         Instruction::ArithOp {
             suffix: InstOpSize::QuadWord,
