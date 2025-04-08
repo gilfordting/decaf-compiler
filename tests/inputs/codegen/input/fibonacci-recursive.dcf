@@ -4,11 +4,11 @@ import getenv;
 import printf;
 import strcmp;
 
-int base_cases[2];
+// int base_cases[2];
 
 int fib_recursive(int n) {
   if (n == 0 || n == 1) {
-    return base_cases[n];
+    return n;
   } else {
     int l, r;
     l = fib_recursive(n-1);
@@ -23,8 +23,8 @@ void main() {
   n = 8;
   res = 0;
 
-  base_cases[0] = 0;
-  base_cases[1] = 1;
+//  base_cases[0] = 0;
+//  base_cases[1] = 1;
 
   res = fib_recursive(n);
 //   printf("recursive: %d\n", res);
