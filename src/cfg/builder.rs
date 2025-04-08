@@ -102,7 +102,7 @@ impl CfgBuilder {
         self.blocks.get_mut(&1).unwrap().next_true_block_index = main_block_index; // parse the program
         self.annotate_method_blocks();
         self.collect_all_allocations_in_program()?;
-        self.clean_cfg();
+        // self.clean_cfg();
         self.add_jumps_to_blocks();
         self.process_blocks();
         Ok(())

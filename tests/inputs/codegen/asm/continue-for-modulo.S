@@ -26,7 +26,7 @@ main_3:
 	# binary operation result for variable t0
 	movq (%rsp), %rax
 	movq $10, %rcx
-	test %rax, %rcx
+	cmp %rax, %rcx
 	movq $1, %rax
 	cmovle %rax, %rcx
 	jle skip_write_0
@@ -55,6 +55,10 @@ main_5:
 	popq %rbp
 	ret
 
+main_4:
+	# jump to block 7's label
+	jmp main_7
+
 main_7:
 	# binary operation result for variable t2
 	# 32(%rsp) <- (%rsp) divop $2
@@ -66,7 +70,7 @@ main_7:
 	# binary operation result for variable t1
 	movq 32(%rsp), %rax
 	movq $0, %rcx
-	test %rax, %rcx
+	cmp %rax, %rcx
 	movq $1, %rax
 	cmove %rax, %rcx
 	je skip_write_1

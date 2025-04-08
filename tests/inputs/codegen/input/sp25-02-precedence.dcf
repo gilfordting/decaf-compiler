@@ -2,6 +2,7 @@ import printf;
 
 void main() {
   int result;
+  bool b;
   
   // Test arithmetic operator precedence
   result = 2 + 3 * 4;
@@ -19,7 +20,7 @@ void main() {
   printf("(2 + 3) * 4 = %d (should be 20)\n", result);
   
   // Test logical operator precedence
-  bool b;
+  
   b = true && false || true;
   if (b) {
     printf("true && false || true is true (correct)\n");

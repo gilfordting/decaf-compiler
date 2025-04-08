@@ -44,7 +44,7 @@ main_3:
 	# binary operation result for variable t0
 	movq (%rsp), %rax
 	movq $0, %rcx
-	test %rax, %rcx
+	cmp %rax, %rcx
 	movq $1, %rax
 	cmovg %rax, %rcx
 	jg skip_write_0
@@ -79,7 +79,7 @@ main_7:
 	# binary operation result for variable t4
 	movq (%rsp), %rax
 	movq $0, %rcx
-	test %rax, %rcx
+	cmp %rax, %rcx
 	movq $1, %rax
 	cmovg %rax, %rcx
 	jg skip_write_1
@@ -113,7 +113,7 @@ main_11:
 	# binary operation result for variable t8
 	movq (%rsp), %rax
 	movq $0, %rcx
-	test %rax, %rcx
+	cmp %rax, %rcx
 	movq $1, %rax
 	cmovg %rax, %rcx
 	jg skip_write_2
@@ -145,7 +145,7 @@ main_15:
 	# binary operation result for variable t9
 	movq 40(%rsp), %rax
 	movq $0, %rcx
-	test %rax, %rcx
+	cmp %rax, %rcx
 	movq $1, %rax
 	cmovg %rax, %rcx
 	jg skip_write_3
