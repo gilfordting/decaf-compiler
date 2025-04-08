@@ -65,13 +65,13 @@ main:
 	call printf
 	addq $0, %rsp
 	# binary operation result for variable t4
-	movq $4, %rax
-	movq $2, %rcx
-	addq %rcx, %rax
+	movq $8, %rax
+	movq $4, %rcx
+	subq %rcx, %rax
 	movq %rax, 32(%rsp)
 	# binary operation result for variable result_3
-	movq $8, %rax
-	movq 32(%rsp), %rcx
+	movq 32(%rsp), %rax
+	movq $2, %rcx
 	subq %rcx, %rax
 	movq %rax, (%rsp)
 	# save caller-saved registers

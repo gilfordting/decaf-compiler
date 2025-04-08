@@ -32,17 +32,17 @@ main:
 	pushq %rbp
 	movq %rsp, %rbp
 	# one dummy variable needed for stack alignment
-	# make space on stack for 8 variables: [], ["sum_4", "i_3", "t0", "t4", "t8", "j_5", "t9"], []
+	# make space on stack for 8 variables: [], ["i_3", "sum_4", "t0", "t4", "t8", "j_5", "t9"], []
 	subq $64, %rsp
-	# variable locations: args=[], locals=[("sum_4", "(%rsp)"), ("i_3", "8(%rsp)"), ("t0", "16(%rsp)"), ("t4", "24(%rsp)"), ("t8", "32(%rsp)"), ("j_5", "40(%rsp)"), ("t9", "48(%rsp)")], arrays=[]
-	movq $0, (%rsp)
-	movq $10, 8(%rsp)
+	# variable locations: args=[], locals=[("i_3", "(%rsp)"), ("sum_4", "8(%rsp)"), ("t0", "16(%rsp)"), ("t4", "24(%rsp)"), ("t8", "32(%rsp)"), ("j_5", "40(%rsp)"), ("t9", "48(%rsp)")], arrays=[]
+	movq $0, 8(%rsp)
+	movq $10, (%rsp)
 	# jump to block 3's label
 	jmp main_3
 
 main_3:
 	# binary operation result for variable t0
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq $0, %rcx
 	cmp %rcx, %rax
 	movq $1, %rax
@@ -62,7 +62,7 @@ main_5:
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t2(%rip), %rdi
-	movq (%rsp), %rsi
+	movq 8(%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
@@ -72,13 +72,13 @@ main_5:
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
-	movq $20, 8(%rsp)
+	movq $20, (%rsp)
 	# jump to block 7's label
 	jmp main_7
 
 main_7:
 	# binary operation result for variable t4
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq $0, %rcx
 	cmp %rcx, %rax
 	movq $1, %rax
@@ -107,13 +107,13 @@ main_9:
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
-	movq $3, 8(%rsp)
+	movq $3, (%rsp)
 	# jump to block 11's label
 	jmp main_11
 
 main_11:
 	# binary operation result for variable t8
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq $0, %rcx
 	cmp %rcx, %rax
 	movq $1, %rax
@@ -139,7 +139,7 @@ main_13:
 	ret
 
 main_12:
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq %rax, 40(%rsp)
 	# jump to block 15's label
 	jmp main_15
@@ -174,10 +174,10 @@ main_17:
 
 main_14:
 	# binary operation result for variable i_3
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq $1, %rcx
 	subq %rcx, %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# jump to block 11's label
 	jmp main_11
 
@@ -185,7 +185,7 @@ main_16:
 	# save caller-saved registers
 	# storing 3 function arguments in registers
 	leaq t10(%rip), %rdi
-	movq 8(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq 40(%rsp), %rdx
 	movq $0, %rax
 	call printf
@@ -206,7 +206,7 @@ main_8:
 	# save caller-saved registers
 	# storing 2 function arguments in registers
 	leaq t5(%rip), %rdi
-	movq 8(%rsp), %rsi
+	movq (%rsp), %rsi
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
@@ -215,24 +215,24 @@ main_8:
 
 main_10:
 	# binary operation result for variable i_3
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq $2, %rcx
 	subq %rcx, %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# jump to block 7's label
 	jmp main_7
 
 main_4:
 	# binary operation result for variable sum_4
-	movq (%rsp), %rax
-	movq 8(%rsp), %rcx
+	movq 8(%rsp), %rax
+	movq (%rsp), %rcx
 	addq %rcx, %rax
-	movq %rax, (%rsp)
+	movq %rax, 8(%rsp)
 	# save caller-saved registers
 	# storing 3 function arguments in registers
 	leaq t1(%rip), %rdi
-	movq 8(%rsp), %rsi
-	movq (%rsp), %rdx
+	movq (%rsp), %rsi
+	movq 8(%rsp), %rdx
 	movq $0, %rax
 	call printf
 	addq $0, %rsp
@@ -241,9 +241,9 @@ main_4:
 
 main_6:
 	# binary operation result for variable i_3
-	movq 8(%rsp), %rax
+	movq (%rsp), %rax
 	movq $1, %rcx
 	subq %rcx, %rax
-	movq %rax, 8(%rsp)
+	movq %rax, (%rsp)
 	# jump to block 3's label
 	jmp main_3

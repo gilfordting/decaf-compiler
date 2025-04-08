@@ -64,13 +64,13 @@ main:
 	call printf
 	addq $0, %rsp
 	# binary operation result for variable t3
-	movq $50, %rax
-	movq $40, %rcx
-	addq %rcx, %rax
+	movq $100, %rax
+	movq $50, %rcx
+	subq %rcx, %rax
 	movq %rax, 16(%rsp)
 	# binary operation result for variable i1_3
-	movq $100, %rax
-	movq 16(%rsp), %rcx
+	movq 16(%rsp), %rax
+	movq $40, %rcx
 	subq %rcx, %rax
 	movq %rax, (%rsp)
 	# save caller-saved registers
@@ -81,14 +81,14 @@ main:
 	call printf
 	addq $0, %rsp
 	# binary operation result for variable t5
-	movq $50, %rax
-	movq $40, %rcx
+	movq $100, %rax
+	movq $50, %rcx
 	subq %rcx, %rax
 	movq %rax, 24(%rsp)
 	# binary operation result for variable i1_3
-	movq $100, %rax
-	movq 24(%rsp), %rcx
-	subq %rcx, %rax
+	movq 24(%rsp), %rax
+	movq $40, %rcx
+	addq %rcx, %rax
 	movq %rax, (%rsp)
 	# save caller-saved registers
 	# storing 2 function arguments in registers

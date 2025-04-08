@@ -13,6 +13,14 @@ ASSEMBLY_DIR="$TEST_DIR/asm"
 # Create necessary directories if they don't exist
 mkdir -p "$ASSEMBLY_DIR"
 
+# Build the compiler once
+echo -e "${BLUE}Building compiler...${NC}"
+cargo build
+if [ $? -ne 0 ]; then
+    echo -e "${RED}Error:${NC} Failed to build compiler"
+    exit 1
+fi
+
 # Function to generate assembly for a single file
 generate_assembly() {
     local SOURCE_FILE=$1
@@ -22,7 +30,7 @@ generate_assembly() {
     echo -e "\n${BLUE}Generating assembly for${NC} $SOURCE_FILE..."
 
     # Generate assembly
-    cargo run -- -t assembly "$SOURCE_FILE" -o "$ASM_FILE"
+    target/debug/team13_compiler -t assembly "$SOURCE_FILE" -o "$ASM_FILE"
 
     # Check if assembly generation was successful
     if [ $? -ne 0 ]; then
