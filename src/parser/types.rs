@@ -97,9 +97,9 @@ pub enum OrExpressionType {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConcreteOrExpression {
-    pub left: AndExpression,
+    pub left: Box<OrExpression>,
     pub op: Token,
-    pub right: Box<OrExpression>,
+    pub right: AndExpression,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -117,9 +117,9 @@ pub enum AndExpressionType {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConcreteAndExpression {
-    pub left: EqExpression,
+    pub left: Box<AndExpression>,
     pub op: Token,
-    pub right: Box<AndExpression>,
+    pub right: EqExpression,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -137,9 +137,9 @@ pub enum EqExpressionType {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConcreteEqExpression {
-    pub left: RelExpression,
+    pub left: Box<EqExpression>,
     pub op: Token,
-    pub right: Box<EqExpression>,
+    pub right: RelExpression,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -157,9 +157,9 @@ pub enum RelExpressionType {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConcreteRelExpression {
-    pub left: AddExpression,
+    pub left: Box<RelExpression>,
     pub op: Token,
-    pub right: Box<RelExpression>,
+    pub right: AddExpression,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -177,9 +177,9 @@ pub enum AddExpressionType {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConcreteAddExpression {
-    pub left: MulExpression,
+    pub left: Box<AddExpression>,
     pub op: Token,
-    pub right: Box<AddExpression>,
+    pub right: MulExpression,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -197,9 +197,9 @@ pub enum MulExpressionType {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConcreteMulExpression {
-    pub left: CastExpression,
+    pub left: Box<MulExpression>,
     pub op: Token,
-    pub right: Box<MulExpression>,
+    pub right: CastExpression,
 }
 
 #[derive(Debug, Clone, PartialEq)]

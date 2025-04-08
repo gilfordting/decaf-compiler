@@ -441,7 +441,7 @@ impl Parser {
     // Expressions
     fn has_expression(&mut self) -> Result<(ExpressionType, usize), SyntaxError> {
         // First, try or expression
-        let (or_expr_type, num_tokens) = self.has_or_expression()?;
+        let (or_expr_type, num_tokens, _) = self.has_or_expression()?;
         // No or expression? Must be invalid, we need at least one.
         if or_expr_type == OrExpressionType::Invalid {
             return Ok((ExpressionType::Invalid, 0));
@@ -462,354 +462,430 @@ impl Parser {
         }
     }
 
-    fn has_or_expression(&mut self) -> Result<(OrExpressionType, usize), SyntaxError> {
+    fn has_or_operator(&self) -> bool {
+        matches!(self.peek(), Some(token) if matches!(token.token_type, TokenType::LogicalOr))
+    }
+
+    // Returns the type, the number of tokens encompassed, and the number of '||' symbols encountered.
+    fn has_or_expression(&mut self) -> Result<(OrExpressionType, usize, usize), SyntaxError> {
         // First, try and expression
-        let (and_expr_type, num_left_tokens) = self.has_and_expression()?;
+        let (and_expr_type, num_front_tokens, _) = self.has_and_expression()?;
         // No and expression? Must be invalid, we need at least one.
         if and_expr_type == AndExpressionType::Invalid {
-            return Ok((OrExpressionType::Invalid, 0));
+            return Ok((OrExpressionType::Invalid, 0, 0));
         }
         let start_pos = self.position;
         let mut total_length = 0;
-        self.position += num_left_tokens;
-        total_length += num_left_tokens;
-        // Check for or op
-        let Some(token) = self.peek() else {
+        self.position += num_front_tokens;
+        total_length += num_front_tokens;
+        let mut num_or_tokens = 0;
+        // Need at least one or op
+        if !self.has_or_operator() {
             // we just have and expr
             self.position = start_pos;
-            return Ok((OrExpressionType::AndExpression, num_left_tokens));
+            return Ok((OrExpressionType::AndExpression, num_front_tokens, 0));
         };
-        match token.token_type {
-            TokenType::LogicalOr => {
-                // we need or expression on right
-                self.position += 1;
-                total_length += 1;
-                // locked into or
-                let (or_expr_type, num_right_tokens) = self.has_or_expression()?;
-                if or_expr_type == OrExpressionType::Invalid {
-                    self.position = start_pos;
-                    return Ok((OrExpressionType::AndExpression, num_left_tokens));
-                }
+        // Keep consuming or ops and and expressions
+        while self.has_or_operator() {
+            num_or_tokens += 1;
+            self.position += 1;
+            total_length += 1;
+            let (and_expr_type, num_total_tokens, _) = self.has_and_expression()?;
+            if and_expr_type == AndExpressionType::Invalid {
                 self.position = start_pos;
-                total_length += num_right_tokens;
-                Ok((OrExpressionType::ConcreteOr, total_length))
+                return Ok((OrExpressionType::AndExpression, num_front_tokens, 0));
             }
-            _ => {
-                self.position = start_pos;
-                Ok((OrExpressionType::AndExpression, num_left_tokens))
-            }
+            self.position += num_total_tokens;
+            total_length += num_total_tokens;
         }
+
+        self.position = start_pos;
+        Ok((OrExpressionType::ConcreteOr, total_length, num_or_tokens))
     }
 
     fn parse_or_expression(&mut self) -> OrExpression {
-        let (or_expr_type, _) = self
+        let (or_expr_type, _, num_or_ops) = self
             .has_or_expression()
             .expect("has_or_expression should have been called previously");
         assert!(or_expr_type != OrExpressionType::Invalid);
         match or_expr_type {
-            OrExpressionType::Invalid => {
-                panic!("should never get here, error in calling method")
+            OrExpressionType::ConcreteOr => {
+                let mut expr = OrExpression::AndExpression(self.parse_and_expression());
+                for _ in 0..num_or_ops {
+                    let or_op = self.parse_token().unwrap();
+                    let right = self.parse_and_expression();
+                    expr = OrExpression::ConcreteOr(ConcreteOrExpression {
+                        left: Box::new(expr),
+                        op: or_op,
+                        right,
+                    })
+                }
+
+                expr
             }
-            OrExpressionType::ConcreteOr => OrExpression::ConcreteOr(ConcreteOrExpression {
-                left: self.parse_and_expression(),
-                op: self.parse_token().unwrap(),
-                right: Box::new(self.parse_or_expression()),
-            }),
             OrExpressionType::AndExpression => {
                 OrExpression::AndExpression(self.parse_and_expression())
             }
+            OrExpressionType::Invalid => unreachable!(),
         }
     }
 
-    fn has_and_expression(&mut self) -> Result<(AndExpressionType, usize), SyntaxError> {
+    fn has_and_operator(&self) -> bool {
+        matches!(self.peek(), Some(token) if matches!(token.token_type, TokenType::LogicalAnd))
+    }
+
+    // Returns the type of thing, the number of tokens consumed, and the number of && tokens encountered.
+    fn has_and_expression(&mut self) -> Result<(AndExpressionType, usize, usize), SyntaxError> {
         // First, try eq expression
-        let (eq_expr_type, num_left_tokens) = self.has_eq_expression()?;
+        let (eq_expr_type, num_front_tokens, _) = self.has_eq_expression()?;
         // No eq expression? Must be invalid, we need at least one.
         if eq_expr_type == EqExpressionType::Invalid {
-            return Ok((AndExpressionType::Invalid, 0));
+            return Ok((AndExpressionType::Invalid, 0, 0));
         }
         let start_pos = self.position;
         let mut total_length = 0;
-        self.position += num_left_tokens;
-        total_length += num_left_tokens;
-        // Check for and op
-        let Some(token) = self.peek() else {
+        self.position += num_front_tokens;
+        total_length += num_front_tokens;
+        let mut num_and_tokens = 0;
+        // Need at least one and op
+        if !self.has_and_operator() {
             // we just have eq expr
             self.position = start_pos;
-            return Ok((AndExpressionType::EqExpression, num_left_tokens));
+            return Ok((AndExpressionType::EqExpression, num_front_tokens, 0));
         };
-        match token.token_type {
-            TokenType::LogicalAnd => {
-                // we need and expression on right
-                self.position += 1;
-                total_length += 1;
-                let (and_expr_type, num_right_tokens) = self.has_and_expression()?;
-                if and_expr_type == AndExpressionType::Invalid {
-                    self.position = start_pos;
-                    return Ok((AndExpressionType::EqExpression, num_left_tokens));
-                }
+        // Keep consuming and ops and eq expressions
+        while self.has_and_operator() {
+            num_and_tokens += 1;
+            self.position += 1;
+            total_length += 1;
+            let (eq_expr_type, num_total_tokens, _) = self.has_eq_expression()?;
+            if eq_expr_type == EqExpressionType::Invalid {
                 self.position = start_pos;
-                total_length += num_right_tokens;
-                Ok((AndExpressionType::ConcreteAnd, total_length))
+                return Ok((AndExpressionType::EqExpression, num_front_tokens, 0));
             }
-            _ => {
-                self.position = start_pos;
-                Ok((AndExpressionType::EqExpression, num_left_tokens))
-            }
+            self.position += num_total_tokens;
+            total_length += num_total_tokens;
         }
+
+        self.position = start_pos;
+        Ok((AndExpressionType::ConcreteAnd, total_length, num_and_tokens))
     }
 
     fn parse_and_expression(&mut self) -> AndExpression {
-        let (and_expr_type, _) = self
+        let (and_expr_type, _, num_and_ops) = self
             .has_and_expression()
             .expect("has_and_expression should have been called previously");
         assert!(and_expr_type != AndExpressionType::Invalid);
         match and_expr_type {
-            AndExpressionType::Invalid => {
-                panic!("should never get here, error in calling method")
+            AndExpressionType::ConcreteAnd => {
+                let mut expr = AndExpression::EqExpression(self.parse_eq_expression());
+                for _ in 0..num_and_ops {
+                    let and_op = self.parse_token().unwrap();
+                    let right = self.parse_eq_expression();
+                    expr = AndExpression::ConcreteAnd(ConcreteAndExpression {
+                        left: Box::new(expr),
+                        op: and_op,
+                        right,
+                    })
+                }
+
+                expr
             }
-            AndExpressionType::ConcreteAnd => AndExpression::ConcreteAnd(ConcreteAndExpression {
-                left: self.parse_eq_expression(),
-                op: self.parse_token().unwrap(),
-                right: Box::new(self.parse_and_expression()),
-            }),
             AndExpressionType::EqExpression => {
                 AndExpression::EqExpression(self.parse_eq_expression())
             }
+            AndExpressionType::Invalid => unreachable!(),
         }
     }
 
-    fn has_eq_expression(&mut self) -> Result<(EqExpressionType, usize), SyntaxError> {
+    fn has_eq_operator(&self) -> bool {
+        matches!(
+            self.peek(),
+            Some(token) if matches!(token.token_type, TokenType::EqualCompare | TokenType::NotEqualCompare)
+        )
+    }
+
+    // Returns the type of thing, the number of tokens consumed, and the number of ==/!= tokens encountered.
+    fn has_eq_expression(&mut self) -> Result<(EqExpressionType, usize, usize), SyntaxError> {
         // First, try rel expression
-        let (rel_expr_type, num_left_tokens) = self.has_rel_expression()?;
+        let (rel_expr_type, num_front_tokens, _) = self.has_rel_expression()?;
         // No rel expression? Must be invalid, we need at least one.
         if rel_expr_type == RelExpressionType::Invalid {
-            return Ok((EqExpressionType::Invalid, 0));
+            return Ok((EqExpressionType::Invalid, 0, 0));
         }
         let start_pos = self.position;
         let mut total_length = 0;
-        self.position += num_left_tokens;
-        total_length += num_left_tokens;
-        // Check for eq op
-        let Some(token) = self.peek() else {
+        self.position += num_front_tokens;
+        total_length += num_front_tokens;
+        let mut num_eq_tokens = 0;
+        // Need at least one eq op
+        if !self.has_eq_operator() {
             // we just have rel expr
             self.position = start_pos;
-            return Ok((EqExpressionType::RelExpression, num_left_tokens));
+            return Ok((EqExpressionType::RelExpression, num_front_tokens, 0));
         };
-        match token.token_type {
-            TokenType::EqualCompare | TokenType::NotEqualCompare => {
-                // we need eq expression on right
-                self.position += 1;
-                total_length += 1;
-                let (eq_expr_type, num_right_tokens) = self.has_eq_expression()?;
-                if eq_expr_type == EqExpressionType::Invalid {
-                    self.position = start_pos;
-                    return Ok((EqExpressionType::RelExpression, num_left_tokens));
-                }
+        // Keep consuming eq ops and rel rexpressions
+        while self.has_eq_operator() {
+            num_eq_tokens += 1;
+            self.position += 1;
+            total_length += 1;
+            let (rel_expr_type, num_total_tokens, _) = self.has_rel_expression()?;
+            if rel_expr_type == RelExpressionType::Invalid {
                 self.position = start_pos;
-                total_length += num_right_tokens;
-                Ok((EqExpressionType::ConcreteEq, total_length))
+                return Ok((EqExpressionType::RelExpression, num_front_tokens, 0));
             }
-            _ => {
-                self.position = start_pos;
-                Ok((EqExpressionType::RelExpression, num_left_tokens))
-            }
+            self.position += num_total_tokens;
+            total_length += num_total_tokens;
         }
+
+        self.position = start_pos;
+        Ok((EqExpressionType::ConcreteEq, total_length, num_eq_tokens))
     }
 
     fn parse_eq_expression(&mut self) -> EqExpression {
-        let (eq_expr_type, _) = self
+        let (eq_expr_type, _, num_eq_ops) = self
             .has_eq_expression()
             .expect("has_eq_expression should have been called previously");
         assert!(eq_expr_type != EqExpressionType::Invalid);
         match eq_expr_type {
-            EqExpressionType::Invalid => {
-                panic!("should never get here, error in calling method")
+            EqExpressionType::ConcreteEq => {
+                let mut expr = EqExpression::RelExpression(self.parse_rel_expression());
+                for _ in 0..num_eq_ops {
+                    let eq_op = self.parse_token().unwrap();
+                    let right = self.parse_rel_expression();
+                    expr = EqExpression::ConcreteEq(ConcreteEqExpression {
+                        left: Box::new(expr),
+                        op: eq_op,
+                        right,
+                    })
+                }
+
+                expr
             }
-            EqExpressionType::ConcreteEq => EqExpression::ConcreteEq(ConcreteEqExpression {
-                left: self.parse_rel_expression(),
-                op: self.parse_token().unwrap(),
-                right: Box::new(self.parse_eq_expression()),
-            }),
             EqExpressionType::RelExpression => {
                 EqExpression::RelExpression(self.parse_rel_expression())
             }
+            EqExpressionType::Invalid => {
+                unreachable!()
+            }
         }
     }
 
-    fn has_rel_expression(&mut self) -> Result<(RelExpressionType, usize), SyntaxError> {
+    fn has_rel_operator(&self) -> bool {
+        matches!(
+            self.peek(),
+            Some(token) if matches!(token.token_type, TokenType::LessThan | TokenType::LessThanEqualTo | TokenType::GreaterThan | TokenType::GreaterThanEqualTo)
+        )
+    }
+
+    // Returns the type of thing, the number of tokens consumed, and the number of </<=/>/>= tokens encountered.
+    fn has_rel_expression(&mut self) -> Result<(RelExpressionType, usize, usize), SyntaxError> {
         // First, try add expression
-        let (add_expr_type, num_left_tokens) = self.has_add_expression()?;
+        let (add_expr_type, num_front_tokens, _) = self.has_add_expression()?;
         // No add expression? Must be invalid, we need at least one.
         if add_expr_type == AddExpressionType::Invalid {
-            return Ok((RelExpressionType::Invalid, 0));
+            return Ok((RelExpressionType::Invalid, 0, 0));
         }
         let start_pos = self.position;
         let mut total_length = 0;
-        self.position += num_left_tokens;
-        total_length += num_left_tokens;
-        // Check for rel op
-        let Some(token) = self.peek() else {
+        self.position += num_front_tokens;
+        total_length += num_front_tokens;
+        let mut num_rel_tokens = 0;
+        // Need at least one rel op
+        if !self.has_rel_operator() {
             // we just have add expr
             self.position = start_pos;
-            return Ok((RelExpressionType::AddExpression, num_left_tokens));
+            return Ok((RelExpressionType::AddExpression, num_front_tokens, 0));
         };
-        match token.token_type {
-            TokenType::LessThan
-            | TokenType::LessThanEqualTo
-            | TokenType::GreaterThan
-            | TokenType::GreaterThanEqualTo => {
-                // we need rel expression on right
-                self.position += 1;
-                total_length += 1;
-                let (rel_expr_type, num_right_tokens) = self.has_rel_expression()?;
-                if rel_expr_type == RelExpressionType::Invalid {
-                    self.position = start_pos;
-                    return Ok((RelExpressionType::AddExpression, num_left_tokens));
-                }
+        // Keep consuming rel ops and add expressions
+        while self.has_rel_operator() {
+            num_rel_tokens += 1;
+            self.position += 1;
+            total_length += 1;
+            let (add_expr_type, num_total_tokens, _) = self.has_add_expression()?;
+            if add_expr_type == AddExpressionType::Invalid {
                 self.position = start_pos;
-                total_length += num_right_tokens;
-                Ok((RelExpressionType::ConcreteRel, total_length))
+                return Ok((RelExpressionType::AddExpression, num_front_tokens, 0));
             }
-            _ => {
-                self.position = start_pos;
-                Ok((RelExpressionType::AddExpression, num_left_tokens))
-            }
+            self.position += num_total_tokens;
+            total_length += num_total_tokens;
         }
+
+        self.position = start_pos;
+        Ok((RelExpressionType::ConcreteRel, total_length, num_rel_tokens))
     }
 
     fn parse_rel_expression(&mut self) -> RelExpression {
-        let (rel_expr_type, _) = self
+        let (rel_expr_type, _, num_rel_ops) = self
             .has_rel_expression()
             .expect("has_rel_expression should have been called previously");
         assert!(rel_expr_type != RelExpressionType::Invalid);
         match rel_expr_type {
-            RelExpressionType::Invalid => {
-                panic!("should never get here, error in calling method")
+            RelExpressionType::ConcreteRel => {
+                let mut expr = RelExpression::AddExpression(self.parse_add_expression());
+                for _ in 0..num_rel_ops {
+                    let rel_op = self.parse_token().unwrap();
+                    let right = self.parse_add_expression();
+                    expr = RelExpression::ConcreteRel(ConcreteRelExpression {
+                        left: Box::new(expr),
+                        op: rel_op,
+                        right,
+                    })
+                }
+
+                expr
             }
-            RelExpressionType::ConcreteRel => RelExpression::ConcreteRel(ConcreteRelExpression {
-                left: self.parse_add_expression(),
-                op: self.parse_token().unwrap(),
-                right: Box::new(self.parse_rel_expression()),
-            }),
             RelExpressionType::AddExpression => {
                 RelExpression::AddExpression(self.parse_add_expression())
             }
+            RelExpressionType::Invalid => {
+                unreachable!()
+            }
         }
     }
 
-    fn has_add_expression(&mut self) -> Result<(AddExpressionType, usize), SyntaxError> {
+    fn has_add_operator(&self) -> bool {
+        matches!(
+            self.peek(),
+            Some(token) if matches!(token.token_type, TokenType::Plus | TokenType::Minus)
+        )
+    }
+
+    // Returns the type of thing, the number of tokens consumed, and the number of +/- tokens encountered.
+    fn has_add_expression(&mut self) -> Result<(AddExpressionType, usize, usize), SyntaxError> {
         // First, try mul expression
-        let (mul_expr_type, num_left_tokens) = self.has_mul_expression()?;
+        let (mul_expr_type, num_front_tokens, _) = self.has_mul_expression()?;
         // No mul expression? Must be invalid, we need at least one.
         if mul_expr_type == MulExpressionType::Invalid {
-            return Ok((AddExpressionType::Invalid, 0));
+            return Ok((AddExpressionType::Invalid, 0, 0));
         }
         let start_pos = self.position;
         let mut total_length = 0;
-        self.position += num_left_tokens;
-        total_length += num_left_tokens;
-        // Check for add op
-        let Some(token) = self.peek() else {
+        self.position += num_front_tokens;
+        total_length += num_front_tokens;
+        let mut num_add_tokens = 0;
+        // Need at least one add op
+        if !self.has_add_operator() {
             // we just have mul expr
             self.position = start_pos;
-            return Ok((AddExpressionType::MulExpression, num_left_tokens));
+            return Ok((AddExpressionType::MulExpression, num_front_tokens, 0));
         };
-        match token.token_type {
-            TokenType::Plus | TokenType::Minus => {
-                // we need mul expression on right
-                self.position += 1;
-                total_length += 1;
-                let (add_expr_type, num_right_tokens) = self.has_add_expression()?;
-                if add_expr_type == AddExpressionType::Invalid {
-                    self.position = start_pos;
-                    return Ok((AddExpressionType::MulExpression, num_left_tokens));
-                }
+        // Keep consuming add ops and mul expressions
+        while self.has_add_operator() {
+            num_add_tokens += 1;
+            self.position += 1;
+            total_length += 1;
+            let (mul_expr_type, num_total_tokens, _) = self.has_mul_expression()?;
+            if mul_expr_type == MulExpressionType::Invalid {
                 self.position = start_pos;
-                total_length += num_right_tokens;
-                Ok((AddExpressionType::ConcreteAdd, total_length))
+                return Ok((AddExpressionType::MulExpression, num_front_tokens, 0));
             }
-            _ => {
-                self.position = start_pos;
-                Ok((AddExpressionType::MulExpression, num_left_tokens))
-            }
+            self.position += num_total_tokens;
+            total_length += num_total_tokens;
         }
+
+        self.position = start_pos;
+        Ok((AddExpressionType::ConcreteAdd, total_length, num_add_tokens))
     }
 
     fn parse_add_expression(&mut self) -> AddExpression {
-        let (add_expr_type, _) = self
+        let (add_expr_type, _, num_add_ops) = self
             .has_add_expression()
             .expect("has_add_expression should have been called previously");
         assert!(add_expr_type != AddExpressionType::Invalid);
         match add_expr_type {
-            AddExpressionType::Invalid => {
-                panic!("should never get here, error in calling method")
+            AddExpressionType::ConcreteAdd => {
+                let mut expr = AddExpression::MulExpression(self.parse_mul_expression());
+                for _ in 0..num_add_ops {
+                    let add_op = self.parse_token().unwrap();
+                    let right = self.parse_mul_expression();
+                    expr = AddExpression::ConcreteAdd(ConcreteAddExpression {
+                        left: Box::new(expr),
+                        op: add_op,
+                        right,
+                    })
+                }
+
+                expr
             }
-            AddExpressionType::ConcreteAdd => AddExpression::ConcreteAdd(ConcreteAddExpression {
-                left: self.parse_mul_expression(),
-                op: self.parse_token().unwrap(),
-                right: Box::new(self.parse_add_expression()),
-            }),
             AddExpressionType::MulExpression => {
                 AddExpression::MulExpression(self.parse_mul_expression())
             }
+            AddExpressionType::Invalid => {
+                unreachable!()
+            }
         }
     }
 
-    fn has_mul_expression(&mut self) -> Result<(MulExpressionType, usize), SyntaxError> {
-        // First, try mul expression
-        let (cast_expr_type, num_left_tokens) = self.has_cast_expression()?;
+    fn has_mul_operator(&self) -> bool {
+        matches!(
+            self.peek(),
+            Some(token) if matches!(token.token_type, TokenType::Multiply | TokenType::Divide | TokenType::Modulo)
+        )
+    }
+
+    // Returns the type of thing, the number of tokens consumed, and the number of '*' tokens encountered.
+    fn has_mul_expression(&mut self) -> Result<(MulExpressionType, usize, usize), SyntaxError> {
+        // First, try cast expression
+        let (cast_expr_type, num_front_tokens) = self.has_cast_expression()?;
         // No cast expression? Must be invalid, we need at least one.
         if cast_expr_type == CastExpressionType::Invalid {
-            return Ok((MulExpressionType::Invalid, 0));
+            return Ok((MulExpressionType::Invalid, 0, 0));
         }
         let start_pos = self.position;
         let mut total_length = 0;
-        self.position += num_left_tokens;
-        total_length += num_left_tokens;
-        // Check for mul op
-        let Some(token) = self.peek() else {
+        self.position += num_front_tokens;
+        total_length += num_front_tokens;
+        let mut num_mul_tokens = 0;
+        // Need at least one mul op
+        if !self.has_mul_operator() {
             // we just have cast expr
             self.position = start_pos;
-            return Ok((MulExpressionType::CastExpression, num_left_tokens));
-        };
-        match token.token_type {
-            TokenType::Multiply | TokenType::Divide | TokenType::Modulo => {
-                // we need mul expression on right
-                self.position += 1;
-                total_length += 1;
-                let (mul_expr_type, num_right_tokens) = self.has_mul_expression()?;
-                if mul_expr_type == MulExpressionType::Invalid {
-                    self.position = start_pos;
-                    return Ok((MulExpressionType::CastExpression, num_left_tokens));
-                }
-                self.position = start_pos;
-                total_length += num_right_tokens;
-                Ok((MulExpressionType::ConcreteMul, total_length))
-            }
-            _ => {
-                self.position = start_pos;
-                Ok((MulExpressionType::CastExpression, num_left_tokens))
-            }
+            return Ok((MulExpressionType::CastExpression, num_front_tokens, 0));
         }
+        // Keep consuming mul ops and cast expressions
+        while self.has_mul_operator() {
+            num_mul_tokens += 1;
+            self.position += 1;
+            total_length += 1;
+            let (cast_expr_type, num_expr_tokens) = self.has_cast_expression()?;
+            if cast_expr_type == CastExpressionType::Invalid {
+                self.position = start_pos;
+                return Ok((MulExpressionType::CastExpression, num_front_tokens, 0));
+            }
+            self.position += num_expr_tokens;
+            total_length += num_expr_tokens;
+        }
+
+        self.position = start_pos;
+        Ok((MulExpressionType::ConcreteMul, total_length, num_mul_tokens))
     }
 
     fn parse_mul_expression(&mut self) -> MulExpression {
-        let (mul_expr_type, _) = self
+        let (mul_expr_type, _, num_mul_ops) = self
             .has_mul_expression()
             .expect("has_mul_expression should have been called previously");
         assert!(mul_expr_type != MulExpressionType::Invalid);
         match mul_expr_type {
-            MulExpressionType::Invalid => {
-                panic!("should never get here, error in calling method")
+            MulExpressionType::ConcreteMul => {
+                let mut expr = MulExpression::CastExpression(self.parse_cast_expression());
+                for _ in 0..num_mul_ops {
+                    let mul_op = self.parse_token().unwrap();
+                    let right = self.parse_cast_expression();
+                    expr = MulExpression::ConcreteMul(ConcreteMulExpression {
+                        left: Box::new(expr),
+                        op: mul_op,
+                        right,
+                    })
+                }
+
+                expr
             }
-            MulExpressionType::ConcreteMul => MulExpression::ConcreteMul(ConcreteMulExpression {
-                left: self.parse_cast_expression(),
-                op: self.parse_token().unwrap(),
-                right: Box::new(self.parse_mul_expression()),
-            }),
             MulExpressionType::CastExpression => {
                 MulExpression::CastExpression(self.parse_cast_expression())
+            }
+            MulExpressionType::Invalid => {
+                unreachable!()
             }
         }
     }

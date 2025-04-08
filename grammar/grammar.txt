@@ -32,12 +32,12 @@
 <array_location> -> <identifier> '[' <expr> ']'
 <location> -> <identifier> | <array_location>
 <expr> -> <or_expr>
-<or_expr> -> {<and_expr> '||' <or_expr>} | <and_expr>
-<and_expr> -> {<eq_expr> '&&' <and_expr>} | <eq_expr>
-<eq_expr> -> {<rel_expr> {'==' | '!='} <eq_expr>} | <rel_expr>
-<rel_expr> -> {<add_expr> {'<' | '<=' | '>' | '>='} <rel_expr>} | <add_expr>
-<add_expr> -> {<mul_expr> {'+' | '-'} <add_expr>} | <mul_expr>
-<mul_expr> -> {<cast_expr> {'*' | '/' | '%'} <mul_expr>} | <cast_expr>
+<or_expr> -> { <or_expr> '||' <and_expr> } | <and_expr>
+<and_expr> -> { <and_expr> '&&' <eq_expr> } | <eq_expr>
+<eq_expr> -> { <eq_expr> {'==' | '!='} <rel_expr> } | <rel_expr>
+<rel_expr> -> { <rel_expr> {'<' | '<=' | '>' | '>='} <add_expr> } | <add_expr>
+<add_expr> -> { <add_expr> {'+' | '-'} <mul_expr> } | <mul_expr>
+<mul_expr> -> { <mul_expr> {'*' | '/' | '%'} <cast_expr> } | <cast_expr>
 <cast_expr> -> <int_cast> | <long_cast> | <unary_expr>
 <unary_expr> -> <numerical_negation> | <logical_negation> | <primary_expr>
 <primary_expr> -> <location> | <method_call> | <literal> | <length> | <parenthesized_expr>
