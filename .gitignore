@@ -3,3 +3,7 @@ outputs/
 test.dcf
 test.out
 **/.DS_Store
+cfg.dot
+*.S
+*.out
+*.dcf
