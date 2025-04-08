@@ -28,3 +28,10 @@ tests/semantics/custom/actual/legal/*
 tests/codegen/public/actual/output/*
 # tests/codegen/custom/actual/asm/*
 tests/codegen/custom/actual/output/*
+
+# tests/codegen/public/actual/asm/*
+tests/codegen/public/actual/output/*
+# tests/codegen/custom/actual/asm/*
+tests/codegen/custom/actual/output/*
+
+# TODO: update once phase 4
