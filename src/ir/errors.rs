@@ -1,5 +1,6 @@
 use crate::ast::types::*;
 use crate::ir::types::*;
+use crate::parser::errors::SyntaxError;
 use std::fmt;
 
 #[derive(Debug)]
@@ -86,6 +87,7 @@ pub enum IrBuilderError {
         location: SourceLocation,
     },
     ArraySizeNotPositiveInteger(SourceLocation),
+    SyntaxError(SyntaxError),
 }
 
 impl fmt::Display for IrBuilderError {
@@ -301,6 +303,7 @@ impl fmt::Display for IrBuilderError {
             IrBuilderError::ArraySizeNotPositiveInteger(loc) => {
                 write!(f, "Error at {}: Array size must be a positive integer", loc)
             }
+            IrBuilderError::SyntaxError(e) => e.fmt(f),
         }
     }
 }

@@ -54,6 +54,16 @@
 -   [ ] do we handle out of bounds indexing?
 -   [ ] bring back MethodBody?
 
+## Testing
+
+-   [ ] Operator precedence
+-   [ ] Operator associativity
+-   [ ] Arrays
+-   [ ] Global vs local
+-   [ ] Reads
+-   [ ] Writes
+-   [ ] Compound reads/writes
+
 # Dataflow
 
 -   [ ] Update gitignore once test folder layout finalized
@@ -68,4 +78,5 @@
 
 # Command-line interface
 
--   [ ] DRY out main.rs
+-   [x] DRY out main.rs
+-   [ ] `--debug` flag?

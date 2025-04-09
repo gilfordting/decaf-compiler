@@ -31,12 +31,10 @@ tests/semantics/custom/actual/legal/*
 
 # For now, carry on assembly files between commits. But if we just run tests on Athena, we can bypass this
 
-# tests/codegen/public/actual/asm/*
+tests/codegen/public/actual/asm/*
 tests/codegen/public/actual/output/*
-# tests/codegen/custom/actual/asm/*
-tests/codegen/custom/actual/output/*
+tests/codegen/public/actual/stderr/*
 
-# tests/codegen/public/actual/asm/*
-tests/codegen/public/actual/output/*
-# tests/codegen/custom/actual/asm/*
+tests/codegen/custom/actual/asm/*
 tests/codegen/custom/actual/output/*
+tests/codegen/custom/actual/stderr/*

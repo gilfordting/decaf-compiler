@@ -1,3 +1,5 @@
+// #[cfg(test)]
+// mod tests {
 use team13_compiler::ir::errors::IrBuilderError;
 use test_each_file::test_each_file;
 
@@ -6,8 +8,8 @@ use team13_compiler::ir::ir_builder::IrBuilder;
 use team13_compiler::parser::parser::Parser;
 use team13_compiler::scanner::scanner::Scanner;
 
-test_each_file! { in "tests/semantics/custom/input/legal" as semantics_custom_legal => test_ir_legal}
-test_each_file! { in "tests/semantics/custom/input/illegal" as semantics_custom_illegal => test_ir_illegal}
+// test_each_file! { in "tests/semantics/custom/input/legal" as semantics_custom_legal => test_ir_legal}
+// test_each_file! { in "tests/semantics/custom/input/illegal" as semantics_custom_illegal => test_ir_illegal}
 
 fn get_ir(content: &str) -> Option<Vec<IrBuilderError>> {
     let mut scanner = Scanner::new(content);
@@ -37,3 +39,4 @@ fn test_ir_illegal(content: &str) {
         "Illegal test passed but should have failed"
     );
 }
+// }

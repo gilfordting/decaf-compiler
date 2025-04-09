@@ -1,3 +1,5 @@
+use crate::scanner::errors::ScannerError;
+
 #[derive(Debug)]
 pub struct ParserErrorInfo {
     pub line: usize,
@@ -31,6 +33,7 @@ pub enum SyntaxError {
     ExtraneousTokens(ParserErrorInfo),
     UntypedIdentifier(ParserErrorInfo),
     EarlyEndOfFile(ParserErrorInfo),
+    ScannerError(ScannerError),
 }
 
 impl std::fmt::Display for SyntaxError {
@@ -198,6 +201,7 @@ impl std::fmt::Display for SyntaxError {
                     info.line, info.col, info.lexeme
                 )
             }
+            SyntaxError::ScannerError(e) => e.fmt(f),
         }
     }
 }

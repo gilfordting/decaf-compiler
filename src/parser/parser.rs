@@ -2756,12 +2756,16 @@ impl Parser {
         })
     }
 
-    pub fn parse_to_file(&mut self, mut writer: Box<dyn std::io::Write>) {
+    pub fn parse_to_string(&mut self) -> (String, bool) {
+        let mut output = String::new();
         match self.parse_program() {
-            Ok(prog) => writeln!(writer, "{:#?}", prog).unwrap(),
+            Ok(prog) => {
+                output.push_str(&format!("{:#?}\n", prog));
+                (output, false)
+            }
             Err(e) => {
-                writeln!(writer, "Error: {}", e).unwrap();
-                std::process::exit(1);
+                output.push_str(&format!("Parser error: {}\n", e));
+                (output, true)
             }
         }
     }
