@@ -8,6 +8,8 @@
 # AST
 
 -   [x] Remove hack for left-associativity
+-   [ ] Turn NumericalNegate(literal) into literal with negative value
+    -   [ ] and add a test for it
 
 # IR, semantic checker
 
