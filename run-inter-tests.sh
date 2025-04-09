@@ -33,7 +33,7 @@ for dir in "${ILLEGAL_DIRS[@]}"; do
     echo "Illegal tests: $dir"
 done
 
-# Check if directories exist
+# Check if directories exist and create output directories if needed
 for dir in "${LEGAL_DIRS[@]}"; do
     if [ ! -d "$dir" ]; then
         echo -e "${RED}Legal tests directory not found: $dir${NC}"
@@ -44,6 +44,14 @@ for dir in "${ILLEGAL_DIRS[@]}"; do
     if [ ! -d "$dir" ]; then
         echo -e "${RED}Illegal tests directory not found: $dir${NC}"
     fi
+done
+
+for dir in "${LEGAL_OUTPUT_DIRS[@]}"; do
+    mkdir -p "$dir"
+done
+
+for dir in "${ILLEGAL_OUTPUT_DIRS[@]}"; do
+    mkdir -p "$dir"
 done
 
 # Count total and failed tests
@@ -72,13 +80,14 @@ run_test() {
 
 # Process legal test files (should pass)
 echo -e "\nTesting legal programs..."
-for legal_dir in "${LEGAL_DIRS[@]}"; do
+for i in "${!LEGAL_DIRS[@]}"; do
+    legal_dir="${LEGAL_DIRS[$i]}"
     for test_file in "$legal_dir"/*.dcf; do
         if [ -f "$test_file" ]; then
             TOTAL=$((TOTAL + 1))
             base_name=$(basename "$test_file" .dcf)
             test_type=$(echo "$legal_dir" | cut -d'/' -f3)
-            output_dir="${OUTPUT_DIRS[0]}/legal"
+            output_dir="${OUTPUT_DIRS[$i]}/legal"
             
             echo "Running test: $test_type/$base_name"
             # Run the test with warnings suppressed
@@ -99,13 +108,14 @@ done
 
 # Process illegal test files (should fail)
 echo -e "\nTesting illegal programs..."
-for illegal_dir in "${ILLEGAL_DIRS[@]}"; do
+for i in "${!ILLEGAL_DIRS[@]}"; do
+    illegal_dir="${ILLEGAL_DIRS[$i]}"
     for test_file in "$illegal_dir"/*.dcf; do
         if [ -f "$test_file" ]; then
             TOTAL=$((TOTAL + 1))
             base_name=$(basename "$test_file" .dcf)
             test_type=$(echo "$illegal_dir" | cut -d'/' -f3)
-            output_dir="${OUTPUT_DIRS[0]}/illegal"
+            output_dir="${OUTPUT_DIRS[$i]}/illegal"
             
             echo "Running test: $test_type/$base_name"
             # Run the test with warnings suppressed

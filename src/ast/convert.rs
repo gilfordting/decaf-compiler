@@ -540,26 +540,48 @@ impl AstGeneration for NegationExpr {
             // If the negation operates directly on a literal, modify the literal directly
             NegationExpr::Numerical(e) => match *e.val.clone() {
                 UnaryExpression::PrimaryExpression(PrimaryExpression::Literal(Literal::Int(i))) => {
-                    let raw_str = format!("-{}", i.token.lexeme);
-                    AstExpression::Literal(AstLiteral::Int {
-                        raw_str,
-                        location: SourceLocation {
-                            line: e.negation.line,
-                            column: e.negation.column,
-                        },
-                    })
+                    if i.token.lexeme.starts_with('-') {
+                        AstExpression::Negation {
+                            op: AstNegationType::Numerical,
+                            expr: Box::new(e.val.to_ast()),
+                            location: SourceLocation {
+                                line: e.negation.line,
+                                column: e.negation.column,
+                            },
+                        }
+                    } else {
+                        let raw_str = format!("-{}", i.token.lexeme);
+                        AstExpression::Literal(AstLiteral::Int {
+                            raw_str,
+                            location: SourceLocation {
+                                line: e.negation.line,
+                                column: e.negation.column,
+                            },
+                        })
+                    }
                 }
                 UnaryExpression::PrimaryExpression(PrimaryExpression::Literal(Literal::Long(
                     l,
                 ))) => {
-                    let raw_str = format!("-{}", l.token.lexeme);
-                    AstExpression::Literal(AstLiteral::Long {
-                        raw_str,
-                        location: SourceLocation {
-                            line: e.negation.line,
-                            column: e.negation.column,
-                        },
-                    })
+                    if l.token.lexeme.starts_with('-') {
+                        AstExpression::Negation {
+                            op: AstNegationType::Numerical,
+                            expr: Box::new(e.val.to_ast()),
+                            location: SourceLocation {
+                                line: e.negation.line,
+                                column: e.negation.column,
+                            },
+                        }
+                    } else {
+                        let raw_str = format!("-{}", l.token.lexeme);
+                        AstExpression::Literal(AstLiteral::Long {
+                            raw_str,
+                            location: SourceLocation {
+                                line: e.negation.line,
+                                column: e.negation.column,
+                            },
+                        })
+                    }
                 }
                 // Otherwise, do regular processing
                 _ => AstExpression::Negation {

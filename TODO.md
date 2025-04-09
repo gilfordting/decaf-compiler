@@ -10,7 +10,10 @@
 -   [x] Remove hack for left-associativity
 -   [x] Turn NumericalNegate(literal) into literal with negative value
     -   [x] and change the semantic checker to undo any hacking
-    -   [ ] range check should still pass (fix legal-17)
+    -   [x] range check should still pass (fix legal-17)
+        -   [x] if there are multiple negations like 2 - - - - -3, it should still work
+        -   [x] even if this causes overflow, it's still semantically valid? change ir_builder
+            -   note: deleted special case handling and checking of negation overflow
 
 # IR, semantic checker
 
