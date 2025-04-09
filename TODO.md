@@ -10,7 +10,7 @@
 -   [x] Remove hack for left-associativity
 -   [x] Turn NumericalNegate(literal) into literal with negative value
     -   [x] and change the semantic checker to undo any hacking
-    -   [x] range check should still pass
+    -   [ ] range check should still pass (fix legal-17)
 
 # IR, semantic checker
 

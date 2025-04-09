@@ -1,0 +1,7 @@
+// cannot do long cast on bool
+void main() {
+bool a;
+int b;
+
+b = long(a);
+}

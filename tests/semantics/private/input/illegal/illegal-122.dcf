@@ -1,0 +1,7 @@
+
+void main() {
+    long a;
+    long b;
+
+    b = int(a);
+}

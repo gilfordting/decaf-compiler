@@ -21,6 +21,8 @@ tests/scanner/custom/actual/legal/*
 
 tests/semantics/public/actual/illegal/*
 tests/semantics/public/actual/legal/*
+tests/semantics/private/actual/illegal/*
+tests/semantics/private/actual/legal/*
 tests/semantics/custom/actual/illegal/*
 tests/semantics/custom/actual/legal/*
 

@@ -1,0 +1,7 @@
+void main(){
+    int a;
+    int b;
+
+    // int casts of int are legal (despite doing nothing)
+    b = int(a);
+}
