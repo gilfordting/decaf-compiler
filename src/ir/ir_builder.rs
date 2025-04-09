@@ -1799,13 +1799,15 @@ impl IrBuilder {
         is_long: bool,
         location: &SourceLocation,
     ) -> Result<IrValue, IrBuilderError> {
-        if is_long {
-            // Handle long integer
-            let num_str = raw_str.trim_end_matches('L');
-
-            // Check for hex literals
-            if num_str.starts_with("0x") || num_str.starts_with("0X") {
-                match i64::from_str_radix(&num_str[2..], 16) {
+        // Assert that long integers end with 'L'
+        println!("{}", raw_str);
+        assert!(!is_long || raw_str.ends_with('L'));
+        let num_str = raw_str.trim_end_matches('L');
+        // Check for hex literals
+        if let Some(prefix_pos) = num_str.find("0x") {
+            let hex_str = format!("{}{}", &num_str[..prefix_pos], &num_str[prefix_pos + 2..]);
+            if is_long {
+                match i64::from_str_radix(&hex_str, 16) {
                     Ok(value) => Ok(IrValue::Long(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
                         value: raw_str.to_string(),
@@ -1814,7 +1816,18 @@ impl IrBuilder {
                     }),
                 }
             } else {
-                // For decimal literals
+                match i32::from_str_radix(&hex_str, 16) {
+                    Ok(value) => Ok(IrValue::Int(value)),
+                    Err(_) => Err(IrBuilderError::IntegerOutOfRange {
+                        value: raw_str.to_string(),
+                        typ: IrVarType::Int,
+                        location: location.clone(),
+                    }),
+                }
+            }
+        } else {
+            // For decimal literals
+            if is_long {
                 match num_str.parse::<i64>() {
                     Ok(value) => Ok(IrValue::Long(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
@@ -1823,22 +1836,8 @@ impl IrBuilder {
                         location: location.clone(),
                     }),
                 }
-            }
-        } else {
-            // Handle int integer
-            // Check for hex literals
-            if raw_str.starts_with("0x") || raw_str.starts_with("0X") {
-                match i32::from_str_radix(&raw_str[2..], 16) {
-                    Ok(value) => Ok(IrValue::Int(value)),
-                    Err(_) => Err(IrBuilderError::IntegerOutOfRange {
-                        value: raw_str.to_string(),
-                        typ: IrVarType::Int,
-                        location: location.clone(),
-                    }),
-                }
             } else {
-                // For decimal literals
-                match raw_str.parse::<i32>() {
+                match num_str.parse::<i32>() {
                     Ok(value) => Ok(IrValue::Int(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
                         value: raw_str.to_string(),
@@ -1848,6 +1847,34 @@ impl IrBuilder {
                 }
             }
         }
+
+        // if is_long {
+        //     // Handle long integer
+        //     let num_str = raw_str.trim_end_matches('L');
+        // } else {
+        //     // Check for hex literals
+        //     if let Some(prefix_pos) = num_str.find("0x") {
+        //         let hex_str = format!("{}{}", &num_str[..prefix_pos], &num_str[prefix_pos + 2..]);
+        //         match i32::from_str_radix(&hex_str, 16) {
+        //             Ok(value) => Ok(IrValue::Int(value)),
+        //             Err(_) => Err(IrBuilderError::IntegerOutOfRange {
+        //                 value: raw_str.to_string(),
+        //                 typ: IrVarType::Int,
+        //                 location: location.clone(),
+        //             }),
+        //         }
+        //     } else {
+        //         // For decimal literals
+        //         match num_str.parse::<i32>() {
+        //             Ok(value) => Ok(IrValue::Int(value)),
+        //             Err(_) => Err(IrBuilderError::IntegerOutOfRange {
+        //                 value: raw_str.to_string(),
+        //                 typ: IrVarType::Int,
+        //                 location: location.clone(),
+        //             }),
+        //         }
+        //     }
+        // }
     }
 
     // Helper function to check if negation would cause overflow

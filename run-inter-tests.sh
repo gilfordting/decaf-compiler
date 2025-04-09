@@ -3,6 +3,7 @@
 # Colors for output
 GREEN='\033[0;32m'
 RED='\033[0;31m'
+BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Directory containing test files
@@ -56,7 +57,7 @@ run_test() {
     local output_dir=$2
     local base_name=$(basename "$test_file" .dcf)
     local output_file="$output_dir/$base_name.out"
-    target/debug/team13_compiler -t inter "$test_file" -o "$output_file" > /dev/null 2> /dev/null
+    target/debug/team13_compiler -t inter "$test_file" -o "$output_file" 2>&1
     return $?
 }
 
@@ -125,4 +126,4 @@ if [ $FAILED -gt 0 ]; then
     exit 1
 fi
 
-exit 0 
+exit 0

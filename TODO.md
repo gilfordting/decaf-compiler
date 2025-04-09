@@ -8,8 +8,9 @@
 # AST
 
 -   [x] Remove hack for left-associativity
--   [ ] Turn NumericalNegate(literal) into literal with negative value
-    -   [ ] and add a test for it
+-   [x] Turn NumericalNegate(literal) into literal with negative value
+    -   [x] and change the semantic checker to undo any hacking
+    -   [x] range check should still pass
 
 # IR, semantic checker
 
