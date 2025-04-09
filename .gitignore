@@ -1,8 +1,11 @@
-target/
-outputs/
-test.dcf
-test.out
+# Ignore files with no file extensions (binary executables)
+*
+!*.*
+!*/
+
+# Ignore Mac files, cargo compile folder, CFG visualization, temp assembly files, temp output files, temp Decaf files
 **/.DS_Store
+target/
 cfg.dot
 /*.S
 /*.out
@@ -25,6 +28,8 @@ tests/semantics/private/actual/illegal/*
 tests/semantics/private/actual/legal/*
 tests/semantics/custom/actual/illegal/*
 tests/semantics/custom/actual/legal/*
+
+# For now, carry on assembly files between commits. But if we just run tests on Athena, we can bypass this
 
 # tests/codegen/public/actual/asm/*
 tests/codegen/public/actual/output/*
