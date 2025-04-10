@@ -2,7 +2,7 @@ import printf;
 
 void main() {
     int x[1];
-    // Single array write and read.
+    // Single set of array accesses (read/write).
     x[0] = 0;
-    printf("Index 0 is %d\n, expected %d", x[0], 0);
+    printf("Index 0 is %d, expected %d\n", x[0], 0);
 }
