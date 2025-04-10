@@ -1,0 +1,7 @@
+import printf;
+
+void main() {
+    // Odd-length array to break stack pointer alignment
+    int x[5];
+    printf("wassup dawg\n");
+}

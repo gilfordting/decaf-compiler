@@ -99,9 +99,10 @@
     -   [x] Return values
     -   [ ] Accessing variables before/after function call (try to break caller/callee saved registers)
 -   [ ] Stack pointer alignment
-    -   [ ] Odd/even number of variables
-    -   [ ] Local variable allocations
-    -   [ ] Stack arguments, > 6
+    -   [x] Odd number of variables:
+        -   [x] Local variable allocations
+        -   [x] Local arrays
+    -   [x] Stack arguments, > 6
     -   [ ] Caller and callee-saved registers
     -   [ ] Different variable types
     -   [ ] Nested function calls
