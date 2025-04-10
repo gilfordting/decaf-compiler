@@ -45,6 +45,11 @@ fn outputs_equivalent(actual: &str, expected: &str) -> bool {
 }
 
 fn test_scanner(path: &Path) {
+    // Skip .gitkeep files
+    if path.file_name().unwrap() == ".gitkeep" {
+        return;
+    }
+
     let content = fs::read_to_string(path).expect("Failed to read input file");
     let scanner_output = get_scanner_output(&content);
 

@@ -14,6 +14,11 @@ fn get_parse_output(content: &str) -> (String, bool) {
 }
 
 fn test_parse_legal(path: &Path) {
+    // Skip .gitkeep files
+    if path.file_name().unwrap() == ".gitkeep" {
+        return;
+    }
+
     let content = fs::read_to_string(path).expect("Failed to read input file");
     let (parse_output, has_errors) = get_parse_output(&content);
     let output_path = path
@@ -27,6 +32,11 @@ fn test_parse_legal(path: &Path) {
 }
 
 fn test_parse_illegal(path: &Path) {
+    // Skip .gitkeep files
+    if path.file_name().unwrap() == ".gitkeep" {
+        return;
+    }
+
     let content = fs::read_to_string(path).expect("Failed to read input file");
     let (parse_output, has_errors) = get_parse_output(&content);
     let output_path = path

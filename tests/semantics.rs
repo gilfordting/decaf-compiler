@@ -16,6 +16,11 @@ fn get_ir(content: &str) -> (String, bool) {
 }
 
 fn test_ir_legal(path: &Path) {
+    // Skip .gitkeep files
+    if path.file_name().unwrap() == ".gitkeep" {
+        return;
+    }
+
     let content = fs::read_to_string(path).expect("Failed to read input file");
     let (ir_outputs, has_errors) = get_ir(&content);
     let output_path = path
@@ -29,6 +34,11 @@ fn test_ir_legal(path: &Path) {
 }
 
 fn test_ir_illegal(path: &Path) {
+    // Skip .gitkeep files
+    if path.file_name().unwrap() == ".gitkeep" {
+        return;
+    }
+
     let content = fs::read_to_string(path).expect("Failed to read input file");
     let (ir_outputs, has_errors) = get_ir(&content);
     let output_path = path

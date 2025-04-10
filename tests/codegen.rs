@@ -9,6 +9,11 @@ test_each_path! { in "tests/codegen/public/input" as assembly_codegen_public => 
 test_each_path! { in "tests/codegen/private/input" as assembly_codegen_private => test_codegen }
 
 fn test_codegen(path: &Path) {
+    // Skip .gitkeep files
+    if path.file_name().unwrap() == ".gitkeep" {
+        return;
+    }
+
     // Read input file
     let content = fs::read_to_string(path).expect("Failed to read input file");
 
