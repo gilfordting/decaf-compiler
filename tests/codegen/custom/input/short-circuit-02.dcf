@@ -1,0 +1,16 @@
+import printf;
+
+bool fail(bool b) {
+    printf("INCORRECT -- short-circuiting failed\n");
+    return b;
+}
+
+// || operator should implement short-circuiting semantics.
+
+void main() {
+    if (true || fail(false)) {
+        printf("correct only if this is the only statement\n");
+    } else {
+        printf("|| not working correctly\n");
+    }
+}
