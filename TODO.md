@@ -59,14 +59,21 @@
 -   [ ] bring back MethodBody?
 
 ## Testing
-
--   [ ] Operator precedence
--   [ ] Operator associativity
--   [ ] Arrays
--   [ ] Global vs local
--   [ ] Reads
--   [ ] Writes
--   [ ] Compound reads/writes
+-   [x] Operators
+    -   [x] Logical
+    -   [x] Numerical
+    -   [x] Operator precedence
+    -   [x] Operator associativity
+-   [x] Arrays
+    -   [x] Global vs local
+    -   [x] Reads
+    -   [x] Writes
+    -   [x] Compound reads/writes
+-   [x] Binary logical operators
+-   [x] Relational operators
+-   [x] Basic loops
+-   [x] Loops with (nested) breaks and continues
+-   [ ] Long literals
 -   [ ] test stuff in err/
 
 # Dataflow

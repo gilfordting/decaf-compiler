@@ -1,0 +1,15 @@
+import printf;
+
+void main() {
+    int x[3];
+    x[0] = 0;
+    x[1] = 1;
+    x[2] = 2;
+    // Multiple sets of compound local array accesses.
+    x[0] = x[2]; // x[0] = 2
+    x[2] = x[1]; // x[2] = 1
+    x[1] = x[0]; // x[1] = 2
+    printf("x[0] is %d, expected %d\n", x[0], 2);
+    printf("x[1] is %d, expected %d\n", x[1], 2);
+    printf("x[2] is %d, expected %d\n", x[2], 1);
+}

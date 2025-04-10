@@ -1,0 +1,9 @@
+import printf;
+
+void main() {
+    // Test math operator precedence
+    int x;
+
+    x = 5 - 3 * 4 + 6 / 3 + 8 + 1 % 5;
+    printf("Result should be 4; got %d\n", x);
+}

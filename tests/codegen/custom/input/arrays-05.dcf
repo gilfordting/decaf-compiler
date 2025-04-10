@@ -1,0 +1,12 @@
+import printf;
+
+int x[3];
+void main() {
+    // Multiple sets of global array accesses (read/write).
+    x[0] = 0;
+    x[1] = 1;
+    x[2] = 2;
+    printf("Index 0 is %d, expected %d\n", x[0], 0);
+    printf("Index 1 is %d, expected %d\n", x[1], 1);
+    printf("Index 2 is %d, expected %d\n", x[2], 2);
+}

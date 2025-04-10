@@ -2,7 +2,7 @@ import printf;
 
 void main() {
     int x[3];
-    // Multiple sets of array accesses (read/write).
+    // Multiple sets of local array accesses (read/write).
     x[0] = 0;
     x[1] = 1;
     x[2] = 2;
