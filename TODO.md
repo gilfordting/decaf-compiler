@@ -78,11 +78,14 @@
     -   [x] Reads
     -   [x] Writes
     -   [x] Compound reads/writes
+-   [ ] Function calls
+    -   [ ] Number of arguments
+    -   [ ]
 -   [x] Binary logical operators
 -   [x] Relational operators
 -   [x] Basic loops
 -   [x] Loops with (nested) breaks and continues
--   [ ] test stuff in err/
+-   [ ] test stuff in error/ (runtime errors)
 
 # Dataflow
 
