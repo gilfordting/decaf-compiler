@@ -31,6 +31,13 @@ impl CfgIrLiteral {
         let value = match self.value {
             IrValue::Int(val) => val as i64,
             IrValue::Long(val) => val,
+            IrValue::Bool(val) => {
+                if val {
+                    1
+                } else {
+                    0
+                }
+            }
             _ => panic!(
                 "Only int and long literals can be converted to immediates, but got {:#?}",
                 self
@@ -40,6 +47,7 @@ impl CfgIrLiteral {
             size: match self.var_type {
                 IrVarType::Int => ImmediateSize::Int,
                 IrVarType::Long => ImmediateSize::Long,
+                IrVarType::Bool => ImmediateSize::Int,
                 _ => panic!(
                     "Only int and long literals can be converted to immediates, but got {:#?}",
                     self
