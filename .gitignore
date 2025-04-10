@@ -29,10 +29,29 @@ tests/semantics/custom/actual/legal/*
 
 # For now, carry on assembly files between commits. But if we just run tests on Athena, we can bypass this
 
-tests/codegen/public/actual/asm/*
-tests/codegen/public/actual/output/*
-tests/codegen/public/actual/stderr/*
-
 tests/codegen/custom/actual/asm/*
+!tests/codegen/custom/actual/asm/.gitkeep
+tests/codegen/custom/actual/exe/*
+!tests/codegen/custom/actual/exe/.gitkeep
 tests/codegen/custom/actual/output/*
+!tests/codegen/custom/actual/output/.gitkeep
 tests/codegen/custom/actual/stderr/*
+!tests/codegen/custom/actual/stderr/.gitkeep
+
+tests/codegen/public/actual/asm/*
+!tests/codegen/public/actual/asm/.gitkeep
+tests/codegen/public/actual/exe/*
+!tests/codegen/public/actual/exe/.gitkeep
+tests/codegen/public/actual/output/*
+!tests/codegen/public/actual/output/.gitkeep
+tests/codegen/public/actual/stderr/*
+!tests/codegen/public/actual/stderr/.gitkeep
+
+tests/codegen/private/actual/asm/*
+!tests/codegen/private/actual/asm/.gitkeep
+tests/codegen/private/actual/exe/*
+!tests/codegen/private/actual/exe/.gitkeep
+tests/codegen/private/actual/output/*
+!tests/codegen/private/actual/output/.gitkeep
+tests/codegen/private/actual/stderr/*
+!tests/codegen/private/actual/stderr/.gitkeep

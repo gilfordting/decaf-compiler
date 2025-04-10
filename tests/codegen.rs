@@ -19,28 +19,20 @@ fn test_codegen(path: &Path) {
     let compiler = Compiler::new(content);
     let assembly_result = compiler.assemble();
 
-    // Get parent directory (input) and grandparent (custom/public/private)
-    let parent_dir = path.parent().unwrap();
-    let test_dir = parent_dir.parent().unwrap();
+    let input_dir = path.parent().unwrap(); // tests/codegen/{set}/input
+    let test_set_dir = input_dir.parent().unwrap(); // tests/codegen/{set}
+    let actual_dir = test_set_dir.join("actual");
 
     // Create paths for output files
-    let asm_path = test_dir.join("asm").join(format!("{}.S", base_name));
-    let exe_path = test_dir.join("exe").join(base_name);
-    let output_path = test_dir
+    let asm_path = actual_dir.join("asm").join(format!("{}.S", base_name));
+    let exe_path = actual_dir.join("exe").join(base_name);
+    let output_path = actual_dir
         .join("output")
         .join(format!("{}.dcf.out", base_name));
-    let stderr_path = test_dir.join("stderr").join(format!("{}.err", base_name));
+    let stderr_path = actual_dir.join("stderr").join(format!("{}.err", base_name));
 
     match assembly_result {
         Ok(assembly) => {
-            // Create directories if they don't exist
-            fs::create_dir_all(asm_path.parent().unwrap()).expect("Failed to create asm directory");
-            fs::create_dir_all(exe_path.parent().unwrap()).expect("Failed to create exe directory");
-            fs::create_dir_all(output_path.parent().unwrap())
-                .expect("Failed to create output directory");
-            fs::create_dir_all(stderr_path.parent().unwrap())
-                .expect("Failed to create stderr directory");
-
             // Write assembly file
             fs::write(&asm_path, assembly).expect("Failed to write assembly file");
 
@@ -68,24 +60,20 @@ fn test_codegen(path: &Path) {
             fs::write(&stderr_path, output.stderr).expect("Failed to write stderr");
 
             // Compare with expected output
-            let expected_output_path = test_dir
-                .join("expected")
+            let expected_output_path = test_set_dir
+                .join("output")
                 .join(format!("{}.dcf.out", base_name));
 
-            if expected_output_path.exists() {
-                let expected_output = fs::read_to_string(&expected_output_path)
-                    .expect("Failed to read expected output");
-                let actual_output =
-                    fs::read_to_string(&output_path).expect("Failed to read actual output");
-                assert_eq!(
-                    actual_output, expected_output,
-                    "Output does not match expected"
-                );
-            }
+            let expected_output =
+                fs::read_to_string(&expected_output_path).expect("Failed to read expected output");
+            let actual_output =
+                fs::read_to_string(&output_path).expect("Failed to read actual output");
+            assert_eq!(
+                actual_output, expected_output,
+                "Output does not match expected"
+            );
         }
         Err(e) => {
-            fs::create_dir_all(stderr_path.parent().unwrap())
-                .expect("Failed to create stderr directory");
             fs::write(&stderr_path, e).expect("Failed to write stderr");
         }
     }
