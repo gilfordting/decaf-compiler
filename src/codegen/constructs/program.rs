@@ -32,11 +32,9 @@ impl AssembleBlock for CfgBlockProcessed {
     ) -> (CodeBlock, usize, AsmLookupTable, bool) {
         let mut table = table.clone();
         let mut instructions = Vec::new();
-        let mut num_alloc = num_alloc_cumulative; // Keep track of number of allocations
+        let mut num_alloc = num_alloc_cumulative; // Keep track of number of times allocate_* was called on the table
 
         let is_func = self.block_index == self.method_index;
-
-        // println!("In block {}", self.block_index);
 
         if is_func {
             // First, perform the pre-call ritual
@@ -107,9 +105,11 @@ impl AssembleBlock for CfgBlockProcessed {
             table.allocate_dummy_var();
             num_vars += 1;
             num_alloc += 1;
+            // Don't actually need any push instructions, because we don't need to do anything with the allocated space.
         }
 
         // Only bother with stack management if there are a nonzero number of variables
+        let mut stack_args = Vec::new(); // Will only end up with stuff if is a function
         if num_vars > 0 {
             // Allocate space on the stack, decrementing the stack pointer
             instructions.push(Instruction::Comment(format!(
@@ -128,7 +128,13 @@ impl AssembleBlock for CfgBlockProcessed {
             }
 
             // All argument values must end up on the stack, so we need to explicitly move them
+            // The first 6 go in order, and the next ones are in *reverse*.
             for (i, arg_name) in args.iter().enumerate() {
+                if i == 0 {
+                    instructions.push(Instruction::Comment(String::from(
+                        "move arguments from registers to the stack",
+                    )))
+                }
                 if i < ARGUMENT_REGISTERS.len() {
                     // Move arguments from the first 6 registers to their stack locations
                     instructions.extend(Instruction::move_sequence(
@@ -136,42 +142,52 @@ impl AssembleBlock for CfgBlockProcessed {
                         table.get_num_var_location(arg_name.clone()),
                     ));
                 } else {
-                    // Arguments beyond the 6th were pushed onto the stack, with the first one topmost; must read from *original* stack position and move to new allocated position
-                    let num_stack_args = args.len() - NUM_REG_VARS;
-                    let stack_arg_index = i - NUM_REG_VARS;
-
-                    // TODO past Phase 3: get rid of 8
-                    let base_offset_bytes = (num_vars * 8) as i32; // This is how much the stack pointer was decremented by, so we need to add this back to get to the base frame before stack space allocation
-                    let arg_offset = (num_stack_args - 1) - stack_arg_index; // the 0th stack argument has the greatest offset, since the stack grows top down
-
-                    // We add 3 to arg_offset because:
-                    // the function args were passed in, and then `call` and pre-call ritual added another 16 bytes
-                    // and then if there were an odd number of function arguments, we know we pushed another dummy variable on
-                    let extra_offset = 2 + if args.len() % 2 == 1 { 1 } else { 0 };
-                    let arg_offset_bytes = ((arg_offset + extra_offset) * 8) as i32;
-
-                    let source =
-                        InstOpValue::make_stack_variable(base_offset_bytes + arg_offset_bytes);
-                    let dest = table.get_num_var_location(arg_name.clone());
-                    instructions.extend(Instruction::move_sequence(source, dest));
+                    stack_args.push(arg_name.clone());
                 }
             }
-            // For each variable, print out the location the table returns; do this for args, local_vars, local_arrays (base address)
-            instructions.push(Instruction::Comment(format!(
-                "variable locations: args={:?}, locals={:?}, arrays={:?}",
-                args.iter()
-                    .map(|arg| (arg, table.get_num_var_location(arg.clone()).to_x86()))
-                    .collect::<Vec<_>>(),
-                local_vars
-                    .iter()
-                    .map(|var| (var, table.get_num_var_location(var.clone()).to_x86()))
-                    .collect::<Vec<_>>(),
-                local_arrays
-                    .iter()
-                    .map(|(name, _)| (name, table.get_num_var_location(name.clone()).to_x86()))
-                    .collect::<Vec<_>>()
-            )));
         }
+
+        instructions.push(Instruction::Comment(String::from(
+            "moving stack arguments to their new stack location",
+        )));
+        for (i, arg_name) in stack_args.iter().rev().enumerate() {
+            // Arguments beyond the 6th were pushed onto the stack, with the last one topmost; must read from *original* stack position and move to new allocated position. Local variables already allocated a position
+
+            // we need an offset of -16 to start with, because %rsp had `call` and then pre-call ritual
+            let base_offset_bytes: i32 = 16;
+            let arg_offset_bytes = base_offset_bytes + 8 * i as i32; // Offset from the *original* stack pointer at the very beginning of the method
+            let total_offset_bytes = arg_offset_bytes + 8 * num_vars as i32;
+
+            // // TODO past Phase 3: get rid of 8
+            // let base_offset_bytes = (num_vars * 8) as i32; // This is how much the stack pointer was decremented by, so we need to add this back to get to the base frame before stack space allocation
+            // let arg_offset = (num_stack_args - 1) - stack_arg_index; // the 0th stack argument has the greatest offset, since the stack grows top down
+
+            // // We add 3 to arg_offset because:
+            // // the function args were passed in, and then `call` and pre-call ritual added another 16 bytes
+            // // and then if there were an odd number of function arguments, we know we pushed another dummy variable on
+            // let extra_offset = 2 + if args.len() % 2 == 1 { 1 } else { 0 };
+            // let arg_offset_bytes = ((arg_offset + extra_offset) * 8) as i32;
+
+            let source = InstOpValue::make_stack_variable(total_offset_bytes);
+            let dest = table.get_num_var_location(arg_name.clone());
+            instructions.extend(Instruction::move_sequence(source, dest));
+        }
+
+        // For each variable, print out the location the table returns; do this for args, local_vars, local_arrays (base address)
+        instructions.push(Instruction::Comment(format!(
+            "variable locations: args={:?}, locals={:?}, arrays={:?}",
+            args.iter()
+                .map(|arg| (arg, table.get_num_var_location(arg.clone()).to_x86()))
+                .collect::<Vec<_>>(),
+            local_vars
+                .iter()
+                .map(|var| (var, table.get_num_var_location(var.clone()).to_x86()))
+                .collect::<Vec<_>>(),
+            local_arrays
+                .iter()
+                .map(|(name, _)| (name, table.get_num_var_location(name.clone()).to_x86()))
+                .collect::<Vec<_>>()
+        )));
 
         // Now we iterate over all instructions and aggregate instructions!
         let mut return_found = false;

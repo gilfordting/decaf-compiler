@@ -44,6 +44,7 @@ impl Assemble for CfgIrReturn {
     }
 }
 
+#[derive(Debug, Clone)]
 enum MethodCallArg {
     Variable(String),
     Literal(Immediate),
@@ -139,14 +140,14 @@ fn function_caller_sequence(
             });
             continue;
         }
-        if i == ARGUMENT_REGISTERS.len() {
+        if i == args.len() - 1 {
             instructions.push(Instruction::Comment(format!(
                 "storing {} function arguments on stack",
-                i - ARGUMENT_REGISTERS.len() + 1
+                args.len() - ARGUMENT_REGISTERS.len()
             )));
         }
         // If we have more than 6 arguments, we push them to the stack in REVERSE order.
-        stack_pushes.push(arg);
+        stack_pushes.push(arg.clone());
     }
 
     // Whenever we push onto the stack, we need to allocate a dummy var in the table; this keeps our memory locations consistent with the stack pointer changes from `push` instructions.
@@ -158,6 +159,10 @@ fn function_caller_sequence(
         table.allocate_dummy_var();
         num_stack_pushes += 1;
     }
+    instructions.push(Instruction::Comment(format!(
+        "Being pushed to stack: {:?}",
+        stack_pushes
+    )));
     for arg in stack_pushes.iter().rev() {
         instructions.extend(match arg {
             MethodCallArg::Literal(imm) => {
@@ -168,8 +173,12 @@ fn function_caller_sequence(
                     let string_loc = table.get_string_var_location(var_name.clone());
                     Instruction::push_string_stack(string_loc)
                 } else {
+                    println!("Looking up location of {}", var_name);
                     let var_loc = table.get_num_var_location(var_name.clone());
-                    vec![Instruction::stack_push_from_loc(var_loc)]
+                    vec![
+                        Instruction::Comment(format!("Location is {:?}", var_loc)),
+                        Instruction::stack_push_from_loc(var_loc),
+                    ]
                 }
             }
         });

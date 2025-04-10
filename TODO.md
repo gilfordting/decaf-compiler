@@ -88,6 +88,7 @@
 -   [ ] Stack pointer alignment
     -   [ ] Odd/even number of variables
     -   [ ] Different variable types
+    -   [ ] Nested function calls
 -   [ ] Loops
     -   [x] For loops
     -   [ ] While loops
