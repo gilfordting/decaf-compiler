@@ -278,12 +278,9 @@ impl Instruction {
         Instruction::make_cond_jump(CondCodeReq::Equal, label_name)
     }
 
-    pub fn move_to_arg_reg(source: Location, arg_num: usize) -> Instruction {
+    pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
         assert!(arg_num < 6);
-        Instruction::make_mov(
-            InstOpValue::Writable(source),
-            Location::make_arg_reg(arg_num),
-        )
+        Instruction::make_mov(source, Location::make_arg_reg(arg_num))
     }
 
     pub fn push_stack_dummy() -> Instruction {
@@ -340,6 +337,10 @@ impl Instruction {
 
     pub fn stack_push_from_loc(source: Location) -> Instruction {
         Instruction::stack_push(InstOpValue::Writable(source))
+    }
+
+    pub fn stack_push_immediate(imm: Immediate) -> Instruction {
+        Instruction::stack_push(InstOpValue::Constant(imm))
     }
 
     pub fn stack_pop(dest: Location) -> Instruction {

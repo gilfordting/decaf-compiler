@@ -1,3 +1,8 @@
+use crate::{
+    cfg::types::CfgIrLiteral,
+    ir::types::{IrValue, IrVarType},
+};
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Immediate {
     pub size: ImmediateSize,
@@ -15,6 +20,31 @@ impl Immediate {
     pub fn make_long(value: i64) -> Immediate {
         Immediate {
             size: ImmediateSize::Long,
+            value,
+        }
+    }
+}
+
+impl CfgIrLiteral {
+    // Only valid on Ints and Longs. Assumes that CfgIrLiteral is self-consistent.
+    pub fn to_immediate(&self) -> Immediate {
+        let value = match self.value {
+            IrValue::Int(val) => val as i64,
+            IrValue::Long(val) => val,
+            _ => panic!(
+                "Only int and long literals can be converted to immediates, but got {:#?}",
+                self
+            ),
+        };
+        Immediate {
+            size: match self.var_type {
+                IrVarType::Int => ImmediateSize::Int,
+                IrVarType::Long => ImmediateSize::Long,
+                _ => panic!(
+                    "Only int and long literals can be converted to immediates, but got {:#?}",
+                    self
+                ),
+            },
             value,
         }
     }

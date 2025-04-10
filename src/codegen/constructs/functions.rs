@@ -1,5 +1,6 @@
 use crate::cfg::types::{CfgIrImport, CfgIrMethodCall, CfgIrReturn, CfgIrValue};
 use crate::codegen::traits::Assemble;
+use crate::codegen::types::immediates::Immediate;
 use crate::codegen::types::instructions::InstOpSize;
 use crate::codegen::types::labels::{BlockLabelMapping, Label};
 use crate::codegen::types::locations::{AsmLookupTable, Location};
@@ -43,6 +44,11 @@ impl Assemble for CfgIrReturn {
     }
 }
 
+enum MethodCallArg {
+    Variable(String),
+    Literal(Immediate),
+}
+
 impl Assemble for CfgIrMethodCall {
     fn to_inst_sequence(
         &self,
@@ -55,12 +61,16 @@ impl Assemble for CfgIrMethodCall {
 
         // println!("{:?}", self.args);
 
-        let args: Vec<String> = self
+        let args: Vec<MethodCallArg> = self
             .args
             .iter()
             .map(|arg| match arg {
-                CfgIrValue::Variable(var) => var.name.clone(),
-                _ => unreachable!("All arguments should be variables after CFG linearization"),
+                CfgIrValue::Variable(var) => MethodCallArg::Variable(var.name.clone()),
+                CfgIrValue::Literal(lit) => MethodCallArg::Literal(lit.to_immediate()),
+                _ => panic!(
+                    "All arguments should be variables or literals after CFG linearization, but got {:?}",
+                    arg.clone()
+                ),
             })
             .collect();
         // println!("{:?}", args);
@@ -85,7 +95,7 @@ pub fn function_caller_sequence(
     table: &mut AsmLookupTable,
     func_label: Label,
     dest_location: Option<Location>,
-    args: Vec<String>,
+    args: Vec<MethodCallArg>,
     regs_to_save: Vec<RegisterId>,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
@@ -104,7 +114,7 @@ pub fn function_caller_sequence(
     // Store function arguments in registers and stack
     // If we store stuff on the stack, record how many times we pushed.
     let mut stack_pushes = Vec::new();
-    for (i, var_name) in args.iter().enumerate() {
+    for (i, arg) in args.iter().enumerate() {
         if i < ARGUMENT_REGISTERS.len() {
             if i == 0 {
                 instructions.push(Instruction::Comment(format!(
@@ -112,13 +122,20 @@ pub fn function_caller_sequence(
                     args.len().min(ARGUMENT_REGISTERS.len())
                 )));
             }
-            // Move local variables into argument registers
-            instructions.push(if table.is_string(var_name.clone()) {
-                let string_loc = table.get_string_var_location(var_name.clone());
-                Instruction::load_string_arg_reg(string_loc, i)
-            } else {
-                let var_loc = table.get_num_var_location(var_name.clone());
-                Instruction::move_to_arg_reg(var_loc.clone(), i)
+            // Move variables/immediates into argument registers
+            instructions.push(match arg {
+                MethodCallArg::Literal(imm) => {
+                    Instruction::move_to_arg_reg(InstOpValue::Constant(imm.clone()), i)
+                }
+                MethodCallArg::Variable(var_name) => {
+                    if table.is_string(var_name.clone()) {
+                        let string_loc = table.get_string_var_location(var_name.clone());
+                        Instruction::load_string_arg_reg(string_loc, i)
+                    } else {
+                        let var_loc = table.get_num_var_location(var_name.clone());
+                        Instruction::move_to_arg_reg(InstOpValue::Writable(var_loc.clone()), i)
+                    }
+                }
             });
             continue;
         }
@@ -129,7 +146,7 @@ pub fn function_caller_sequence(
             )));
         }
         // If we have more than 6 arguments, we push them to the stack in REVERSE order.
-        stack_pushes.push(var_name.clone());
+        stack_pushes.push(arg.clone());
     }
 
     // Whenever we push onto the stack, we need to allocate a dummy var in the table; this keeps our memory locations consistent with the stack pointer changes from `push` instructions.
@@ -141,15 +158,21 @@ pub fn function_caller_sequence(
         table.allocate_dummy_var();
         num_stack_pushes += 1;
     }
-    for var_name in stack_pushes.iter().rev() {
-        if table.is_string(var_name.clone()) {
-            let string_loc = table.get_string_var_location(var_name.clone());
-            instructions.extend(Instruction::push_string_stack(string_loc));
-        } else {
-            let var_loc = table.get_num_var_location(var_name.clone());
-            instructions.push(Instruction::stack_push_from_loc(var_loc));
-        }
-        table.allocate_dummy_var();
+    for arg in stack_pushes.iter().rev() {
+        instructions.extend(match arg {
+            MethodCallArg::Literal(imm) => {
+                vec![Instruction::stack_push(InstOpValue::Constant(*imm))]
+            }
+            MethodCallArg::Variable(var_name) => {
+                if table.is_string(var_name.clone()) {
+                    let string_loc = table.get_string_var_location(var_name.clone());
+                    Instruction::push_string_stack(string_loc)
+                } else {
+                    let var_loc = table.get_num_var_location(var_name.clone());
+                    vec![Instruction::stack_push_from_loc(var_loc)]
+                }
+            }
+        });
     }
 
     // If we are using printf, we need to move 0 into %rax.
