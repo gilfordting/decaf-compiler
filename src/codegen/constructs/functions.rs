@@ -159,10 +159,6 @@ fn function_caller_sequence(
         table.allocate_dummy_var();
         num_stack_pushes += 1;
     }
-    instructions.push(Instruction::Comment(format!(
-        "Being pushed to stack: {:?}",
-        stack_pushes
-    )));
     for arg in stack_pushes.iter().rev() {
         instructions.extend(match arg {
             MethodCallArg::Literal(imm) => {
@@ -175,10 +171,7 @@ fn function_caller_sequence(
                 } else {
                     println!("Looking up location of {}", var_name);
                     let var_loc = table.get_num_var_location(var_name.clone());
-                    vec![
-                        Instruction::Comment(format!("Location is {:?}", var_loc)),
-                        Instruction::stack_push_from_loc(var_loc),
-                    ]
+                    vec![Instruction::stack_push_from_loc(var_loc)]
                 }
             }
         });

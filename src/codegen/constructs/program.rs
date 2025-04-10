@@ -113,7 +113,7 @@ impl AssembleBlock for CfgBlockProcessed {
         if num_vars > 0 {
             // Allocate space on the stack, decrementing the stack pointer
             instructions.push(Instruction::Comment(format!(
-                "make space on stack for {} variables: {:?}, {:?}, {:?}",
+                "make space on stack for {} variables; args: {:?}; locals: {:?}; arrays: {:?}",
                 num_vars, args, local_vars, local_arrays
             )));
             instructions.push(Instruction::alloc_stack_var_space(num_vars));
@@ -128,7 +128,6 @@ impl AssembleBlock for CfgBlockProcessed {
             }
 
             // All argument values must end up on the stack, so we need to explicitly move them
-            // The first 6 go in order, and the next ones are in *reverse*.
             for (i, arg_name) in args.iter().enumerate() {
                 if i == 0 {
                     instructions.push(Instruction::Comment(String::from(
@@ -150,7 +149,8 @@ impl AssembleBlock for CfgBlockProcessed {
         instructions.push(Instruction::Comment(String::from(
             "moving stack arguments to their new stack location",
         )));
-        for (i, arg_name) in stack_args.iter().rev().enumerate() {
+        // Because *we are getting called*, the caller already pushed in reverse order; popping in the canonical order is the opposite
+        for (i, arg_name) in stack_args.iter().enumerate() {
             // Arguments beyond the 6th were pushed onto the stack, with the last one topmost; must read from *original* stack position and move to new allocated position. Local variables already allocated a position
 
             // we need an offset of -16 to start with, because %rsp had `call` and then pre-call ritual

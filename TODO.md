@@ -83,10 +83,14 @@
     -   [x] Compound reads/writes
 -   [ ] Function calls
     -   [x] Method parameters/arguments: <= 6, > 6
+    -   [x] number of stack arguments is even vs odd
     -   [x] Return values
     -   [ ] Accessing variables before/after function call (try to break caller/callee saved registers)
 -   [ ] Stack pointer alignment
     -   [ ] Odd/even number of variables
+    -   [ ] Local variable allocations
+    -   [ ] Stack arguments, > 6
+    -   [ ] Caller and callee-saved registers
     -   [ ] Different variable types
     -   [ ] Nested function calls
 -   [ ] Loops
