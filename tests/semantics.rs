@@ -18,7 +18,11 @@ fn get_ir(content: &str) -> (String, bool) {
 fn test_ir_legal(path: &Path) {
     let content = fs::read_to_string(path).expect("Failed to read input file");
     let (ir_outputs, has_errors) = get_ir(&content);
-    let output_path = path.to_str().unwrap().replace("/input/", "/actual/") + ".out";
+    let output_path = path
+        .to_str()
+        .unwrap()
+        .replace("/input/", "/actual/")
+        .replace(".dcf", ".out");
     fs::write(&output_path, ir_outputs).expect("Failed to write output file");
 
     assert!(!has_errors, "Legal test failed but should have passed");
@@ -27,7 +31,11 @@ fn test_ir_legal(path: &Path) {
 fn test_ir_illegal(path: &Path) {
     let content = fs::read_to_string(path).expect("Failed to read input file");
     let (ir_outputs, has_errors) = get_ir(&content);
-    let output_path = path.to_str().unwrap().replace("/input/", "/actual/") + ".out";
+    let output_path = path
+        .to_str()
+        .unwrap()
+        .replace("/input/", "/actual/")
+        .replace(".dcf", ".out");
     fs::write(&output_path, ir_outputs).expect("Failed to write output file");
 
     assert!(has_errors, "Illegal test passed but should have failed");
