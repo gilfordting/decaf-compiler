@@ -194,17 +194,26 @@ fn compare_op_sequence(
     // do cmp on S2 and S1
     instructions.push(Instruction::cmp_rcx_rax());
 
+    let code = match op {
+        IrComparisonOp::LessThan => CondCodeReq::Less,
+        IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
+        IrComparisonOp::GreaterThan => CondCodeReq::Greater,
+        IrComparisonOp::GreaterThanEqual => CondCodeReq::GreaterEqual,
+        IrComparisonOp::Equal => CondCodeReq::Equal,
+        IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
+    };
+
     // Based on the comparison flags, cmov 1 into the dest location
     instructions.extend(Instruction::cmov_sequence(
-        match op {
-            IrComparisonOp::LessThan => CondCodeReq::Less,
-            IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
-            IrComparisonOp::GreaterThan => CondCodeReq::Greater,
-            IrComparisonOp::GreaterThanEqual => CondCodeReq::GreaterEqual,
-            IrComparisonOp::Equal => CondCodeReq::Equal,
-            IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
-        },
+        code,
         InstOpValue::make_immediate(1),
+        dest_location.clone(),
+        unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
+    ));
+    // And again based on the comparison flags, cmov{opposite code} 0 into the dest location
+    instructions.extend(Instruction::cmov_sequence(
+        code.opposite(),
+        InstOpValue::make_immediate(0),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
