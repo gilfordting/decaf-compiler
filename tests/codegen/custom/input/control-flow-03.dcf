@@ -1,0 +1,22 @@
+import printf;
+
+void main() {
+    int i;
+    for (i = 0; i < 5; i++) {
+        while (true) {
+            if (true) {
+                printf("Loop iteration %d\n", i);
+                if (true) {
+                    break;
+                }
+                // should never get here
+                printf("Unexpected true-false branch\n");
+                continue;
+            } else {
+                // should never get here
+                printf("Unexpected false branch\n");
+                continue;
+            }
+        }
+    }
+}

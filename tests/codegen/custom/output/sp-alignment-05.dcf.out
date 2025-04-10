@@ -1,0 +1,5 @@
+inside func1
+inside func2 after calling func1
+inside func3 after calling func2
+inside func4 after calling func3
+inside main after calling func4

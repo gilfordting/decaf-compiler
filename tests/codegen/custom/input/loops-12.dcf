@@ -1,0 +1,15 @@
+import printf;
+
+void main() {
+    // Doubly nested while loops.
+    int i, j;
+    i = 1;
+    j = 25;
+    while (i < j) {
+        while (i + j >= 25) {
+            printf("i is %d and j is %d\n", i, j);
+            j--;
+        }
+        i *= 2;
+    }
+}

@@ -104,14 +104,16 @@
         -   [x] Local arrays
     -   [x] Stack arguments, > 6
     -   [ ] Caller and callee-saved registers
-    -   [ ] Different variable types
-    -   [ ] Nested function calls
--   [ ] Loops
-    -   [x] For loops
-    -   [ ] While loops
-    -   [x] Breaks and continues, different nesting levels
--   [ ] If-statements
-    -   [ ] Nesting level
+    -   [x] Different variable types
+    -   [x] Nested function calls
+-   [ ] Control flow
+    -   [x] Loops
+        -   [x] For loops
+        -   [x] While loops
+        -   [x] Breaks and continues, different nesting levels
+    -   [ ] If-statements
+        -   [ ] Nesting level
+    -   [ ] Unreachable breaks and continues
 -   [ ] len
 -   [ ] cast
 -   [ ] test stuff in error/ (runtime errors)

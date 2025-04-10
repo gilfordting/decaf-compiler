@@ -1,0 +1,9 @@
+import printf;
+
+void main() {
+    // Multiple different variable types
+    int x;
+    long y;
+    bool z;
+    printf("should have no issues\n");
+}
