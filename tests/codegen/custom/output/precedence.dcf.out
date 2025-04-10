@@ -1,0 +1,5 @@
+2 + 3 * 4 = 14 (should be 14)
+10 - 6 / 2 = 7 (should be 7)
+8 - 4 - 2 = 2 (should be 2)
+(2 + 3) * 4 = 20 (should be 20)
+true && false || true is true (correct)

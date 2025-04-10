@@ -4,9 +4,9 @@ use std::process::Command;
 use team13_compiler::compiler::Compiler;
 use test_each_file::test_each_path;
 
-test_each_path! { in "tests/codegen/custom/input" as codegen_custom => test_codegen }
-test_each_path! { in "tests/codegen/public/input" as codegen_public => test_codegen }
-test_each_path! { in "tests/codegen/private/input" as codegen_private => test_codegen }
+test_each_path! { in "tests/codegen/custom/input" as assembly_codegen_custom => test_codegen }
+test_each_path! { in "tests/codegen/public/input" as assembly_codegen_public => test_codegen }
+test_each_path! { in "tests/codegen/private/input" as assembly_codegen_private => test_codegen }
 
 fn test_codegen(path: &Path) {
     // Read input file
