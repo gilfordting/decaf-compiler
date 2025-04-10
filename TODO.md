@@ -60,6 +60,18 @@
 -   [ ] bring back MethodBody?
 -   [ ] Saving callee/caller-saved registers will require stack pushes, and we need 16-byte alignment for that
 
+## Failed private tests
+
+-   [ ] x 32 assign order
+    -   assign test 6
+-   [ ] 15 not
+-   [ ] 14 shortcircuit
+-   [ ] x 30 short circuit methods
+    -   short circuit tests 1 and 2
+-   [ ] sp25 11 weird for
+-   [ ] sp25 14 deeply nested
+-   [ ] x 02 for cond with side effects
+
 ## Testing
 
 -   [x] Literals
