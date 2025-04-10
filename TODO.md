@@ -79,8 +79,8 @@
     -   [x] Writes
     -   [x] Compound reads/writes
 -   [ ] Function calls
-    -   [ ] Method parameters/arguments: <= 6, > 6
-    -   [ ] Return values
+    -   [x] Method parameters/arguments: <= 6, > 6
+    -   [x] Return values
     -   [ ] Accessing variables before/after function call
 -   [ ] Stack pointer alignment
     -   [ ] Odd/even number of variables

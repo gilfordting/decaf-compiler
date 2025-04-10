@@ -1,0 +1,13 @@
+import printf;
+
+// Function with return value and single parameter.
+
+int func(int x) {
+    return x * 4;
+}
+
+void main() {
+    int x;
+    x = func(4);
+    printf("func() received x = %d, expected 16\n", x);
+}
