@@ -1,2 +1,0 @@
-IncompleteLogicalOperator at line 2:1: Expected '&&' or '||', but got '& '
-IncompleteLogicalOperator at line 2:1: Expected '&&' or '||', but got '|\n'
