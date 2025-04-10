@@ -79,13 +79,23 @@
     -   [x] Writes
     -   [x] Compound reads/writes
 -   [ ] Function calls
-    -   [ ] Number of arguments
-    -   [ ]
+    -   [ ] Method parameters/arguments: <= 6, > 6
+    -   [ ] Return values
+    -   [ ] Accessing variables before/after function call
+-   [ ] Stack pointer alignment
+    -   [ ] Odd/even number of variables
+    -   [ ] Different variable types
+-   [ ] Loops
+    -   [ ] For loops
+    -   [ ] While loops
+-   [ ] If-statements
+    -   [ ] Nesting level
 -   [x] Binary logical operators
 -   [x] Relational operators
 -   [x] Basic loops
 -   [x] Loops with (nested) breaks and continues
 -   [ ] test stuff in error/ (runtime errors)
+-   [ ] ignore gitkeep and .DS_Store files
 
 # Dataflow
 
