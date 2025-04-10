@@ -59,12 +59,12 @@ impl Compiler {
     }
 
     // AST string, has_error
-    fn make_ast_str(&self) -> (String, bool) {
-        match self.make_ast() {
-            Ok(ast) => (format!("{:#?}", ast), false),
-            Err(e) => (format!("Syntax error: {}", e), true),
-        }
-    }
+    // fn make_ast_str(&self) -> (String, bool) {
+    //     match self.make_ast() {
+    //         Ok(ast) => (format!("{:#?}", ast), false),
+    //         Err(e) => (format!("Syntax error: {}", e), true),
+    //     }
+    // }
 
     fn ast_to_ir(&self, ast: AstProgram) -> Result<IrProgram, Vec<IrBuilderError>> {
         let mut ir_builder = IrBuilder::new();
@@ -79,26 +79,27 @@ impl Compiler {
     }
 
     // IR string, has_error
-    fn make_ir_str(&self) -> (String, bool) {
-        match self.make_ir() {
-            Ok(ir) => (format!("{:#?}", ir), false),
-            Err(errors) => {
-                let mut output = String::new();
-                for error in errors {
-                    output.push_str(&format!("IR builder error: {}\n", error));
-                }
-                (output, true)
-            }
-        }
-    }
+    // fn make_ir_str(&self) -> (String, bool) {
+    //     match self.make_ir() {
+    //         Ok(ir) => (format!("{:#?}", ir), false),
+    //         Err(errors) => {
+    //             let mut output = String::new();
+    //             for error in errors {
+    //                 output.push_str(&format!("IR builder error: {}\n", error));
+    //             }
+    //             (output, true)
+    //         }
+    //     }
+    // }
 
     fn ir_to_cfg(&self, ir: IrProgram) -> Result<CfgBuilder, String> {
         let mut cfg_builder = CfgBuilder::new();
         match cfg_builder.program_to_cfg(&ir) {
-            Ok(_) => Ok(cfg_builder),
-            Err(errors) => {
-                return Err(errors);
+            Ok(_) => {
+                let _ = cfg_builder.to_graphviz("cfg.dot");
+                Ok(cfg_builder)
             }
+            Err(errors) => Err(errors),
         }
     }
 
@@ -152,14 +153,14 @@ impl Compiler {
             }
         };
         // Also try to generate the CFG visualization, if possible
-        match cfg_builder.to_graphviz("cfg.dot") {
-            Ok(_) => {
-                output.push_str("CFG visualization saved to cfg.dot\n");
-            }
-            Err(e) => {
-                output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
-            }
-        }
+        // match cfg_builder.to_graphviz("cfg.dot") {
+        //     Ok(_) => {
+        //         output.push_str("CFG visualization saved to cfg.dot\n");
+        //     }
+        //     Err(e) => {
+        //         output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
+        //     }
+        // }
         (output, false)
     }
 

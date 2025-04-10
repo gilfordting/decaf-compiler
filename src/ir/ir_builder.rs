@@ -919,7 +919,7 @@ impl IrBuilder {
                                     if let Some(Symbol::Variable(descriptor, _)) =
                                         local_symbols.lookup_symbol(name)
                                     {
-                                        continue;
+                                        // continue;
                                     } else {
                                         return Err(IrBuilderError::UndefinedVariable(
                                             name.clone(),
