@@ -60,6 +60,7 @@
 -   [ ] bring back MethodBody?
 
 ## Testing
+
 -   [x] Literals
     -   [x] Hex/decimal
     -   [x] Int/long
@@ -91,11 +92,11 @@
 
 # Testing infra
 
--   [ ] Tests for codegen
+-   [-] Tests for codegen
 -   [ ] Codegen private tests, once they're released
 -   [x] Bring in public tests for previous stages
 -   [x] Integration with `cargo test`
--   [ ] Integrate codegen tests with `cargo test`
+-   [x] Integrate codegen tests with `cargo test`
 
 # Command-line interface
 
