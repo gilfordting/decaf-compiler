@@ -1,0 +1,27 @@
+import printf;
+
+void main() {
+    // Test relational operators
+    bool b;
+
+    b = 0 > 1;
+    if (b) {
+        printf("0 > 1 is true (wrong)\n");
+    } else {
+        printf("0 > 1 is false (correct)\n");
+    }
+
+    b = 1 > 0;
+    if (b) {
+        printf("1 > 0 is true (correct)\n");
+    } else {
+        printf("1 > 0 is false (wrong)\n");
+    }
+
+    b = 1 > 1;
+    if (b) {
+        printf("1 > 1 is true (wrong)\n");
+    } else {
+        printf("1 > 1 is false (correct)\n");
+    }
+}

@@ -1,0 +1,32 @@
+import printf;
+
+void main() {
+  int i;
+  // Singly-nested loop with break statement.
+  for (i = 0; i < 4; i = i + 1) {
+    if (i == 2) {
+        break;
+    }
+    printf("Loop variable is %d\n", i);
+  }
+
+  printf("\n");
+
+  // Same loop, but with increment operator.
+  for (i = 0; i < 4; i = i++) {
+    if (i == 2) {
+        break;
+    }
+    printf("Loop variable is %d\n", i);
+  }
+
+  printf("\n");
+
+  // Similar loop, but with decrement operator.
+  for (i = 4; i > 0; i = i--) {
+    if (i == 2) {
+        break;
+    }
+    printf("Loop variable is %d\n", i);
+  }
+}
