@@ -64,12 +64,14 @@
 -   [x] Literals
     -   [x] Hex/decimal
     -   [x] Int/long
+    -   [x] Lower bound/upper bound
 -   [x] Assignments
     -   [x] Regular
     -   [x] Compound
     -   [x] Increment/decrement
 -   [x] Operators
     -   [x] Logical
+    -   [x] Relational
     -   [x] Numerical
     -   [x] Operator precedence
     -   [x] Operator associativity
@@ -86,14 +88,11 @@
     -   [ ] Odd/even number of variables
     -   [ ] Different variable types
 -   [ ] Loops
-    -   [ ] For loops
+    -   [x] For loops
     -   [ ] While loops
+    -   [x] Breaks and continues, different nesting levels
 -   [ ] If-statements
     -   [ ] Nesting level
--   [x] Binary logical operators
--   [x] Relational operators
--   [x] Basic loops
--   [x] Loops with (nested) breaks and continues
 -   [ ] test stuff in error/ (runtime errors)
 -   [ ] ignore gitkeep and .DS_Store files
 
@@ -106,7 +105,7 @@
 # Testing infra
 
 -   [-] Tests for codegen
--   [ ] Codegen private tests, once they're released
+-   [x] Codegen private tests, once they're released
 -   [x] Bring in public tests for previous stages
 -   [x] Integration with `cargo test`
 -   [x] Integrate codegen tests with `cargo test`
@@ -119,3 +118,4 @@
 # Repo structure
 
 -   [ ] remove rules.txt (after reviewing)
+-   [ ] docs/ folder
