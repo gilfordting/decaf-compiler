@@ -210,6 +210,9 @@ fn compare_op_sequence(
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
+    unsafe {
+        COND_LABEL_COUNTER += 1;
+    }
     // And again based on the comparison flags, cmov{opposite code} 0 into the dest location
     instructions.extend(Instruction::cmov_sequence(
         code.opposite(),
