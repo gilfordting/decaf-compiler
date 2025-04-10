@@ -27,7 +27,7 @@ impl InstOpValue {
         InstOpValue::Writable(location)
     }
 
-    pub fn make_immediate(value: i32) -> InstOpValue {
+    pub fn make_immediate(value: i64) -> InstOpValue {
         InstOpValue::Constant(Immediate { value })
     }
 
@@ -525,7 +525,7 @@ impl ArithOpInst {
         let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
             op: BinaryOp::Subtract,
-            source: InstOpValue::make_immediate(num_bytes as i32),
+            source: InstOpValue::make_immediate(num_bytes as i64),
             dest: Location::make_rsp(),
         }
     }
@@ -534,7 +534,7 @@ impl ArithOpInst {
         let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
             op: BinaryOp::Add,
-            source: InstOpValue::make_immediate(num_bytes as i32),
+            source: InstOpValue::make_immediate(num_bytes as i64),
             dest: Location::make_rsp(),
         }
     }

@@ -19,8 +19,8 @@ impl CfgIrValue {
             }),
             CfgIrValue::Literal(literal) => InstOpValue::Constant(Immediate {
                 value: match literal.value {
-                    IrValue::Int(val) => val,
-                    IrValue::Long(val) => val as i32, // TODO: need to fix, handle long immediates
+                    IrValue::Int(val) => val as i64,
+                    IrValue::Long(val) => val, // TODO: need to fix, handle long immediates
                     IrValue::Bool(val) => {
                         if val {
                             1
