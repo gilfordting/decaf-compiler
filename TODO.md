@@ -39,7 +39,7 @@
 # Codegen
 
 -   [ ] how are increments handled?
--   [ ] Long immediates are not directly supported; i32 in struct Immediate
+-   [x] Long immediates are not directly supported; i32 in struct Immediate
 -   [ ] where does .globl main go within the program?
 -   [ ] might want to separate out `main` from rest of program in datatypes
 -   [ ] impl ToX86 for MethodBody
