@@ -228,7 +228,7 @@ impl AsmLookupTable {
             if name == "DUMMY VARIABLE" {
                 continue;
             }
-            // println!("Saving variable {}", name);
+            println!("Saving variable {}", name);
             self.locations.insert(name, group_index);
         }
     }

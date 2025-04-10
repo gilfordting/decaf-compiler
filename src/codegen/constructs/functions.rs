@@ -91,7 +91,7 @@ impl Assemble for CfgIrMethodCall {
 // Moves the return value to `dest_location`.
 
 // Before this function, the stack pointer must be 16-byte aligned. Guaranteed to return back to the original stack pointer after this.
-pub fn function_caller_sequence(
+fn function_caller_sequence(
     table: &mut AsmLookupTable,
     func_label: Label,
     dest_location: Option<Location>,
@@ -125,7 +125,7 @@ pub fn function_caller_sequence(
             // Move variables/immediates into argument registers
             instructions.push(match arg {
                 MethodCallArg::Literal(imm) => {
-                    Instruction::move_to_arg_reg(InstOpValue::Constant(imm.clone()), i)
+                    Instruction::move_to_arg_reg(InstOpValue::Constant(*imm), i)
                 }
                 MethodCallArg::Variable(var_name) => {
                     if table.is_string(var_name.clone()) {
@@ -146,7 +146,7 @@ pub fn function_caller_sequence(
             )));
         }
         // If we have more than 6 arguments, we push them to the stack in REVERSE order.
-        stack_pushes.push(arg.clone());
+        stack_pushes.push(arg);
     }
 
     // Whenever we push onto the stack, we need to allocate a dummy var in the table; this keeps our memory locations consistent with the stack pointer changes from `push` instructions.
@@ -173,6 +173,7 @@ pub fn function_caller_sequence(
                 }
             }
         });
+        table.allocate_dummy_var();
     }
 
     // If we are using printf, we need to move 0 into %rax.
