@@ -1,0 +1,4 @@
+true && false is false (correct)
+false && true is false (correct)
+false && false is false (correct)
+true && true is true (correct)

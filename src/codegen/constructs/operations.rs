@@ -142,18 +142,21 @@ fn logical_op_sequence(
     // Test the result: rax, rax
     instructions.push(Instruction::test_rax());
 
-    // cmove $0, dest
-    instructions.extend(Instruction::cmove_sequence(
-        InstOpValue::make_immediate(0),
+    // Move $1 (true) into destination, only if rax was 1 (true)
+
+    // cmovnz $1, dest
+    instructions.extend(Instruction::cmovnz_sequence(
+        InstOpValue::make_immediate(1),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
     unsafe {
         COND_LABEL_COUNTER += 1;
     }
-    // cmovne $1, dest
-    instructions.extend(Instruction::cmovne_sequence(
-        InstOpValue::make_immediate(1),
+    // Or if the AND did not succeed, we move in 0
+    // cmovz $0, dest
+    instructions.extend(Instruction::cmovz_sequence(
+        InstOpValue::make_immediate(0),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
