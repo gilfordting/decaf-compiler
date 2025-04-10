@@ -69,7 +69,7 @@ impl ToX86 for Instruction {
     fn to_x86(&self) -> String {
         match self {
             Instruction::DataMovement { suffix, inst } => inst.to_x86_suffixed(suffix.clone()),
-            Instruction::MoveLong {
+            Instruction::MoveLongImmediate {
                 immediate_val,
                 dest,
             } => format!(

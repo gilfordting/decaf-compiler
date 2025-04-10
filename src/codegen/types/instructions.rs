@@ -86,7 +86,7 @@ pub enum Instruction {
         suffix: InstOpSize,
         inst: DataMoveInst,
     }, // data movement: mov, push, pop, etc.
-    MoveLong {
+    MoveLongImmediate {
         immediate_val: i64,
         dest: RegisterId,
     }, // movabs instruction; destination must be quad register
@@ -123,7 +123,7 @@ impl Instruction {
         }) = source
         {
             return vec![
-                Instruction::MoveLong {
+                Instruction::MoveLongImmediate {
                     immediate_val: value,
                     dest: RegisterId::Rax,
                 },
