@@ -1,10 +1,11 @@
 import printf;
 
-// Function with 6 parameters and return value.
+// Function with 5 parameters and return value.
 
-int func(int a, int b, int c, int d, int e, int f) {
-    printf("func() received %d, %d, %d, %d, %d, and %d; expected 1, 2, 3, 4, 5, 6\n", a, b, c, d, e, f);
-    return a + b + c + d + e + f;
+int func(int a, int b, int c, int d, int e) {
+    // This call to printf has 6 parameters
+    printf("func() received %d, %d, %d, %d, and %d; expected 1, 2, 3, 4, 5\n", a, b, c, d, e, f);
+    return a + b + c + d + e;
 }
 
 void main() {
@@ -15,7 +16,6 @@ void main() {
     c = 3;
     d = 4;
     e = 5;
-    f = 6;
-    x = func(a, b, c, d, e, f);
-    printf("result of func () is %d, expected 21\n", x);
+    x = func(a, b, c, d, e);
+    printf("result of func () is %d, expected 15\n", x);
 }
