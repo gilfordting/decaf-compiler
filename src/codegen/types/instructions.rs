@@ -142,7 +142,7 @@ impl Instruction {
         }
     }
 
-    // TODO: change this
+    // equivalent to cmov source -> dest, but with any locations allowed
     pub fn cmov_sequence(
         code: CondCodeReq,
         source: InstOpValue,
@@ -158,17 +158,20 @@ impl Instruction {
             RegisterId::Rax,
             RegisterId::Rcx,
         ));
-        // move rcx into destination only if condition flags are not equal. so do
-        // jne skip_write
-        // move rax into destination
-        // skip_write:
-        instructions.push(Instruction::make_mov(
-            InstOpValue::make_immediate(0),
-            dest.clone(),
+        // jump to skip over rcx move, if opposite
+        instructions.push(Instruction::make_cond_jump(
+            code.opposite(),
+            label_name.clone(),
         ));
-        instructions.push(Instruction::make_cond_jump(code, label_name.clone()));
-        instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
+        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()));
+        // put label name down here
         instructions.push(Instruction::Label(label_name.clone()));
+        // // move rcx into destination only if condition flags are not equal. so do
+        // // jne skip_write
+        // // move rcx into destination
+        // // skip_write:
+
+        // instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
 
         instructions
     }
@@ -639,6 +642,41 @@ pub enum CondCodeReq {
     NotAboveEqual, // suffix nae: do inst if not above or equal, unsigned (synonym with above)
     BelowEqual,   // suffix be: do inst if below or equal, unsigned
     NotAbove,     // suffix na: do inst if not above, unsigned (synonym with above)
+}
+
+impl CondCodeReq {
+    pub fn opposite(&self) -> CondCodeReq {
+        match self {
+            CondCodeReq::Equal => CondCodeReq::NotEqual,
+            CondCodeReq::NotEqual => CondCodeReq::Equal,
+
+            CondCodeReq::Zero => CondCodeReq::NotZero,
+            CondCodeReq::NotZero => CondCodeReq::Zero,
+
+            CondCodeReq::Negative => CondCodeReq::Nonnegative,
+            CondCodeReq::Nonnegative => CondCodeReq::Negative,
+
+            CondCodeReq::Greater => CondCodeReq::LessEqual,
+            CondCodeReq::NotLessEqual => CondCodeReq::LessEqual,
+            CondCodeReq::LessEqual => CondCodeReq::Greater,
+            CondCodeReq::NotGreater => CondCodeReq::Greater,
+
+            CondCodeReq::Less => CondCodeReq::GreaterEqual,
+            CondCodeReq::NotGreaterEqual => CondCodeReq::GreaterEqual,
+            CondCodeReq::GreaterEqual => CondCodeReq::Less,
+            CondCodeReq::NotLess => CondCodeReq::Less,
+
+            CondCodeReq::Above => CondCodeReq::BelowEqual,
+            CondCodeReq::NotBelowEqual => CondCodeReq::BelowEqual,
+            CondCodeReq::BelowEqual => CondCodeReq::Above,
+            CondCodeReq::NotAbove => CondCodeReq::Above,
+
+            CondCodeReq::Below => CondCodeReq::AboveEqual,
+            CondCodeReq::NotAboveEqual => CondCodeReq::AboveEqual,
+            CondCodeReq::AboveEqual => CondCodeReq::Below,
+            CondCodeReq::NotBelow => CondCodeReq::Below,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
