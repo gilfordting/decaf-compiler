@@ -4,7 +4,7 @@ import printf;
 
 int func(int a, int b, int c, int d, int e) {
     // This call to printf has 6 parameters
-    printf("func() received %d, %d, %d, %d, and %d; expected 1, 2, 3, 4, 5\n", a, b, c, d, e, f);
+    printf("func() received %d, %d, %d, %d, and %d; expected 1, 2, 3, 4, 5\n", a, b, c, d, e);
     return a + b + c + d + e;
 }
 
