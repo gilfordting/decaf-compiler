@@ -130,4 +130,11 @@ impl Register {
     pub fn is_caller_saved(&self) -> bool {
         self.id.is_caller_saved()
     }
+
+    pub fn make_quad(id: RegisterId) -> Register {
+        Register {
+            id,
+            size: RegisterSize::QuadWord,
+        }
+    }
 }

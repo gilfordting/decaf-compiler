@@ -146,7 +146,7 @@ fn logical_op_sequence(
 
     // cmovnz $1, dest
     instructions.extend(Instruction::cmovnz_sequence(
-        InstOpValue::make_immediate(1),
+        InstOpValue::make_int_immediate(1),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
@@ -156,7 +156,7 @@ fn logical_op_sequence(
     // Or if the AND did not succeed, we move in 0
     // cmovz $0, dest
     instructions.extend(Instruction::cmovz_sequence(
-        InstOpValue::make_immediate(0),
+        InstOpValue::make_int_immediate(0),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
@@ -206,7 +206,7 @@ fn compare_op_sequence(
     // Based on the comparison flags, cmov 1 into the dest location
     instructions.extend(Instruction::cmov_sequence(
         code,
-        InstOpValue::make_immediate(1),
+        InstOpValue::make_int_immediate(1),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
@@ -216,7 +216,7 @@ fn compare_op_sequence(
     // And again based on the comparison flags, cmov{opposite code} 0 into the dest location
     instructions.extend(Instruction::cmov_sequence(
         code.opposite(),
-        InstOpValue::make_immediate(0),
+        InstOpValue::make_int_immediate(0),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));

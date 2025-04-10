@@ -1,4 +1,4 @@
-use super::immediates::Immediate;
+use super::immediates::{Immediate, ImmediateSize};
 use super::labels::Label;
 use super::locations::Location;
 use super::registers::RegisterId;
@@ -27,8 +27,12 @@ impl InstOpValue {
         InstOpValue::Writable(location)
     }
 
-    pub fn make_immediate(value: i64) -> InstOpValue {
-        InstOpValue::Constant(Immediate { value })
+    pub fn make_int_immediate(value: i32) -> InstOpValue {
+        InstOpValue::Constant(Immediate::make_int(value))
+    }
+
+    pub fn make_long_immediate(value: i64) -> InstOpValue {
+        InstOpValue::Constant(Immediate::make_long(value))
     }
 
     pub fn make_register(id: RegisterId) -> InstOpValue {
@@ -82,6 +86,10 @@ pub enum Instruction {
         suffix: InstOpSize,
         inst: DataMoveInst,
     }, // data movement: mov, push, pop, etc.
+    MoveLong {
+        immediate_val: i64,
+        dest: RegisterId,
+    }, // movabs instruction; destination must be quad register
     ArithOp {
         suffix: InstOpSize,
         inst: ArithOpInst,
@@ -108,6 +116,24 @@ impl Instruction {
         }
     }
 
+    pub fn make_mov_long(source: InstOpValue, dest: Location) -> Vec<Instruction> {
+        if let InstOpValue::Constant(Immediate {
+            size: ImmediateSize::Long,
+            value,
+        }) = source
+        {
+            return vec![
+                Instruction::MoveLong {
+                    immediate_val: value,
+                    dest: RegisterId::Rax,
+                },
+                Instruction::make_mov(InstOpValue::make_rax(), dest),
+            ];
+        }
+
+        panic!("movabs instruction requires long immediate");
+    }
+
     pub fn make_cmov(code: CondCodeReq, source: InstOpValue, dest: Location) -> Instruction {
         Instruction::Conditional(CondInst::Move {
             req: code,
@@ -128,6 +154,14 @@ impl Instruction {
     // In most cases, this returns a single instruction. But if both are memory locations, passes the value through %rax first.
     pub fn move_sequence(source: InstOpValue, dest: Location) -> Vec<Instruction> {
         match (&source, &dest) {
+            // If we are moving a long immediate, use movabs
+            (
+                InstOpValue::Constant(Immediate {
+                    size: ImmediateSize::Long,
+                    ..
+                }),
+                _,
+            ) => Instruction::make_mov_long(source, dest),
             (InstOpValue::Writable(Location::Memory(_)), Location::Memory(_)) => {
                 // If both source and dest are memory locations, need to go through a register
                 vec![
@@ -250,7 +284,7 @@ impl Instruction {
     }
 
     pub fn push_stack_dummy() -> Instruction {
-        Instruction::stack_push(InstOpValue::make_immediate(0))
+        Instruction::stack_push(InstOpValue::make_int_immediate(0))
     }
 
     pub fn move_to_rax(source: InstOpValue) -> Instruction {
@@ -345,7 +379,7 @@ impl Instruction {
 
     // movq $0,
     pub fn zero_rax() -> Instruction {
-        Instruction::make_mov(InstOpValue::make_immediate(0), Location::make_rax())
+        Instruction::make_mov(InstOpValue::make_int_immediate(0), Location::make_rax())
     }
 
     pub fn call_func(label: Label) -> Instruction {
@@ -525,7 +559,7 @@ impl ArithOpInst {
         let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
             op: BinaryOp::Subtract,
-            source: InstOpValue::make_immediate(num_bytes as i64),
+            source: InstOpValue::make_int_immediate(num_bytes as i32),
             dest: Location::make_rsp(),
         }
     }
@@ -534,7 +568,7 @@ impl ArithOpInst {
         let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
             op: BinaryOp::Add,
-            source: InstOpValue::make_immediate(num_bytes as i64),
+            source: InstOpValue::make_int_immediate(num_bytes as i32),
             dest: Location::make_rsp(),
         }
     }

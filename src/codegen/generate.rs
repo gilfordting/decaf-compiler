@@ -69,6 +69,14 @@ impl ToX86 for Instruction {
     fn to_x86(&self) -> String {
         match self {
             Instruction::DataMovement { suffix, inst } => inst.to_x86_suffixed(suffix.clone()),
+            Instruction::MoveLong {
+                immediate_val,
+                dest,
+            } => format!(
+                "movabs {}, {}",
+                Immediate::make_long(*immediate_val).to_x86(),
+                Register::make_quad(*dest).to_x86()
+            ),
             Instruction::ArithOp { suffix, inst } => inst.to_x86_suffixed(suffix.clone()),
             Instruction::CompareTest {
                 op,
