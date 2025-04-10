@@ -1,3 +1,7 @@
+# Grammar
+
+-   [ ] prettify grammar
+
 # Scanner
 
 # Parser
@@ -73,10 +77,16 @@
 # Testing infra
 
 -   [ ] Tests for codegen
--   [ ] Bring in public tests for previous stages
--   [ ] Integration with `cargo test`
+-   [ ] Codegen private tests, once they're released
+-   [x] Bring in public tests for previous stages
+-   [x] Integration with `cargo test`
+-   [ ] Integrate codegen tests with `cargo test`
 
 # Command-line interface
 
 -   [x] DRY out main.rs
 -   [ ] `--debug` flag?
+
+# Repo structure
+
+-   [ ] remove rules.txt (after reviewing)
