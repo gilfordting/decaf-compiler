@@ -8,5 +8,5 @@ void main() {
     printf("after increment, should get x = 31; got %d\n", x);
     y = 20;
     y--;
-    printf("after decrement, should get y = 29; got %d\n", y);
+    printf("after decrement, should get y = 19; got %d\n", y);
 }

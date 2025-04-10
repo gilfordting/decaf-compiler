@@ -8,5 +8,5 @@ void main() {
     x = 0x7FFFFFFF;
     printf("x should be equal to 2147483647; got %d\n", x);
     x = -0x80000000;
-    printf("x should be equal to -2147483647; got %d\n", x);
+    printf("x should be equal to -2147483648; got %d\n", x);
 }

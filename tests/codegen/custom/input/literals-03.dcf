@@ -2,7 +2,7 @@ import printf;
 
 void main() {
     // Decimal long literals.
-    int x;
+    long x;
     x = 0;
     printf("x should be equal to 0; got %d\n", x);
     x = 9223372036854775807L;
