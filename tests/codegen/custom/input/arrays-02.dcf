@@ -1,0 +1,12 @@
+import printf;
+
+void main() {
+    int x[3];
+    // Multiple array writes.
+    x[0] = 0;
+    x[1] = 1;
+    x[2] = 2;
+    printf("Index 0 is %d\n, expected %d", x[0], 0);
+    printf("Index 1 is %d\n, expected %d", x[1], 1);
+    printf("Index 2 is %d\n, expected %d", x[2], 2);
+}

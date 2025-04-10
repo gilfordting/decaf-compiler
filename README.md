@@ -1,6 +1,5 @@
-# 6.1100 Decaf Compiler Rust Skeleton
+# 6.110 Compiler Project
 
-In this repo you will find a skeleton for the Decaf compiler project. You may organize this project in any way you see fit as long as the build.sh and run.sh files build and run your compiler respectively.
+To run the compiler on specified input files, run `cargo run -- -t <phase> <source file> -o <output file>`.
 
-This project uses the `cargo` build tool. The recommended way to install it is to install `rustup`, for more details, see: https://www.rust-lang.org/tools/install.
-
+All unit tests have been integrated into Cargo using `cargo test`. To run all tests for non-assembly phases, simply use `cargo test`. In order to run tests for codegen phases, however, you must be on a Linux machine with GCC (we are using Athena).
