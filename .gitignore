@@ -13,21 +13,33 @@ cfg.dot
 
 # Ignore actual outputs of tests, as they differ from run to run and can easily be regenerated
 tests/scanner/public/actual/*
+!tests/scanner/public/actual/.gitkeep
 tests/scanner/custom/actual/*
+!tests/scanner/custom/actual/.gitkeep
 
 tests/parser/public/actual/illegal/*
+!tests/parser/public/actual/illegal/.gitkeep
 tests/parser/public/actual/legal/*
+!tests/parser/public/actual/legal/.gitkeep
 tests/parser/custom/actual/illegal/*
+!tests/parser/custom/actual/illegal/.gitkeep
 tests/parser/custom/actual/legal/*
+!tests/parser/custom/actual/legal/.gitkeep
 
 tests/semantics/public/actual/illegal/*
+!tests/semantics/public/actual/illegal/.gitkeep
 tests/semantics/public/actual/legal/*
+!tests/semantics/public/actual/legal/.gitkeep
 tests/semantics/private/actual/illegal/*
+!tests/semantics/private/actual/illegal/.gitkeep
 tests/semantics/private/actual/legal/*
+!tests/semantics/private/actual/legal/.gitkeep
 tests/semantics/custom/actual/illegal/*
+!tests/semantics/custom/actual/illegal/.gitkeep
 tests/semantics/custom/actual/legal/*
+!tests/semantics/custom/actual/legal/.gitkeep
 
-# For now, carry on assembly files between commits. But if we just run tests on Athena, we can bypass this
+# No longer preserving assembly files on repo
 
 tests/codegen/custom/actual/asm/*
 !tests/codegen/custom/actual/asm/.gitkeep
