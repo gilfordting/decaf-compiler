@@ -1,0 +1,16 @@
+import printf;
+
+// Compound assignments must not use stale values.
+
+int x;
+
+int mutateReturnConstant() {
+    x += 1;
+    return 1;
+}
+
+void main() {
+    x = 0;
+    x += mutateReturnConstant();
+    printf("x should be incremented twice, turning into 2; got %d\n", x);
+}

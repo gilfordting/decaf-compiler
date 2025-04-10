@@ -99,6 +99,8 @@
     -   [x] Breaks and continues, different nesting levels
 -   [ ] If-statements
     -   [ ] Nesting level
+-   [ ] len
+-   [ ] cast
 -   [ ] test stuff in error/ (runtime errors)
 -   [ ] ignore gitkeep and .DS_Store files
 -   [ ] standardize names
