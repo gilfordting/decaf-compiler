@@ -8,6 +8,7 @@ int func(int a, int b, int c, int d, int e, int f) {
 }
 
 void main() {
+    int x;
     int a, b, c, d, e, f;
     a = 1;
     b = 2;

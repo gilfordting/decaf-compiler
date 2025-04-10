@@ -8,6 +8,6 @@ int func() {
 
 void main() {
     int x;
-    x = func(4);
+    x = func();
     printf("func() received x = %d, expected 8\n", x);
 }

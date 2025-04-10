@@ -1,2 +1,2 @@
-func() received 1, 2, 3, 4, 5, 6; expected 1, 2, 3, 4, 5, 6
+func() received 1, 2, 3, 4, 5, and 6; expected 1, 2, 3, 4, 5, 6
 result of func () is 21, expected 21
