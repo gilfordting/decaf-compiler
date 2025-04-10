@@ -1748,14 +1748,14 @@ impl IrBuilder {
         location: &SourceLocation,
     ) -> Result<IrValue, IrBuilderError> {
         // Assert that long integers end with 'L'
-        println!("start: {}", raw_str);
+        // println!("start: {}", raw_str);
         assert!(!is_long || raw_str.ends_with('L'));
         let num_str = raw_str.trim_end_matches('L');
         // Check for hex literals
         if let Some(prefix_pos) = num_str.find("0x") {
             let hex_str = format!("{}{}", &num_str[..prefix_pos], &num_str[prefix_pos + 2..]);
             if is_long {
-                println!("right before 1: {}", hex_str);
+                // println!("right before 1: {}", hex_str);
                 match i64::from_str_radix(&hex_str, 16) {
                     Ok(value) => Ok(IrValue::Long(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
@@ -1765,7 +1765,7 @@ impl IrBuilder {
                     }),
                 }
             } else {
-                println!("right before 2: {}", hex_str);
+                // println!("right before 2: {}", hex_str);
                 match i32::from_str_radix(&hex_str, 16) {
                     Ok(value) => Ok(IrValue::Int(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
@@ -1778,7 +1778,7 @@ impl IrBuilder {
         } else {
             // For decimal literals
             if is_long {
-                println!("right before 3: {}", num_str);
+                // println!("right before 3: {}", num_str);
                 match num_str.parse::<i64>() {
                     Ok(value) => Ok(IrValue::Long(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
@@ -1788,7 +1788,7 @@ impl IrBuilder {
                     }),
                 }
             } else {
-                println!("right before 4: {}", num_str);
+                // println!("right before 4: {}", num_str);
                 match num_str.parse::<i32>() {
                     Ok(value) => Ok(IrValue::Int(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {

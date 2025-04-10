@@ -979,7 +979,7 @@ impl CfgBuilder {
     ) -> Result<(), String> {
         // Create a new CfgIrMethodCall
 
-        println!("method call: {:?}", method_call);
+        // println!("method call: {:?}", method_call);
 
         let mut cfg_method_call = CfgIrMethodCall {
             dest: store_location.clone(),
@@ -1002,7 +1002,7 @@ impl CfgBuilder {
             cfg_method_call.args.push(arg_value);
         }
 
-        println!("CfgMethodCall args = {:?}", cfg_method_call.args.clone());
+        // println!("CfgMethodCall args = {:?}", cfg_method_call.args.clone());
 
         // Create the method call instruction
         let call_instruction = CfgIrInstruction::Call(cfg_method_call);

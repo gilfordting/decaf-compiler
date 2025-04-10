@@ -67,6 +67,7 @@
 -   [ ] Reads
 -   [ ] Writes
 -   [ ] Compound reads/writes
+-   [ ] test stuff in err/
 
 # Dataflow
 

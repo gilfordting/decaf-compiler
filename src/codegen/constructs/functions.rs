@@ -53,7 +53,7 @@ impl Assemble for CfgIrMethodCall {
             name: self.name.clone(),
         };
 
-        println!("{:?}", self.args);
+        // println!("{:?}", self.args);
 
         let args: Vec<(InstOpValue, bool)> = self
             .args
@@ -67,7 +67,7 @@ impl Assemble for CfgIrMethodCall {
                 (arg.to_inst_op_value(table), is_string)
             })
             .collect();
-        println!("{:?}", args);
+        // println!("{:?}", args);
         let dest_location = self
             .dest
             .as_ref()

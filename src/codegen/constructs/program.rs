@@ -36,7 +36,7 @@ impl AssembleBlock for CfgBlockProcessed {
 
         let is_func = self.block_index == self.method_index;
 
-        println!("In block {}", self.block_index);
+        // println!("In block {}", self.block_index);
 
         if is_func {
             // First, perform the pre-call ritual
@@ -90,9 +90,9 @@ impl AssembleBlock for CfgBlockProcessed {
             }
         }
 
-        println!("Args: {:?}", args);
-        println!("Local vars: {:?}", local_vars);
-        println!("Local arrays: {:?}", local_arrays);
+        // println!("Args: {:?}", args);
+        // println!("Local vars: {:?}", local_vars);
+        // println!("Local arrays: {:?}", local_arrays);
 
         // Number of variables = #args, #local vars, #sum(array lengths)
         let mut num_vars = args.len()
