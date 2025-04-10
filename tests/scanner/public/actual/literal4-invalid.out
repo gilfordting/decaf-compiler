@@ -1,0 +1,2 @@
+CharLiteralTooLong at line 1:3: Character literal was too long; expected ''' but got 'b'
+InvalidCharacterRange at line 1:2: Character '\n' out of valid ASCII range

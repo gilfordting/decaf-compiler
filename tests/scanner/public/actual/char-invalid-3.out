@@ -1,0 +1,2 @@
+UnescapedCharacter at line 1:2: Character '"' must be escaped
+UnterminatedCharLiteral at line 1:1: Unterminated character literal, '''

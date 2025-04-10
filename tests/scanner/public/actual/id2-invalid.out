@@ -1,0 +1,3 @@
+2 IDENTIFIER foo
+UnrecognizedChar at line 2:4: Unrecognized character '.'
+2 IDENTIFIER bar

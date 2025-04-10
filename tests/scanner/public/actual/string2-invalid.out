@@ -1,0 +1,6 @@
+UnescapedCharacter at line 2:6: Character ''' must be escaped
+2 IDENTIFIER t
+2 IDENTIFIER you
+2 IDENTIFIER a
+2 IDENTIFIER string
+InvalidCharacterRange at line 2:17: Character '\n' out of valid ASCII range

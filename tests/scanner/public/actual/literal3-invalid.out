@@ -1,0 +1,2 @@
+UnescapedCharacter at line 1:2: Character ''' must be escaped
+InvalidCharacterRange at line 1:2: Character '\n' out of valid ASCII range
