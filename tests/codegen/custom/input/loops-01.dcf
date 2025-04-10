@@ -10,14 +10,14 @@ void main() {
   printf("\n");
 
   // Same loop, but with increment operator.
-  for (i = 0; i < 4; i = i++) {
+  for (i = 0; i < 4; i++) {
     printf("Loop variable is %d\n", i);
   }
 
   printf("\n");
 
   // Similar loop, but with decrement operator.
-  for (i = 4; i > 0; i = i--) {
+  for (i = 4; i > 0; i--) {
     printf("Loop variable is %d\n", i);
   }
 }

@@ -2,12 +2,12 @@ import printf;
 
 int x[5];
 void main() {
+    int y[5];
     // Increment/decrement assignments on array locations (local and global).
     x[0] = 10;
     x[0]++;
     printf("after increment, should get x[0] = 11; got %d\n", x[0]);
 
-    int y[5];
     y[0] = 20;
     y[0]--;
     printf("after decrement, should get y[0] = 19; got %d\n", y[0]);
