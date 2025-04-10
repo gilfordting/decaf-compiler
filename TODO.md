@@ -58,6 +58,7 @@
 -   [ ] Optional suffixes?
 -   [ ] do we handle out of bounds indexing?
 -   [ ] bring back MethodBody?
+-   [ ] Saving callee/caller-saved registers will require stack pushes, and we need 16-byte alignment for that
 
 ## Testing
 
@@ -83,7 +84,7 @@
 -   [ ] Function calls
     -   [x] Method parameters/arguments: <= 6, > 6
     -   [x] Return values
-    -   [ ] Accessing variables before/after function call
+    -   [ ] Accessing variables before/after function call (try to break caller/callee saved registers)
 -   [ ] Stack pointer alignment
     -   [ ] Odd/even number of variables
     -   [ ] Different variable types
@@ -95,6 +96,7 @@
     -   [ ] Nesting level
 -   [ ] test stuff in error/ (runtime errors)
 -   [ ] ignore gitkeep and .DS_Store files
+-   [ ] standardize names
 
 # Dataflow
 

@@ -278,9 +278,12 @@ impl Instruction {
         Instruction::make_cond_jump(CondCodeReq::Equal, label_name)
     }
 
-    pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
+    pub fn move_to_arg_reg(source: Location, arg_num: usize) -> Instruction {
         assert!(arg_num < 6);
-        Instruction::make_mov(source, Location::make_arg_reg(arg_num))
+        Instruction::make_mov(
+            InstOpValue::Writable(source),
+            Location::make_arg_reg(arg_num),
+        )
     }
 
     pub fn push_stack_dummy() -> Instruction {
@@ -333,6 +336,10 @@ impl Instruction {
             suffix: InstOpSize::QuadWord,
             inst: DataMoveInst::stack_push(source),
         }
+    }
+
+    pub fn stack_push_from_loc(source: Location) -> Instruction {
+        Instruction::stack_push(InstOpValue::Writable(source))
     }
 
     pub fn stack_pop(dest: Location) -> Instruction {
@@ -483,23 +490,23 @@ impl Instruction {
         }
     }
 
-    pub fn load_string(source: InstOpValue, dest: Location) -> Instruction {
+    pub fn load_string(source: Location, dest: Location) -> Instruction {
         Instruction::ArithOp {
             suffix: InstOpSize::QuadWord,
             inst: ArithOpInst::Binary {
                 op: BinaryOp::LoadEffectiveAddr,
-                source,
+                source: InstOpValue::Writable(source),
                 dest,
             },
         }
     }
 
-    pub fn load_string_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
+    pub fn load_string_arg_reg(source: Location, arg_num: usize) -> Instruction {
         Self::load_string(source, Location::make_arg_reg(arg_num))
     }
 
     // pass through %rax
-    pub fn load_string_stack(source: InstOpValue) -> Vec<Instruction> {
+    pub fn push_string_stack(source: Location) -> Vec<Instruction> {
         // load string into %rax, push onto stack
         vec![
             Self::load_string(source, Location::make_rax()),
