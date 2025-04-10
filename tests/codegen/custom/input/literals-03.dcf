@@ -1,0 +1,12 @@
+import printf;
+
+void main() {
+    // Decimal long literals.
+    int x;
+    x = 0;
+    printf("x should be equal to 0; got %d\n", x);
+    x = 9223372036854775807L;
+    printf("x should be equal to 9223372036854775807; got %d\n", x);
+    x = -9223372036854775808L;
+    printf("x should be equal to -9223372036854775808; got %d\n", x);
+}

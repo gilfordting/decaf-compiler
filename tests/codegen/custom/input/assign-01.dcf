@@ -1,0 +1,10 @@
+import printf;
+
+void main() {
+    // Chain of regular assignments.
+    int x, y, z;
+    x = 49;
+    y = x;
+    z = y;
+    printf("x, y, and z should all be 49; got %d, %d, %d\n", x, y, z);
+}

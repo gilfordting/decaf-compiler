@@ -1,0 +1,12 @@
+import printf;
+
+void main() {
+    // Increment/decrement assignments.
+    int x, y, z;
+    x = 30;
+    y = x++;
+    printf("after increment, should get x = 31 and y = 30; got %d and %d\n", x, y);
+    x = 30;
+    y = x--;
+    printf("after increment, should get x = 29 and y = 30; got %d and %d\n", x, y);
+}

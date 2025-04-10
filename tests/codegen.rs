@@ -36,6 +36,12 @@ fn test_codegen(path: &Path) {
         .join(format!("{}.dcf.out", base_name));
     let stderr_path = actual_dir.join("stderr").join(format!("{}.err", base_name));
 
+    // Create directories if they don't exist
+    fs::create_dir_all(asm_path.parent().unwrap()).expect("Failed to create asm directory");
+    fs::create_dir_all(exe_path.parent().unwrap()).expect("Failed to create exe directory"); 
+    fs::create_dir_all(output_path.parent().unwrap()).expect("Failed to create output directory");
+    fs::create_dir_all(stderr_path.parent().unwrap()).expect("Failed to create stderr directory");
+
     match assembly_result {
         Ok(assembly) => {
             // Write assembly file
@@ -79,7 +85,10 @@ fn test_codegen(path: &Path) {
             );
         }
         Err(e) => {
-            fs::write(&stderr_path, e).expect("Failed to write stderr");
+            // Write error to stderr
+            fs::write(&stderr_path, &e).expect("Failed to write stderr");
+            // Fail test with error message
+            panic!("Error generating assembly: {}", e);
         }
     }
 }

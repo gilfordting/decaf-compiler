@@ -1,0 +1,2 @@
+after increment, should get x = 31 and y = 30; got 31 and 30
+after increment, should get x = 29 and y = 30; got 29 and 30

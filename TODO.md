@@ -38,6 +38,7 @@
 
 # Codegen
 
+-   [ ] how are increments handled?
 -   [ ] Long immediates are not directly supported; i32 in struct Immediate
 -   [ ] where does .globl main go within the program?
 -   [ ] might want to separate out `main` from rest of program in datatypes
@@ -59,6 +60,13 @@
 -   [ ] bring back MethodBody?
 
 ## Testing
+-   [x] Literals
+    -   [x] Hex/decimal
+    -   [x] Int/long
+-   [x] Assignments
+    -   [x] Regular
+    -   [x] Compound
+    -   [x] Increment/decrement
 -   [x] Operators
     -   [x] Logical
     -   [x] Numerical
@@ -73,7 +81,6 @@
 -   [x] Relational operators
 -   [x] Basic loops
 -   [x] Loops with (nested) breaks and continues
--   [ ] Long literals
 -   [ ] test stuff in err/
 
 # Dataflow
