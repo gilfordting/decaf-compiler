@@ -607,7 +607,7 @@ pub enum CondInst {
 impl CondInst {
     pub fn jump_if_zero(label: Label) -> CondInst {
         CondInst::Jump {
-            req: CondCodeReq::NotZero,
+            req: CondCodeReq::Zero,
             label,
         }
     }
