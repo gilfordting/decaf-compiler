@@ -1,0 +1,22 @@
+import printf;
+
+int counter;
+
+int func() {
+  counter++;
+  printf("func() invoked %d times\n", counter);
+  return counter;
+}
+
+void main() {
+  int i;
+  counter = 0;
+
+  printf("func() should be invoked upon every loop iteration; total of 5 times\n");
+
+  for (i = 0; i < func(); i ++) {
+    if (i == 5) {
+      break;
+    }
+  }
+}
