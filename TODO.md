@@ -38,6 +38,7 @@
 
 # Codegen
 
+-   [ ] runtime errors and non-zero exit codes
 -   [ ] how are increments handled?
 -   [x] Long immediates are not directly supported; i32 in struct Immediate
 -   [ ] where does .globl main go within the program?
