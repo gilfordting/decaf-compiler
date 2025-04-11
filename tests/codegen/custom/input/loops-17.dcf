@@ -1,0 +1,14 @@
+import printf;
+
+int one() {
+    printf("one() called\n");
+    return 1;
+}
+
+void main() {
+    int i;
+    printf("one() should be called 10 times, once at the end of each loop iteration\n");
+    for (i = 0; i < 10; i += one()) {
+
+    }
+}
