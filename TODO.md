@@ -60,17 +60,27 @@
 -   [ ] bring back MethodBody?
 -   [ ] Saving callee/caller-saved registers will require stack pushes, and we need 16-byte alignment for that
 
-## Failed private tests
+## Failing private tests
+
+for all private tests, we have a custom regression capturing the same behavior, which should make it easier to debug
 
 -   [ ] x 32 assign order
-    -   assign test 6
--   [ ] 15 not
--   [ ] 14 shortcircuit
--   [ ] x 30 short circuit methods
-    -   short circuit tests 1 and 2
--   [ ] sp25 11 weird for
--   [ ] sp25 14 deeply nested
+    -   custom test: assign 6
+    -   error here is not evaluating compound assignment statements in the right order; the LHS index expression must be evaluated before the RHS value expression
+-   [ ] 15 not, 14 shortcircuit, x 30 short circuit methods
+    -   custom tests: short circuit 1 and 2
+    -   i suspect this is because operators are now left-associative, like previously a+b+c was parsed as a+(b+c), but now it's parsed as (a+b)+c and whatever hack we undid needs to be carried forward to the CFG as well. not entirely sure
+-   [ ] sp25 14 deeply nested 2
+    -   custom test: control flow 6
+    -   generate the CFG; there is a cycle, so probably something to do with jump targets
 -   [ ] x 02 for cond with side effects
+    -   custom test: loops 16
+    -   in the CFG, the loop condition check needs to be in the same block as all the evaluated subexpressions
+-   [ ] x 03 unusual increment
+    -   custom test: loops 17
+    -   like above, the loop variable update needs to be in the same block as all the evaluated subexpressions
+-   [ ] sp25 11 weird for
+    -   i have no idea what is going on here tbh; hopefully it will resolve itself
 
 ## Testing
 
