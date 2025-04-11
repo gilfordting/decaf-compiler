@@ -7,7 +7,7 @@ void main() {
     for (i = 0; cond && a[0] < 3; b[1]++) {
 
     }
-    for (j = 0; cond_arr[2] || i < int(j); cond = !cond) {
+    for (j = 0L; cond_arr[2] || i < int(j); cond = !cond) {
         
     }
 }
