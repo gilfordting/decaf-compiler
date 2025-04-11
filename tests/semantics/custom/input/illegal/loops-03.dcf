@@ -1,4 +1,4 @@
-// Loop index variables must be int/long
+// Loop index variables must be int/long; no bool
 
 void main() {
     bool i;
