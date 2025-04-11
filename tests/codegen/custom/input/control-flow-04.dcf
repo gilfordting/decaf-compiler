@@ -1,0 +1,17 @@
+import printf;
+
+// Several nested loops/conditionals
+
+void main() {
+    int i;
+    for (i = 0; i < 5; i++) {
+        while (true) {
+            if (true) {
+                if (true) {
+                    printf("Nesting level 4\n");
+                    break;
+                }
+            }
+        }
+    }
+}

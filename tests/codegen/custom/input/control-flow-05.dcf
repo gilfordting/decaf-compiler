@@ -1,0 +1,14 @@
+import printf;
+
+// Several nested loops/conditionals
+
+void main() {
+    int i;
+    for (i = 0; i < 5; i++) {
+        if (i == 3) {
+            printf("inside\n");
+            continue;
+        }
+        printf("outside\n");
+    }
+}

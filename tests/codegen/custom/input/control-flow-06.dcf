@@ -1,0 +1,19 @@
+import printf;
+
+// Several nested loops/conditionals
+
+void main() {
+    int i;
+    for (i = 0; i < 5; i++) {
+        while (true) {
+            if (true) {
+                printf("Breaking out of while loop\n");
+                break;
+            }
+        }
+        if (i < 5) {
+            printf("Redundant continue\n");
+            continue;
+        }
+    }
+}
