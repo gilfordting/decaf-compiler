@@ -34,6 +34,10 @@
 -   [ ] numeric negation is 0 - expr
 -   [ ] logical negation is expr == false
 
+## Testing
+
+-   [ ] string of negations should be legal; negation that causes overflow is semantically legal
+
 # CFG
 
 # Codegen
@@ -127,7 +131,7 @@ for all private tests, we have a custom regression capturing the same behavior, 
     -   [ ] Unreachable breaks and continues
 -   [ ] len
 -   [ ] cast
--   [ ] test stuff in error/ (runtime errors)
+-   [ ] test stuff in error/ (runtime errors, non-zero exit codes)
 -   [ ] ignore gitkeep and .DS_Store files
 -   [ ] standardize names
 
