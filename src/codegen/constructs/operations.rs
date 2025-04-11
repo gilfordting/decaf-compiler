@@ -122,22 +122,24 @@ fn logical_op_sequence(
     left: &InstOpValue,
     right: &InstOpValue,
 ) -> Vec<Instruction> {
-    let mut instructions = Vec::new();
-    // Move left into rax, and right into rcx.
-    instructions.push(Instruction::move_to_rax(left.clone()));
-    instructions.push(Instruction::move_to_rcx(right.clone()));
-    // Perform either AND or OR on rax, rcx
-    instructions.push(Instruction::ArithOp {
-        suffix: InstOpSize::QuadWord,
-        inst: ArithOpInst::Binary {
-            op: match op {
-                IrLogicalOp::And => BinaryOp::BitwiseAnd,
-                IrLogicalOp::Or => BinaryOp::BitwiseOr,
+    // let mut instructions = Vec::new();
+    let mut instructions = vec![
+        // Move left into rax, and right into rcx.
+        Instruction::move_to_rax(left.clone()),
+        Instruction::move_to_rcx(right.clone()),
+        // Perform either AND or OR on rax, rcx
+        Instruction::ArithOp {
+            suffix: InstOpSize::QuadWord,
+            inst: ArithOpInst::Binary {
+                op: match op {
+                    IrLogicalOp::And => BinaryOp::BitwiseAnd,
+                    IrLogicalOp::Or => BinaryOp::BitwiseOr,
+                },
+                source: InstOpValue::make_rcx(),
+                dest: Location::make_rax(),
             },
-            source: InstOpValue::make_rcx(),
-            dest: Location::make_rax(),
         },
-    });
+    ];
 
     // Test the result: rax, rax
     instructions.push(Instruction::test_rax());
@@ -245,7 +247,7 @@ impl Assemble for CfgIrCast {
     fn to_inst_sequence(
         &self,
         table: &mut AsmLookupTable,
-        mapping: &BlockLabelMapping,
+        _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         Instruction::move_sequence(
             self.source.to_inst_op_value(table),

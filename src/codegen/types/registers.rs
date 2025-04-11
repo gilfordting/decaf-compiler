@@ -8,8 +8,6 @@ pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
     RegisterId::R9,  // Sixth argument
 ];
 
-pub static NUM_REG_VARS: usize = ARGUMENT_REGISTERS.len();
-
 pub static CALLEE_SAVED_REGISTERS: [RegisterId; 6] = [
     RegisterId::Rbx, // base pointer for memory addressing
     RegisterId::Rbp, // base pointer for stack frame

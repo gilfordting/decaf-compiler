@@ -55,8 +55,9 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_rsp())
     }
 
-    pub fn make_constant(name: String) -> InstOpValue {
-        InstOpValue::Writable(Location::make_constant(name))
+    // global constants
+    pub fn make_global_constant(name: String) -> InstOpValue {
+        InstOpValue::Writable(Location::make_global_constant(name))
     }
 
     pub fn make_stack_variable(offset: i32) -> InstOpValue {
@@ -72,6 +73,7 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_local_array_pos(offset))
     }
 
+    // `name` is variable name referring to string literal in CFG
     pub fn make_string(name: String) -> InstOpValue {
         InstOpValue::Writable(Location::make_string(name))
     }

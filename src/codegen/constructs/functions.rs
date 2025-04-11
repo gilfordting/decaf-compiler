@@ -68,10 +68,6 @@ impl Assemble for CfgIrMethodCall {
             .map(|arg| match arg {
                 CfgIrValue::Variable(var) => MethodCallArg::Variable(var.name.clone()),
                 CfgIrValue::Literal(lit) => MethodCallArg::Literal(lit.to_immediate()),
-                _ => panic!(
-                    "All arguments should be variables or literals after CFG linearization, but got {:?}",
-                    arg.clone()
-                ),
             })
             .collect();
         // println!("{:?}", args);

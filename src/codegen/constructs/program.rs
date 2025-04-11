@@ -7,14 +7,14 @@ use crate::codegen::types::instructions::{InstOpValue, Instruction};
 use crate::codegen::types::labels::{BlockLabelMapping, Label};
 use crate::codegen::types::locations::AsmLookupTable;
 use crate::codegen::types::program::{CodeBlock, CodeSection, DataSection, Program};
-use crate::codegen::types::registers::{ARGUMENT_REGISTERS, NUM_REG_VARS};
+use crate::codegen::types::registers::ARGUMENT_REGISTERS;
 
 // TODO
 impl Assemble for CfgIrControlDroppedError {
     fn to_inst_sequence(
         &self,
-        table: &mut AsmLookupTable,
-        mapping: &BlockLabelMapping,
+        _table: &mut AsmLookupTable,
+        _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         vec![]
     }

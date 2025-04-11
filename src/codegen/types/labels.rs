@@ -17,7 +17,7 @@ impl BlockLabelMapping {
     pub fn new(processed_blocks: &std::collections::BTreeMap<usize, CfgBlockProcessed>) -> Self {
         let mut block_to_label = std::collections::HashMap::new();
 
-        for (_, block) in processed_blocks {
+        for block in processed_blocks.values() {
             // Use a default name if method_name is empty
             let method_name = if block.method_name.is_empty() {
                 "block".to_string()

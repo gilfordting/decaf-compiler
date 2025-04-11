@@ -39,7 +39,7 @@ impl Location {
     }
 
     // Global constants
-    pub fn make_constant(name: String) -> Location {
+    pub fn make_global_constant(name: String) -> Location {
         Location::Memory(MemoryLocation::make_global(name))
     }
 
@@ -166,7 +166,7 @@ impl AsmLookupTable {
         // println!("Looking up location of {}", name);
         // First, check if this is a global constant
         if self.constant_vals.contains(&name) {
-            return Location::make_constant(name);
+            return Location::make_global_constant(name);
         }
         // Find the index of the variable group this index is in; it might be in the past
         let group_index = *self
