@@ -153,14 +153,14 @@ impl Compiler {
             }
         };
         // Also try to generate the CFG visualization, if possible
-        // match cfg_builder.to_graphviz("cfg.dot") {
-        //     Ok(_) => {
-        //         output.push_str("CFG visualization saved to cfg.dot\n");
-        //     }
-        //     Err(e) => {
-        //         output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
-        //     }
-        // }
+        match cfg_builder.to_graphviz("cfg.dot") {
+             Ok(_) => {
+                 output.push_str("CFG visualization saved to cfg.dot\n");
+            }
+             Err(e) => {
+                 output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
+             }
+        }
         (output, false)
     }
 

@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::types::*;
+use crate::codegen::types::instructions;
 use crate::ir::environment::*;
 use crate::ir::types::*;
 
@@ -807,7 +808,7 @@ impl CfgBuilder {
                 }));
 
                 // Add method call instruction
-                self.add_method_call(method_call, Some(temp_var.clone()), self.current_block)?;
+                instructions.extend(self.compute_method_call(method_call, Some(temp_var.clone()))?);
                 Ok(CfgIrValue::Variable(temp_var))
             }
             IrExpression::Length { descriptor, .. } => Ok(CfgIrValue::Literal(CfgIrLiteral {
@@ -919,26 +920,6 @@ impl CfgBuilder {
                 index,
                 descriptor,
             } => {
-                // For array assignments, create a temporary variable for the value
-                let temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
-                    var_type: descriptor.var_type.clone(),
-                };
-                self.next_temp_id += 1;
-                // println!(
-                //     "HERE I AM! Array assignment Allocating temp variable for return with index {}",
-                //     self.next_temp_id
-                // );
-                instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
-                    variable: temp_var.clone(),
-                    var_type: descriptor.var_type.clone(),
-                }));
-
-                // Compute instructions for the expression, storing result in temp variable
-                instructions.extend(
-                    self.compute_instructions_for_expression(&assignment.value, temp_var.clone())?,
-                );
-
                 // Create a temp variable for the index
                 let index_temp_var = CfgIrVariable {
                     name: format!("t{}", self.next_temp_id),
@@ -959,6 +940,27 @@ impl CfgBuilder {
                     self.compute_instructions_for_expression(index, index_temp_var.clone())?,
                 );
 
+                // For array assignments, create a temporary variable for the value
+                let temp_var = CfgIrVariable {
+                    name: format!("t{}", self.next_temp_id),
+                    var_type: descriptor.var_type.clone(),
+                };
+                self.next_temp_id += 1;
+                // println!(
+                //     "HERE I AM! Array assignment Allocating temp variable for return with index {}",
+                //     self.next_temp_id
+                // );
+                instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
+                    variable: temp_var.clone(),
+                    var_type: descriptor.var_type.clone(),
+                }));
+
+                // Compute instructions for the expression, storing result in temp variable
+                
+                instructions.extend(
+                    self.compute_instructions_for_expression(&assignment.value, temp_var.clone())?,
+                );
+                
                 // Add array write instruction
                 instructions.push(CfgIrInstruction::ArrayWrite(CfgIrArrayWrite {
                     array_name: unique_name.clone(),
@@ -980,6 +982,19 @@ impl CfgBuilder {
         // Create a new CfgIrMethodCall
 
         // println!("method call: {:?}", method_call);
+        let method_instructions = self.compute_method_call(method_call, store_location)?;
+        let current_block = self.blocks.get_mut(&current_block_index).unwrap();
+        // Add the method call instruction to the current block
+        current_block.instructions.extend(method_instructions);
+        Ok(())
+    }
+
+    fn compute_method_call(
+        &mut self,
+        method_call: &IrMethodCall,
+        store_location: Option<CfgIrVariable>,
+    ) -> Result<Vec<CfgIrInstruction>, String> {
+        let mut instructions = Vec::new();
 
         let mut cfg_method_call = CfgIrMethodCall {
             dest: store_location.clone(),
@@ -993,10 +1008,7 @@ impl CfgBuilder {
             // Linearize the argument expression
             let mut arg_instructions = Vec::new();
             let arg_value = self.linearize_subexpression(arg, &mut arg_instructions)?;
-
-            // Add the argument instructions to the current block
-            let current_block = self.blocks.get_mut(&current_block_index).unwrap();
-            current_block.instructions.extend(arg_instructions);
+            instructions.extend(arg_instructions);
 
             // Add the linearized argument to the method call
             cfg_method_call.args.push(arg_value);
@@ -1006,10 +1018,8 @@ impl CfgBuilder {
 
         // Create the method call instruction
         let call_instruction = CfgIrInstruction::Call(cfg_method_call);
-        let current_block = self.blocks.get_mut(&current_block_index).unwrap();
-        // Add the method call instruction to the current block
-        current_block.instructions.push(call_instruction);
-        Ok(())
+        instructions.push(call_instruction);
+        return Ok(instructions);
     }
 
     fn add_break(&mut self) -> CfgIrInstruction {
