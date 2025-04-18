@@ -1,6 +1,7 @@
-func() should be invoked upon every loop iteration; total of 5 times
+func() should be invoked upon every loop iteration, including the last failed check; total of 6 times
 func() invoked 1 times
 func() invoked 2 times
 func() invoked 3 times
 func() invoked 4 times
 func() invoked 5 times
+func() invoked 6 times
