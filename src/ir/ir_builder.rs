@@ -586,13 +586,14 @@ impl IrBuilder {
                 // For compound assignments, convert them to regular assignments with binary ops
                 if matches!(op, AstEqualAssignType::Equal) {
                     // Simple assignment
-                    Ok(IrAssignment {
+                    Ok(IrAssignment::EqualAssignment(IrEqualAssignment {
                         target,
                         value,
                         resolved_type: target_type,
-                    })
+                    }))
                 } else {
                     // Compound assignment
+                    
                     let op = match op {
                         AstEqualAssignType::PlusEqual => {
                             IrBinaryOperator::Arithmetic(IrArithmeticOp::Add)
@@ -612,17 +613,12 @@ impl IrBuilder {
                         AstEqualAssignType::Equal => unreachable!(),
                     };
 
-                    let target_clone = target.clone();
-                    Ok(IrAssignment {
-                        target,
-                        value: Box::new(IrExpression::BinaryOp {
-                            op,
-                            left: Box::new(self.location_to_expression(&target_clone)?),
-                            right: value,
-                            resolved_type: target_type.clone(),
-                        }),
+                    Ok(IrAssignment::AugmentedAssignment(IrAugmentedAssignment{
+                        target: target,
+                        value: value,
+                        operation: op,
                         resolved_type: target_type,
-                    })
+                    }))
                 }
             }
             AstAssignment::Increment { var, op } => {
@@ -686,16 +682,12 @@ impl IrBuilder {
                 };
 
                 let target_clone = target.clone();
-                Ok(IrAssignment {
-                    target,
-                    value: Box::new(IrExpression::BinaryOp {
-                        op,
-                        left: Box::new(self.location_to_expression(&target_clone)?),
-                        right: one,
-                        resolved_type: target_type.clone(),
-                    }),
-                    resolved_type: target_type,
-                })
+                Ok(IrAssignment::AugmentedAssignment(IrAugmentedAssignment { 
+                    target: target, 
+                    value: one, 
+                    operation: op, 
+                    resolved_type: target_type 
+                }))
             }
         }
     }

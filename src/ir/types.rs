@@ -73,9 +73,23 @@ pub enum IrStatement {
 }
 
 #[derive(Debug, Clone)]
-pub struct IrAssignment {
+pub enum IrAssignment {
+    EqualAssignment(IrEqualAssignment),
+    AugmentedAssignment(IrAugmentedAssignment),
+}
+
+#[derive(Debug, Clone)]
+pub struct IrEqualAssignment {
     pub target: IrLocation,
     pub value: Box<IrExpression>,
+    pub resolved_type: IrVarType,
+}
+
+#[derive(Debug, Clone)]
+pub struct IrAugmentedAssignment {
+    pub target: IrLocation,
+    pub value: Box<IrExpression>,
+    pub operation: IrBinaryOperator,
     pub resolved_type: IrVarType,
 }
 
