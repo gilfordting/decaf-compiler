@@ -12,6 +12,8 @@ int mutateReturnConstant() {
 void main() {
     int arr[2];
     x = 0;
+    arr[0] = 0;
+    arr[1] = 0;
     arr[x] += mutateReturnConstant();
     printf("expected x = 1, arr[0] = 1, and arr[1] = 0; got %d, %d, and %d, respectively\n", x, arr[0], arr[1]);
 }
