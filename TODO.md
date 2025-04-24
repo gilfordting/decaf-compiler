@@ -26,17 +26,17 @@
 -   [ ] break down invalid tests into finer granularity
 -   [ ] Move around files and reorganize
 -   [ ] types should be int long bool int[] long[] bool[]
--   [ ] types-11: c \*= x; // int[] and long gives "Cannot access non-array variable 'c' with index"
--   [ ] types-13: n %= b; // bool[] and int gives "Cannot access non-array variable 'n' with index" (similar for 16)
--   [ ] types-14: c++; // location is int[] gives Invalid operation '++' for type 'int', should be int[]
--   [ ] types-20: b = a[a]; // cannot use int[] as index gives Method 'main' parameter 'a' cannot be an array
--   [ ] types-31: errors here should be int[], long[] etc
--   [ ] numeric negation is 0 - expr
+-   [x] types-11: c \*= x; // int[] and long gives "Cannot access non-array variable 'c' with index"
+-   [x] types-13: n %= b; // bool[] and int gives "Cannot access non-array variable 'n' with index" (similar for 16)
+-   [x] types-14: c++; // location is int[] gives Invalid operation '++' for type 'int', should be int[]
+-   [x] types-20: b = a[a]; // cannot use int[] as index gives Method 'main' parameter 'a' cannot be an array
+-   [x] types-31: errors here should be int[], long[] etc
+-   [x] numeric negation is 0 - expr
 -   [ ] logical negation is expr == false
 
 ## Testing
 
--   [ ] string of negations should be legal; negation that causes overflow is semantically legal
+-   [x] string of negations should be legal; negation that causes overflow is semantically legal
 
 # CFG
 
@@ -69,22 +69,22 @@
 
 for all private tests, we have a custom regression capturing the same behavior, which should make it easier to debug
 
--   [ ] x 32 assign order
+-   [x] x 32 assign order
     -   custom test: assign 6
     -   error here is not evaluating compound assignment statements in the right order; the LHS index expression must be evaluated before the RHS value expression
--   [ ] 15 not, 14 shortcircuit, x 30 short circuit methods
+-   [x] 15 not, 14 shortcircuit, x 30 short circuit methods
     -   custom tests: short circuit 1 and 2
     -   i suspect this is because operators are now left-associative, like previously a+b+c was parsed as a+(b+c), but now it's parsed as (a+b)+c and whatever hack we undid needs to be carried forward to the CFG as well. not entirely sure
--   [ ] sp25 14 deeply nested 2
+-   [x] sp25 14 deeply nested 2
     -   custom test: control flow 6
     -   generate the CFG; there is a cycle, so probably something to do with jump targets
--   [ ] x 02 for cond with side effects
+-   [x] x 02 for cond with side effects
     -   custom test: loops 16
     -   in the CFG, the loop condition check needs to be in the same block as all the evaluated subexpressions
--   [ ] x 03 unusual increment
+-   [x] x 03 unusual increment
     -   custom test: loops 17
     -   like above, the loop variable update needs to be in the same block as all the evaluated subexpressions
--   [ ] sp25 11 weird for
+-   [x] sp25 11 weird for
     -   i have no idea what is going on here tbh; hopefully it will resolve itself
 
 ## Testing
@@ -113,7 +113,7 @@ for all private tests, we have a custom regression capturing the same behavior, 
     -   [x] number of stack arguments is even vs odd
     -   [x] Return values
     -   [ ] Accessing variables before/after function call (try to break caller/callee saved registers)
--   [ ] Stack pointer alignment
+-   [x] Stack pointer alignment
     -   [x] Odd number of variables:
         -   [x] Local variable allocations
         -   [x] Local arrays
@@ -137,7 +137,7 @@ for all private tests, we have a custom regression capturing the same behavior, 
 
 # Dataflow
 
--   [ ] Update gitignore once test folder layout finalized
+-   [x] Update gitignore once test folder layout finalized
 
 # Register allocation
 
@@ -152,9 +152,10 @@ for all private tests, we have a custom regression capturing the same behavior, 
 # Command-line interface
 
 -   [x] DRY out main.rs
--   [ ] `--debug` flag?
+-   [ ] `--opt` flag
+-   [ ] `--debug` flag
 
 # Repo structure
 
--   [ ] remove rules.txt (after reviewing)
--   [ ] docs/ folder
+-   [x] remove rules.txt (after reviewing)
+-   [x] docs/ folder

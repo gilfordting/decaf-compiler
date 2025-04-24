@@ -1,5 +1,5 @@
 void main() {
-    // Testing multiple negations on literals.
+    // Testing multiple negations on literals. Integer overflow should not cause any errors.
     int x;
     x = 0 + -2147483648;
     x = 0 + - -2147483648;

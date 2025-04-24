@@ -7,7 +7,7 @@ use test_each_file::test_each_path;
 test_each_path! { in "tests/dataflow/custom/input" as assembly_dataflow_custom => test_dataflow }
 test_each_path! { in "tests/dataflow/public/input" as assembly_dataflow_public => test_dataflow }
 
-fn test_codegen(path: &Path) {
+fn test_dataflow(path: &Path) {
     // Skip .gitkeep files
     if path.file_name().unwrap() == ".gitkeep" {
         return;

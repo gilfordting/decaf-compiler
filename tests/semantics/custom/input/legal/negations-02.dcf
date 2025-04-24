@@ -1,0 +1,11 @@
+void main() {
+    // Testing multiple negations on literals, boolean style
+    bool x;
+    x = ! true;
+    x = ! ! false;
+    x = ! ! ! false;
+    x = ! ! ! ! true;
+    if (! ! ! ! ! false) {
+        x = true;
+    }
+}
