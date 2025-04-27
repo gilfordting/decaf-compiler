@@ -3,8 +3,6 @@ use super::{
     labels::Label,
 };
 
-// TODO: finish up these data types. They already have to_x86 traits as defined in `generate.rs`, but they must be created using the CfgIr data types.
-
 pub struct Program {
     // .data, if not None
     pub data: DataSection, // Strings, arrays, and global variables; might be none, in which case .data will be omitted

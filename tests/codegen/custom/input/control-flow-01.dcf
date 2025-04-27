@@ -1,0 +1,15 @@
+import printf;
+
+void main() {
+    int i;
+    for (i = 0; i < 5; i++) {
+        if (true) {
+            printf("Loop iteration %d\n", i);
+            continue;
+        } else {
+            // should never get here
+            printf("Unexpected branching\n", i);
+            break;
+        }
+    }
+}

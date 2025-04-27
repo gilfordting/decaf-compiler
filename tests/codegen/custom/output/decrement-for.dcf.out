@@ -1,0 +1,19 @@
+Current i: 10, Sum: 10
+Current i: 9, Sum: 19
+Current i: 8, Sum: 27
+Current i: 7, Sum: 34
+Current i: 6, Sum: 40
+Current i: 5, Sum: 45
+Current i: 4, Sum: 49
+Current i: 3, Sum: 52
+Current i: 2, Sum: 54
+Current i: 1, Sum: 55
+Final sum of numbers from 10 to 1: 55
+
+Counting down by 2:
+20 18 16 14 12 10 8 6 4 2 
+
+Nested loops with decrement:
+(3,3) (3,2) (3,1) 
+(2,2) (2,1) 
+(1,1) 

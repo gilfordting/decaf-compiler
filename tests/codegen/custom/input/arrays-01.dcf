@@ -1,0 +1,8 @@
+import printf;
+
+void main() {
+    int x[1];
+    // Single set of local array accesses (read/write).
+    x[0] = 0;
+    printf("Index 0 is %d, expected %d\n", x[0], 0);
+}

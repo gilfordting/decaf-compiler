@@ -1,0 +1,2 @@
+after increment, should get x[0] = 11; got 11
+after decrement, should get y[0] = 19; got 19

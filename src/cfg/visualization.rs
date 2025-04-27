@@ -33,13 +33,13 @@ impl CfgBuilder {
                 // Check if instruction is an allocation type
                 match instruction {
                     CfgIrInstruction::AllocVariable(_) => {
-                        println!("AllocVariable called here what in block {}", idx);
+                        // println!("AllocVariable called here what in block {}", idx);
                     }
                     CfgIrInstruction::AllocArray(_) => {
-                        println!("AllocArray called here what in block {}", idx);
+                        // println!("AllocArray called here what in block {}", idx);
                     }
                     CfgIrInstruction::AllocateArgument(_) => {
-                        println!("AllocateArgument called here what in block {}", idx);
+                        // println!("AllocateArgument called here what in block {}", idx);
                     }
                     _ => {}
                 }
@@ -139,7 +139,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             )
         }
         CfgIrInstruction::AllocVariable(alloc_var) => {
-            println!("AllocVariable called here");
+            // println!("AllocVariable called here");
             format!(
                 "alloc {} : {}",
                 alloc_var.variable.name,
@@ -147,7 +147,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             )
         }
         CfgIrInstruction::AllocArray(alloc_array) => {
-            println!("AllocArray called here");
+            // println!("AllocArray called here");
             format!(
                 "alloc {}[{}] : {}",
                 alloc_array.array.name,
@@ -181,7 +181,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             )
         }
         CfgIrInstruction::AllocateArgument(alloc_arg) => {
-            println!("AllocateArgument: {:?}", alloc_arg);
+            // println!("AllocateArgument: {:?}", alloc_arg);
             format!(
                 "alloc arg {} : {} (index {})",
                 alloc_arg.dest.name,

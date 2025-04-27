@@ -1,0 +1,8 @@
+
+void main() {
+    int a;
+    long b;
+
+    a = 5;
+    b = long(int(long(a)));
+}

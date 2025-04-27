@@ -25,8 +25,7 @@ impl CfgIrBinaryOp {
 
 impl Assemble for CfgIrBinaryOp {
     // Assume we have some data structure that can map variable names to locations: either memory locations or registers.
-    // For Phase 3, all variable names get mapped to stack locations. Thus, we don't have to worry about register allocation stuff. TODO: fix
-    // TODO: also fix for condition codes
+    // For Phase 3, all variable names get mapped to stack locations. Thus, we don't have to worry about register allocation stuff.
 
     fn to_inst_sequence(
         &self,
@@ -53,8 +52,6 @@ impl Assemble for CfgIrBinaryOp {
         instructions
     }
 }
-
-// TODO: refactor, use factory functions.
 
 // will overwrite %rax and %rdx if op is Divide or Modulo
 fn arith_inst_sequence(
@@ -125,38 +122,43 @@ fn logical_op_sequence(
     left: &InstOpValue,
     right: &InstOpValue,
 ) -> Vec<Instruction> {
-    let mut instructions = Vec::new();
-    // Move left into rax, and right into rcx.
-    instructions.push(Instruction::move_to_rax(left.clone()));
-    instructions.push(Instruction::move_to_rcx(right.clone()));
-    // Perform either AND or OR on rax, rcx
-    instructions.push(Instruction::ArithOp {
-        suffix: InstOpSize::QuadWord,
-        inst: ArithOpInst::Binary {
-            op: match op {
-                IrLogicalOp::And => BinaryOp::BitwiseAnd,
-                IrLogicalOp::Or => BinaryOp::BitwiseOr,
+    // let mut instructions = Vec::new();
+    let mut instructions = vec![
+        // Move left into rax, and right into rcx.
+        Instruction::move_to_rax(left.clone()),
+        Instruction::move_to_rcx(right.clone()),
+        // Perform either AND or OR on rax, rcx
+        Instruction::ArithOp {
+            suffix: InstOpSize::QuadWord,
+            inst: ArithOpInst::Binary {
+                op: match op {
+                    IrLogicalOp::And => BinaryOp::BitwiseAnd,
+                    IrLogicalOp::Or => BinaryOp::BitwiseOr,
+                },
+                source: InstOpValue::make_rcx(),
+                dest: Location::make_rax(),
             },
-            source: InstOpValue::make_rcx(),
-            dest: Location::make_rax(),
         },
-    });
+    ];
 
     // Test the result: rax, rax
     instructions.push(Instruction::test_rax());
 
-    // cmove $0, dest
-    instructions.extend(Instruction::cmove_sequence(
-        InstOpValue::make_immediate(0),
+    // Move $1 (true) into destination, only if rax was 1 (true)
+
+    // cmovnz $1, dest
+    instructions.extend(Instruction::cmovnz_sequence(
+        InstOpValue::make_int_immediate(1),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
     unsafe {
         COND_LABEL_COUNTER += 1;
     }
-    // cmovne $1, dest
-    instructions.extend(Instruction::cmovne_sequence(
-        InstOpValue::make_immediate(1),
+    // Or if the AND did not succeed, we move in 0
+    // cmovz $0, dest
+    instructions.extend(Instruction::cmovz_sequence(
+        InstOpValue::make_int_immediate(0),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
@@ -194,17 +196,29 @@ fn compare_op_sequence(
     // do cmp on S2 and S1
     instructions.push(Instruction::cmp_rcx_rax());
 
+    let code = match op {
+        IrComparisonOp::LessThan => CondCodeReq::Less,
+        IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
+        IrComparisonOp::GreaterThan => CondCodeReq::Greater,
+        IrComparisonOp::GreaterThanEqual => CondCodeReq::GreaterEqual,
+        IrComparisonOp::Equal => CondCodeReq::Equal,
+        IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
+    };
+
     // Based on the comparison flags, cmov 1 into the dest location
     instructions.extend(Instruction::cmov_sequence(
-        match op {
-            IrComparisonOp::LessThan => CondCodeReq::Less,
-            IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
-            IrComparisonOp::GreaterThan => CondCodeReq::Greater,
-            IrComparisonOp::GreaterThanEqual => CondCodeReq::GreaterEqual,
-            IrComparisonOp::Equal => CondCodeReq::Equal,
-            IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
-        },
-        InstOpValue::make_immediate(1),
+        code,
+        InstOpValue::make_int_immediate(1),
+        dest_location.clone(),
+        unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
+    ));
+    unsafe {
+        COND_LABEL_COUNTER += 1;
+    }
+    // And again based on the comparison flags, cmov{opposite code} 0 into the dest location
+    instructions.extend(Instruction::cmov_sequence(
+        code.opposite(),
+        InstOpValue::make_int_immediate(0),
         dest_location.clone(),
         unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
     ));
@@ -228,13 +242,12 @@ fn compare_op_sequence(
     // }));
 }
 
-// TODO: revisit past Phase 3
 // Useless for now, because everything is a 64-bit word
 impl Assemble for CfgIrCast {
     fn to_inst_sequence(
         &self,
         table: &mut AsmLookupTable,
-        mapping: &BlockLabelMapping,
+        _mapping: &BlockLabelMapping,
     ) -> Vec<Instruction> {
         Instruction::move_sequence(
             self.source.to_inst_op_value(table),

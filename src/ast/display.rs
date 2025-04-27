@@ -33,7 +33,7 @@ impl fmt::Display for AstProgram {
             }
         }
 
-        writeln!(f);
+        writeln!(f)?;
 
         if !self.fields.is_empty() {
             writeln!(f, "{}Fields:", INDENT)?;

@@ -1,0 +1,12 @@
+import printf;
+
+void main() {
+    // Hexadecimal long literals.
+    long x;
+    x = 0L;
+    printf("x should be equal to 0; got %d\n", x);
+    x = 0x7FFFFFFFFFFFFFFFL;
+    printf("x should be equal to 9223372036854775807; got %ld\n", x);
+    x = -0x8000000000000000L;
+    printf("x should be equal to -9223372036854775808; got %ld\n", x);
+}

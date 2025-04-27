@@ -1,0 +1,9 @@
+long x[3];
+bool y[1];
+
+void main() {
+    x[0] = 1L;
+    x[1] = 2L;
+    x[2] = 3L;
+    y[0] = true;
+}

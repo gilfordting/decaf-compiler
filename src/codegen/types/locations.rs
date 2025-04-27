@@ -39,7 +39,7 @@ impl Location {
     }
 
     // Global constants
-    pub fn make_constant(name: String) -> Location {
+    pub fn make_global_constant(name: String) -> Location {
         Location::Memory(MemoryLocation::make_global(name))
     }
 
@@ -163,28 +163,34 @@ impl AsmLookupTable {
     pub fn get_num_var_location(&self, name: String) -> Location {
         // Never call this function for a string
         assert!(!self.is_string(name.clone()));
+        // println!("Looking up location of {}", name);
         // First, check if this is a global constant
         if self.constant_vals.contains(&name) {
-            return Location::make_constant(name);
+            return Location::make_global_constant(name);
         }
         // Find the index of the variable group this index is in; it might be in the past
         let group_index = *self
             .locations
             .get(&name)
             .unwrap_or_else(|| panic!("Variable {} not previously allocated", name));
+        // println!("Group index: {}", group_index);
         let total_offset = {
+            // Calculate the total number of variables in the next group and onwards
             let base_offset = self.var_groups[group_index + 1..]
                 .iter()
                 .map(|group| group.num_vars())
                 .sum::<usize>();
+            // println!("Base offset: {}", base_offset);
             let var_group = &self.var_groups[group_index];
             let var_index = var_group
                 .collect_names()
                 .iter()
                 .position(|n| n == &name)
                 .expect("Variable not found in group");
+            // println!("Var index: {}", var_index);
             base_offset + var_index
         };
+        // println!("Total offset: {}", total_offset);
         Location::make_stack_variable(8 * total_offset as i32)
     }
 

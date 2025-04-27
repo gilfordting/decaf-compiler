@@ -1,0 +1,10 @@
+// Loop index variables must be int/long; no arrays
+
+void main() {
+    int a[5];
+    int val;
+    val = 1;
+    for (a[0] = 0; a[0] < 5; a[0]++) {
+        val *= 2;
+    }
+}

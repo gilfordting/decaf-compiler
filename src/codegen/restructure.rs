@@ -17,22 +17,11 @@ impl CfgIrValue {
                     table.get_num_var_location(var.name.clone())
                 }
             }),
-            CfgIrValue::Literal(literal) => InstOpValue::Constant(Immediate {
-                value: match literal.value {
-                    IrValue::Int(val) => val,
-                    IrValue::Long(val) => val as i32, // TODO: need to fix, handle long immediates
-                    IrValue::Bool(val) => {
-                        if val {
-                            1
-                        } else {
-                            0
-                        }
-                    }
-                    // String literals should not be any CfgIrValue. Instead, they are replaced by variable names that point to the right thing.
-                    IrValue::String(_) => {
-                        unreachable!()
-                    }
-                },
+            CfgIrValue::Literal(literal) => InstOpValue::Constant(match literal.value {
+                IrValue::Int(val) => Immediate::make_int(val),
+                IrValue::Long(val) => Immediate::make_long(val),
+                IrValue::Bool(val) => Immediate::make_int(if val { 1 } else { 0 }),
+                IrValue::String(_) => unreachable!(),
             }),
         }
     }

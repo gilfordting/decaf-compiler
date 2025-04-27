@@ -1,0 +1,34 @@
+import printf;
+
+// Nested function calls.
+
+void func1(int x, long y, bool z) {
+    printf("inside func1\n");
+}
+
+void func2() {
+    int x;
+    long y;
+    bool z;
+    x = 0;
+    y = 333L;
+    z = true;
+    func1(x, y, z);
+    printf("inside func2 after calling func1\n");
+}
+
+void func3() {
+    long arr[3];
+    func2();
+    printf("inside func3 after calling func2\n");
+}
+
+void func4(int reg1, int reg2, int reg3, int reg4, int reg5, int reg6, int stack1, int stack2, int stack3, int stack4, int stack5) {
+    func3();
+    printf("inside func4 after calling func3\n");
+}
+
+void main() {
+    func4(1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5);
+    printf("inside main after calling func4\n");
+}

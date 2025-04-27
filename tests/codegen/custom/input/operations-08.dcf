@@ -1,0 +1,12 @@
+import printf;
+
+void main() {
+    // Test math operator associativity
+    int x;
+
+    x = 5 - 3 - 2 + 8 - 9 + 3 + 2 - 3;
+    printf("Result should be 1; got %d\n", x);
+
+    x = 5 * 3 % 2 * 9 / 8 * 3 % 2 % 3;
+    printf("Result should be 1; got %d\n", x);
+}

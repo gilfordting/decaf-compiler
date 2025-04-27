@@ -1,0 +1,30 @@
+import printf;
+
+void main() {
+  // Test logical or operator
+  bool b;
+  b = true || false;
+  if (b) {
+    printf("true || false is true (correct)\n");
+  } else {
+    printf("true || false is false (wrong)\n");
+  }
+  b = false || true;
+  if (b) {
+    printf("false || true is true (correct)\n");
+  } else {
+    printf("false || true is false (wrong)\n");
+  }
+  b = false || false;
+  if (b) {
+    printf("false || false is true (wrong)\n");
+  } else {
+    printf("false || false is false (correct)\n");
+  }
+  b = true || true;
+  if (b) {
+    printf("true || true is true (correct)\n");
+  } else {
+    printf("false || false is false (correct)\n");
+  }
+}

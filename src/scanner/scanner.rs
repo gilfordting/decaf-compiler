@@ -744,7 +744,9 @@ impl Scanner {
         Ok(tokens)
     }
 
-    pub fn write_to_file(&mut self, mut writer: Box<dyn std::io::Write>) {
+    // Returns the output string, and if an error was encountered or not.
+    pub fn scan_to_str(&mut self) -> (String, bool) {
+        let mut output = String::new();
         let mut err = false;
         loop {
             match self.next_token() {
@@ -759,24 +761,23 @@ impl Scanner {
                         _ => "",
                     };
                     if extra_info.is_empty() {
-                        writeln!(writer, "{} {}", token.line, token.lexeme).unwrap()
+                        output.push_str(&format!("{} {}\n", token.line, token.lexeme));
                     } else {
-                        writeln!(writer, "{} {} {}", token.line, extra_info, token.lexeme).unwrap()
+                        output
+                            .push_str(&format!("{} {} {}\n", token.line, extra_info, token.lexeme));
                     }
                 }
                 Err(ScannerError::EndOfFile { .. }) => {
                     break;
                 }
                 Err(e) => {
-                    writeln!(
-                        writer,
-                        "{} at line {}:{}: {}",
+                    output.push_str(&format!(
+                        "{} at line {}:{}: {}\n",
                         e.name(),
                         e.location().line,
                         e.location().column,
                         e
-                    )
-                    .unwrap();
+                    ));
                     match e {
                         ScannerError::UnterminatedCharLiteral(info)
                         | ScannerError::CharLiteralTooLong(info)
@@ -795,8 +796,7 @@ impl Scanner {
                 }
             }
         }
-        if err {
-            std::process::exit(1);
-        }
+
+        (output, err)
     }
 }

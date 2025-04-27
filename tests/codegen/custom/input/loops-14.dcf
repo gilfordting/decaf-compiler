@@ -1,0 +1,21 @@
+import printf;
+
+void main() {
+    // While loop inside a for loop.
+    // (hailstone sequence for 20, 21, 22)
+    int i;
+    for (i = 20; i < 23; i++) {
+        int n;
+        n = i;
+        while (n != 1) {
+            printf("%d, ", n);
+            if (n % 2 == 0) {
+                n /= 2;
+            } else {
+                n *= 3;
+                n += 1;
+            }
+        }
+        printf("%d\n", n);
+    }
+}

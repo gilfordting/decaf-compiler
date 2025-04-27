@@ -1,0 +1,7 @@
+// redeclaration of import
+
+import main;
+
+void main() {
+
+}

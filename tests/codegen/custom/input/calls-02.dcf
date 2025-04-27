@@ -1,0 +1,11 @@
+import printf;
+
+// Function with single parameter.
+
+void func(int x) {
+    printf("func() received x = %d, expected 4\n", x);
+}
+
+void main() {
+    func(4);
+}

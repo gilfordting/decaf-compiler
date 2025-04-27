@@ -1,0 +1,7 @@
+import printf;
+
+void main() {
+    // Odd number of variables to break stack pointer alignment
+    int x, y, z;
+    printf("wassup dawg\n");
+}

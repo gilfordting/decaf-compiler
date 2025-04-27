@@ -1,4 +1,4 @@
-use super::immediates::Immediate;
+use super::immediates::{Immediate, ImmediateSize};
 use super::labels::Label;
 use super::locations::Location;
 use super::registers::RegisterId;
@@ -14,7 +14,8 @@ pub enum InstOpSize {
 
 // In x86, source can be a register, memory location, or immediate.
 // dest can be register or memory location, but not an immediate.
-// We also can't have both source and dest be memory locations, except for some special instructions like movsb. TODO: make this enforceable?
+// We also can't have both source and dest be memory locations, except for some special instructions like movsb.
+// make_mov factory will implicitly pass things through registers if needed
 #[derive(Debug, Clone, PartialEq)]
 pub enum InstOpValue {
     Writable(Location),
@@ -26,8 +27,12 @@ impl InstOpValue {
         InstOpValue::Writable(location)
     }
 
-    pub fn make_immediate(value: i32) -> InstOpValue {
-        InstOpValue::Constant(Immediate { value })
+    pub fn make_int_immediate(value: i32) -> InstOpValue {
+        InstOpValue::Constant(Immediate::make_int(value))
+    }
+
+    pub fn make_long_immediate(value: i64) -> InstOpValue {
+        InstOpValue::Constant(Immediate::make_long(value))
     }
 
     pub fn make_register(id: RegisterId) -> InstOpValue {
@@ -50,8 +55,9 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_rsp())
     }
 
-    pub fn make_constant(name: String) -> InstOpValue {
-        InstOpValue::Writable(Location::make_constant(name))
+    // global constants
+    pub fn make_global_constant(name: String) -> InstOpValue {
+        InstOpValue::Writable(Location::make_global_constant(name))
     }
 
     pub fn make_stack_variable(offset: i32) -> InstOpValue {
@@ -67,13 +73,13 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_local_array_pos(offset))
     }
 
+    // `name` is variable name referring to string literal in CFG
     pub fn make_string(name: String) -> InstOpValue {
         InstOpValue::Writable(Location::make_string(name))
     }
 }
 
 // TODO: validation that the suffix given matches the operands in the instruction
-// TODO: for now, we set all suffixes as None, but will need to change in future.
 // TODO: optional suffix
 #[derive(Debug, Clone, PartialEq)]
 pub enum Instruction {
@@ -82,6 +88,10 @@ pub enum Instruction {
         suffix: InstOpSize,
         inst: DataMoveInst,
     }, // data movement: mov, push, pop, etc.
+    MoveLongImmediate {
+        immediate_val: i64,
+        dest: RegisterId,
+    }, // movabs instruction; destination must be quad register
     ArithOp {
         suffix: InstOpSize,
         inst: ArithOpInst,
@@ -100,13 +110,30 @@ pub enum Instruction {
     Label(String),         // for nested label stuff; conditionals use this
 }
 
-// TODO: edit these once we start working with suffixes
 impl Instruction {
     pub fn make_mov(source: InstOpValue, dest: Location) -> Instruction {
         Instruction::DataMovement {
             suffix: InstOpSize::QuadWord,
             inst: DataMoveInst::Move { source, dest },
         }
+    }
+
+    pub fn make_mov_long(source: InstOpValue, dest: Location) -> Vec<Instruction> {
+        if let InstOpValue::Constant(Immediate {
+            size: ImmediateSize::Long,
+            value,
+        }) = source
+        {
+            return vec![
+                Instruction::MoveLongImmediate {
+                    immediate_val: value,
+                    dest: RegisterId::Rax,
+                },
+                Instruction::make_mov(InstOpValue::make_rax(), dest),
+            ];
+        }
+
+        panic!("movabs instruction requires long immediate");
     }
 
     pub fn make_cmov(code: CondCodeReq, source: InstOpValue, dest: Location) -> Instruction {
@@ -129,6 +156,14 @@ impl Instruction {
     // In most cases, this returns a single instruction. But if both are memory locations, passes the value through %rax first.
     pub fn move_sequence(source: InstOpValue, dest: Location) -> Vec<Instruction> {
         match (&source, &dest) {
+            // If we are moving a long immediate, use movabs
+            (
+                InstOpValue::Constant(Immediate {
+                    size: ImmediateSize::Long,
+                    ..
+                }),
+                _,
+            ) => Instruction::make_mov_long(source, dest),
             (InstOpValue::Writable(Location::Memory(_)), Location::Memory(_)) => {
                 // If both source and dest are memory locations, need to go through a register
                 vec![
@@ -143,6 +178,7 @@ impl Instruction {
         }
     }
 
+    // equivalent to cmov source -> dest, but with any locations allowed
     pub fn cmov_sequence(
         code: CondCodeReq,
         source: InstOpValue,
@@ -158,14 +194,20 @@ impl Instruction {
             RegisterId::Rax,
             RegisterId::Rcx,
         ));
-        // move rcx into destination only if condition flags are not equal. so do
-        // jne skip_write
-        // move rax into destination
-        // skip_write:
-        instructions.push(Instruction::make_mov(InstOpValue::make_immediate(0), dest.clone()));
-        instructions.push(Instruction::make_cond_jump(code, label_name.clone()));
-        instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
+        // jump to skip over rcx move, if opposite
+        instructions.push(Instruction::make_cond_jump(
+            code.opposite(),
+            label_name.clone(),
+        ));
+        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()));
+        // put label name down here
         instructions.push(Instruction::Label(label_name.clone()));
+        // // move rcx into destination only if condition flags are not equal. so do
+        // // jne skip_write
+        // // move rcx into destination
+        // // skip_write:
+
+        // instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
 
         instructions
     }
@@ -173,51 +215,51 @@ impl Instruction {
     // Conditional move for moving source to destination
     // Source can only be registers or memory locations -- no immediates.
     // Destination can only be registers.
-    pub fn cmove_sequence(
+    pub fn cmovz_sequence(
         source: InstOpValue,
         dest: Location,
         label_name: String,
     ) -> Vec<Instruction> {
-        // First, move source into a rax, regardless of what it is.
+        // First, move source into rax, regardless of what it is.
         let mut instructions = Vec::new();
         instructions.push(Instruction::move_to_rax(source));
-        // cmove rax into rcx
-        instructions.push(Instruction::cond_equal_register_transfer(
-            RegisterId::Rax,
-            RegisterId::Rcx,
-        ));
-        // move rcx into destination only if condition flags are not equal. so do
-        // jne skip_write
-        // move rax into destination
-        // skip_write:
-        instructions.push(Instruction::make_mov(InstOpValue::make_immediate(0), dest.clone()));
-        instructions.push(Instruction::make_jne(label_name.clone()));
-        instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
-        instructions.push(Instruction::Label(label_name.clone()));
-
-        instructions
-    }
-
-    pub fn cmovne_sequence(
-        source: InstOpValue,
-        dest: Location,
-        label_name: String,
-    ) -> Vec<Instruction> {
-        // First, move source into a rax, regardless of what it is.
-        let mut instructions = Vec::new();
-        instructions.push(Instruction::move_to_rax(source));
-        // cmove rax into rcx
-        instructions.push(Instruction::cond_not_equal_register_transfer(
+        // cmovz rax into rcx
+        instructions.push(Instruction::cond_zero_register_transfer(
             RegisterId::Rax,
             RegisterId::Rcx,
         ));
         // move rcx into destination only if condition flags are not equal. so do
         // je skip_write
-        // move rax into destination
+        // move rcx into destination
         // skip_write:
-        instructions.push(Instruction::make_mov(InstOpValue::make_immediate(0), dest.clone()));
+        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()));
         instructions.push(Instruction::make_je(label_name.clone()));
-        instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
+        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest));
+        instructions.push(Instruction::Label(label_name.clone()));
+
+        instructions
+    }
+
+    pub fn cmovnz_sequence(
+        source: InstOpValue,
+        dest: Location,
+        label_name: String,
+    ) -> Vec<Instruction> {
+        // First, move source into rax, regardless of what it is.
+        let mut instructions = Vec::new();
+        instructions.push(Instruction::move_to_rax(source));
+        // cmovnz rax into rcx
+        instructions.push(Instruction::cond_not_zero_register_transfer(
+            RegisterId::Rax,
+            RegisterId::Rcx,
+        ));
+        // move rcx into destination only if condition flags are not equal. so do
+        // je skip_write
+        // move rcx into destination
+        // skip_write:
+        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()));
+        instructions.push(Instruction::make_je(label_name.clone()));
+        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest));
         instructions.push(Instruction::Label(label_name.clone()));
 
         instructions
@@ -244,7 +286,7 @@ impl Instruction {
     }
 
     pub fn push_stack_dummy() -> Instruction {
-        Instruction::stack_push(InstOpValue::make_immediate(0))
+        Instruction::stack_push(InstOpValue::make_int_immediate(0))
     }
 
     pub fn move_to_rax(source: InstOpValue) -> Instruction {
@@ -295,6 +337,14 @@ impl Instruction {
         }
     }
 
+    pub fn stack_push_from_loc(source: Location) -> Instruction {
+        Instruction::stack_push(InstOpValue::Writable(source))
+    }
+
+    pub fn stack_push_immediate(imm: Immediate) -> Instruction {
+        Instruction::stack_push(InstOpValue::Constant(imm))
+    }
+
     pub fn stack_pop(dest: Location) -> Instruction {
         Instruction::DataMovement {
             suffix: InstOpSize::QuadWord,
@@ -329,9 +379,17 @@ impl Instruction {
         Instruction::cond_register_transfer(CondCodeReq::NotEqual, source, dest)
     }
 
+    pub fn cond_zero_register_transfer(source: RegisterId, dest: RegisterId) -> Instruction {
+        Instruction::cond_register_transfer(CondCodeReq::Zero, source, dest)
+    }
+
+    pub fn cond_not_zero_register_transfer(source: RegisterId, dest: RegisterId) -> Instruction {
+        Instruction::cond_register_transfer(CondCodeReq::NotZero, source, dest)
+    }
+
     // movq $0,
     pub fn zero_rax() -> Instruction {
-        Instruction::make_mov(InstOpValue::make_immediate(0), Location::make_rax())
+        Instruction::make_mov(InstOpValue::make_int_immediate(0), Location::make_rax())
     }
 
     pub fn call_func(label: Label) -> Instruction {
@@ -435,23 +493,23 @@ impl Instruction {
         }
     }
 
-    pub fn load_string(source: InstOpValue, dest: Location) -> Instruction {
+    pub fn load_string(source: Location, dest: Location) -> Instruction {
         Instruction::ArithOp {
             suffix: InstOpSize::QuadWord,
             inst: ArithOpInst::Binary {
                 op: BinaryOp::LoadEffectiveAddr,
-                source,
+                source: InstOpValue::Writable(source),
                 dest,
             },
         }
     }
 
-    pub fn load_string_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
+    pub fn load_string_arg_reg(source: Location, arg_num: usize) -> Instruction {
         Self::load_string(source, Location::make_arg_reg(arg_num))
     }
 
     // pass through %rax
-    pub fn load_string_stack(source: InstOpValue) -> Vec<Instruction> {
+    pub fn push_string_stack(source: Location) -> Vec<Instruction> {
         // load string into %rax, push onto stack
         vec![
             Self::load_string(source, Location::make_rax()),
@@ -507,12 +565,11 @@ pub enum ArithOpInst {
 }
 
 impl ArithOpInst {
-    // TODO: fix past Phase 3
     pub fn alloc_stack_var_space(num_vars: usize) -> ArithOpInst {
         let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
             op: BinaryOp::Subtract,
-            source: InstOpValue::make_immediate(num_bytes as i32),
+            source: InstOpValue::make_int_immediate(num_bytes as i32),
             dest: Location::make_rsp(),
         }
     }
@@ -521,7 +578,7 @@ impl ArithOpInst {
         let num_bytes = 8 * num_vars; // all 8-byte numbers
         ArithOpInst::Binary {
             op: BinaryOp::Add,
-            source: InstOpValue::make_immediate(num_bytes as i32),
+            source: InstOpValue::make_int_immediate(num_bytes as i32),
             dest: Location::make_rsp(),
         }
     }
@@ -597,7 +654,7 @@ pub enum CondInst {
 impl CondInst {
     pub fn jump_if_zero(label: Label) -> CondInst {
         CondInst::Jump {
-            req: CondCodeReq::NotZero,
+            req: CondCodeReq::Zero,
             label,
         }
     }
@@ -629,6 +686,41 @@ pub enum CondCodeReq {
     NotAboveEqual, // suffix nae: do inst if not above or equal, unsigned (synonym with above)
     BelowEqual,   // suffix be: do inst if below or equal, unsigned
     NotAbove,     // suffix na: do inst if not above, unsigned (synonym with above)
+}
+
+impl CondCodeReq {
+    pub fn opposite(&self) -> CondCodeReq {
+        match self {
+            CondCodeReq::Equal => CondCodeReq::NotEqual,
+            CondCodeReq::NotEqual => CondCodeReq::Equal,
+
+            CondCodeReq::Zero => CondCodeReq::NotZero,
+            CondCodeReq::NotZero => CondCodeReq::Zero,
+
+            CondCodeReq::Negative => CondCodeReq::Nonnegative,
+            CondCodeReq::Nonnegative => CondCodeReq::Negative,
+
+            CondCodeReq::Greater => CondCodeReq::LessEqual,
+            CondCodeReq::NotLessEqual => CondCodeReq::LessEqual,
+            CondCodeReq::LessEqual => CondCodeReq::Greater,
+            CondCodeReq::NotGreater => CondCodeReq::Greater,
+
+            CondCodeReq::Less => CondCodeReq::GreaterEqual,
+            CondCodeReq::NotGreaterEqual => CondCodeReq::GreaterEqual,
+            CondCodeReq::GreaterEqual => CondCodeReq::Less,
+            CondCodeReq::NotLess => CondCodeReq::Less,
+
+            CondCodeReq::Above => CondCodeReq::BelowEqual,
+            CondCodeReq::NotBelowEqual => CondCodeReq::BelowEqual,
+            CondCodeReq::BelowEqual => CondCodeReq::Above,
+            CondCodeReq::NotAbove => CondCodeReq::Above,
+
+            CondCodeReq::Below => CondCodeReq::AboveEqual,
+            CondCodeReq::NotAboveEqual => CondCodeReq::AboveEqual,
+            CondCodeReq::AboveEqual => CondCodeReq::Below,
+            CondCodeReq::NotBelow => CondCodeReq::Below,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

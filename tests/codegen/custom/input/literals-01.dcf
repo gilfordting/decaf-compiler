@@ -1,0 +1,12 @@
+import printf;
+
+void main() {
+    // Decimal int literals.
+    int x;
+    x = 0;
+    printf("x should be equal to 0; got %d\n", x);
+    x = 2147483647;
+    printf("x should be equal to 2147483647; got %d\n", x);
+    x = -2147483648;
+    printf("x should be equal to -2147483648; got %d\n", x);
+}

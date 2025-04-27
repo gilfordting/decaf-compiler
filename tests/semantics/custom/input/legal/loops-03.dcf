@@ -1,0 +1,13 @@
+// Loop statements can be inhomogeneous
+
+void main() {
+    int i, a[3];
+    long j, b[3];
+    bool cond, cond_arr[3];
+    for (i = 0; cond && a[0] < 3; b[1]++) {
+
+    }
+    for (j = 0L; cond_arr[2] || i < int(j); cond = !cond) {
+        
+    }
+}

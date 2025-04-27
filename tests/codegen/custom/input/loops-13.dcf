@@ -1,0 +1,14 @@
+import printf;
+
+void main() {
+    // For loop inside a while loop.
+    int sum, i;
+    sum = 1;
+    while (sum < 10000) {
+        for (i = 0; i < 6; i++) {
+            sum += sum * i;
+            printf("sum = %d\n", sum);
+        }
+        printf("\n");
+    }
+}

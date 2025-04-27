@@ -1,0 +1,7 @@
+// cannot do int cast on bool
+void main() {
+bool a;
+int b;
+
+b = int(a);
+}

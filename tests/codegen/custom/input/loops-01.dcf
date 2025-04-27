@@ -1,0 +1,23 @@
+import printf;
+
+void main() {
+  int i;
+  // Normal loop, no breaks or continues.
+  for (i = 0; i < 4; i = i + 1) {
+    printf("Loop variable is %d\n", i);
+  }
+
+  printf("\n");
+
+  // Same loop, but with increment operator.
+  for (i = 0; i < 4; i++) {
+    printf("Loop variable is %d\n", i);
+  }
+
+  printf("\n");
+
+  // Similar loop, but with decrement operator.
+  for (i = 4; i > 0; i--) {
+    printf("Loop variable is %d\n", i);
+  }
+}

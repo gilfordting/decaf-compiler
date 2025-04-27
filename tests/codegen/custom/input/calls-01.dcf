@@ -1,0 +1,11 @@
+import printf;
+
+// Simple function; no parameters or return value.
+
+void func() {
+    printf("got inside function body\n");
+}
+
+void main() {
+    func();
+}

@@ -1,0 +1,6 @@
+void main(){
+    long a;
+    int b;
+
+    b = int(a);
+}

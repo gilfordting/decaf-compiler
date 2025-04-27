@@ -1,0 +1,13 @@
+import printf;
+
+// Function with return value.
+
+int func() {
+    return 8;
+}
+
+void main() {
+    int x;
+    x = func();
+    printf("func() received x = %d, expected 8\n", x);
+}

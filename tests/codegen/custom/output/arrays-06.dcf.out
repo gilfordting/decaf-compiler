@@ -1,0 +1,3 @@
+x[0] is 2, expected 2
+x[1] is 2, expected 2
+x[2] is 1, expected 1

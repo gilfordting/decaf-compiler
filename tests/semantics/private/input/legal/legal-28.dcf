@@ -1,0 +1,7 @@
+void main(){
+    long a;
+    long b;
+
+    // long casts of long are legal (despite doing nothing)
+    b = long(a);
+}
