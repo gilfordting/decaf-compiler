@@ -57,7 +57,7 @@ impl SsaConstructor {
                             self.variables.insert(dest.name.clone(), dest.var_type.clone());
                         }
                     }
-                    _ => {}
+                    _ => {} // other instructions don't define variables?
                 }
             }
             
@@ -85,7 +85,7 @@ impl SsaConstructor {
             let entry_block = blocks.iter()
                 .find(|(_, block)| block.method_name == method_name)
                 .map(|(index, _)| *index)
-                .ok_or_else(|| format!("No entry block found for method {}", method_name))?;
+                .ok_or_else(|| format!("no entry block in method {}", method_name))?;
 
             // Create SSA constructor for this method
             let constructor = SsaConstructor::new(blocks, entry_block, method_name.clone());
@@ -155,11 +155,11 @@ impl SsaConstructor {
     }
 
     fn rename_variables(&self, ssa_program: &mut SsaProgram) -> Result<(), String> {
-        // TODO: Implement variable renaming
-        // 1. Traversing the dominator tree in DFS order
-        // 2. Maintaining a stack of variable versions
-        // 3. Renaming variables in each block
-        // 4. Filling in phi node sources
+        // TODO: Implement variable renaming (done, needs to be tested)
+        // 1. Traverse dominator tree in DFS order
+        // 2. Maintain stack for variable versions
+        // 3. Rename variables in each block
+        // 4. Populate phi node sources
         
         // Track current version of each variable
         let mut var_versions: HashMap<String, usize> = HashMap::new();
@@ -169,13 +169,27 @@ impl SsaConstructor {
         let mut block_entry_versions: HashMap<usize, HashMap<String, usize>> = HashMap::new();
         let mut block_exit_versions: HashMap<usize, HashMap<String, usize>> = HashMap::new();
         
-        // Initialize stacks for all variables
-        for var in self.variables.keys() {
+        // Initialize stacks and versions only for variables that are actually defined
+        let mut defined_vars = HashSet::new();
+        for (_, vars) in &self.defs {
+            defined_vars.extend(vars);
+        }
+        
+        for var in defined_vars {
             var_stacks.insert(var.clone(), Vec::new());
+            // Initialize version to 0 for variables defined in entry block
+            if let Some(entry_defs) = self.defs.get(&self.entry_block) {
+                if entry_defs.contains(&var) {
+                    var_versions.insert(var.clone(), 0);
+                }
+            }
         }
         
         // Helper function to get next version number for a variable
         let mut get_next_version = |var: &str| -> usize {
+            if !defined_vars.contains(var) {
+                return 0; // Return 0 for undefined variables
+            }
             let version = var_versions.entry(var.to_string())
                 .and_modify(|v| *v += 1)
                 .or_insert(0);

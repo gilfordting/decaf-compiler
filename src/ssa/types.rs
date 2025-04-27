@@ -5,7 +5,9 @@ use crate::ir::types::*;
 #[derive(Debug, Clone)]
 pub struct SsaPhiInstruction {
     pub dest: CfgIrVariable,
-    pub sources: HashMap<usize, CfgIrVariable>, // block index -> variable
+    pub sources: HashMap<usize, CfgIrVariable>, // basically has list of predecessor blocks and variable objects w diff names
+    // so like if you have a phi node in block C with 2 predecessors, you might have the map be like {A: x_1, B: x_2}
+    // where x_1 and x_2 are the CfgIrVariable objects from blocks A and B respectively
 }
 
 #[derive(Debug, Clone)]
