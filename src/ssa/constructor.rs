@@ -106,10 +106,8 @@ impl SsaConstructor {
                 }
                 
                 // Set successors from CFG block
-                ssa_block.successors.push(cfg_block.next_true_block_index);
-                if let Some(false_idx) = cfg_block.next_false_block_index {
-                    ssa_block.successors.push(false_idx);
-                }
+                ssa_block.true_successor = cfg_block.next_true_block_index;
+                ssa_block.false_successor = cfg_block.next_false_block_index;
                 
                 // Set predecessors by finding blocks that have this block as a successor
                 for (pred_idx, pred_block) in &constructor.cfg_blocks {
@@ -446,9 +444,10 @@ impl SsaConstructor {
                 process_block(block_idx, block)?;
                 
                 // Add successors to stack in reverse order to maintain DFS
-                for &succ in block.successors.iter().rev() {
-                    stack.push((succ, false));
+                if let Some(false_succ) = block.false_successor {
+                    stack.push((false_succ, false));
                 }
+                stack.push((block.true_successor, false));
             }
         }
         

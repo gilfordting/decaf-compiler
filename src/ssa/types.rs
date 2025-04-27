@@ -14,7 +14,8 @@ pub struct SsaPhiInstruction {
 pub struct SsaBlock {
     pub instructions: Vec<SsaIrInstruction>,
     pub predecessors: Vec<usize>,
-    pub successors: Vec<usize>,
+    pub true_successor: usize,
+    pub false_successor: Option<usize>,
     pub idom: Option<usize>,
     pub dom_children: Vec<usize>,
     pub dom_frontier: HashSet<usize>,
@@ -25,28 +26,21 @@ impl SsaBlock {
         Self {
             instructions: Vec::new(),
             predecessors: Vec::new(),
-            successors: Vec::new(),
+            true_successor: 0, // Default to 0, should be set properly
+            false_successor: None,
             idom: None,
             dom_children: Vec::new(),
             dom_frontier: HashSet::new(),
         }
     }
-}
 
-#[derive(Debug, Clone)]
-pub struct DominatorInfo {
-    pub idoms: HashMap<usize, Option<usize>>,
-    pub dom_children: HashMap<usize, Vec<usize>>,
-    pub dom_frontiers: HashMap<usize, HashSet<usize>>,
-}
-
-impl DominatorInfo {
-    pub fn new() -> Self {
-        Self {
-            idoms: HashMap::new(),
-            dom_children: HashMap::new(),
-            dom_frontiers: HashMap::new(),
+    // Helper method to get all successors
+    pub fn get_successors(&self) -> Vec<usize> {
+        let mut successors = vec![self.true_successor];
+        if let Some(false_succ) = self.false_successor {
+            successors.push(false_succ);
         }
+        successors
     }
 }
 
@@ -55,7 +49,6 @@ pub struct SsaProgram {
     pub blocks: HashMap<usize, SsaBlock>,
     pub entry_block: usize,
     pub method_name: String,
-    pub dominator_info: DominatorInfo,
 }
 
 impl SsaProgram {
@@ -64,7 +57,6 @@ impl SsaProgram {
             blocks: HashMap::new(),
             entry_block,
             method_name,
-            dominator_info: DominatorInfo::new(),
         }
     }
 }
