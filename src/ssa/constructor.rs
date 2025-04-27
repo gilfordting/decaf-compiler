@@ -96,10 +96,65 @@ impl SsaConstructor {
             // Step 1: Compute dominator tree
             let (graph, dominators) = constructor.compute_dominance_tree(cfg_builder);
             
+            // Populate SSA blocks with control flow and dominance information
+            for (block_idx, cfg_block) in &constructor.cfg_blocks {
+                let mut ssa_block = SsaBlock::new(*block_idx);
+                
+                // Copy instructions from CFG block
+                for instr in &cfg_block.instructions {
+                    ssa_block.instructions.push(SsaIrInstruction::CfgInstruction(instr.clone()));
+                }
+                
+                // Set successors from CFG block
+                ssa_block.successors.push(cfg_block.next_true_block_index);
+                if let Some(false_idx) = cfg_block.next_false_block_index {
+                    ssa_block.successors.push(false_idx);
+                }
+                
+                // Set predecessors by finding blocks that have this block as a successor
+                for (pred_idx, pred_block) in &constructor.cfg_blocks {
+                    if pred_block.next_true_block_index == *block_idx || 
+                       pred_block.next_false_block_index == Some(*block_idx) {
+                        ssa_block.predecessors.push(*pred_idx);
+                    }
+                }
+                
+                // Set immediate dominator
+                if *block_idx != entry_block {
+                    let node_idx = graph.node_indices()
+                        .find(|&i| graph[i] == *block_idx)
+                        .ok_or_else(|| format!("Node not found for block {}", block_idx))?;
+                    
+                    if let Some(idom) = dominators.immediate_dominator(node_idx) {
+                        ssa_block.idom = Some(graph[idom]);
+                    }
+                }
+                
+                // Set dominance frontier
+                let node_idx = graph.node_indices()
+                    .find(|&i| graph[i] == *block_idx)
+                    .ok_or_else(|| format!("Node not found for block {}", block_idx))?;
+                
+                let df = constructor.compute_iterated_dominance_frontier(&dominators, &graph, node_idx);
+                ssa_block.dom_frontier = df.iter().map(|&n| graph[n]).collect();
+                
+                // Add block to SSA program
+                ssa_program.blocks.insert(*block_idx, ssa_block);
+            }
+            
+            // Set dominator children after all blocks are created
+            for (block_idx, block) in &ssa_program.blocks {
+                if let Some(idom) = block.idom {
+                    if let Some(idom_block) = ssa_program.blocks.get_mut(&idom) {
+                        idom_block.dom_children.push(*block_idx);
+                    }
+                }
+            }
+            
             // Step 2: Place phi nodes
             constructor.place_phi_nodes(&mut ssa_program, &graph, &dominators)?;
             
-            // Step 3: Rename variables (skeleton for now)
+            // Step 3: Rename variables
             constructor.rename_variables(&mut ssa_program)?;
             
             ssa_programs.insert(method_name, ssa_program);
@@ -367,8 +422,19 @@ impl SsaConstructor {
         
         while let Some((block_idx, processed)) = stack.pop() {
             if processed {
-                // We're leaving this block, restore versions
-                restore_versions(block_idx, &mut var_stacks, &mut var_versions)?;
+                // We're leaving this block, but only restore versions if we're backtracking
+                // in the dominator tree (i.e., moving to a block that doesn't dominate this one)
+                if let Some(block) = ssa_program.blocks.get(&block_idx) {
+                    if let Some(idom) = block.idom {
+                        // Only restore if we're not moving to our immediate dominator
+                        if stack.last().map(|(next, _)| *next != idom).unwrap_or(true) {
+                            restore_versions(block_idx, &mut var_stacks, &mut var_versions)?;
+                        }
+                    } else {
+                        // No dominator, so we're at the root - restore versions
+                        restore_versions(block_idx, &mut var_stacks, &mut var_versions)?;
+                    }
+                }
                 continue;
             }
             
