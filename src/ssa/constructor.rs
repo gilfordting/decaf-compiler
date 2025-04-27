@@ -177,14 +177,9 @@ impl SsaConstructor {
 
             let mut phi_blocks = HashSet::new();
             for &def_block in &def_blocks {
-                let node_idx = graph.node_indices()
-                    .find(|&i| graph[i] == def_block)
-                    .ok_or_else(|| format!("Node not found for block {}", def_block))?;
-                
-                let idf = self.compute_iterated_dominance_frontier(dominators, graph, node_idx);
-                
-                for block_idx in idf {
-                    phi_blocks.insert(block_idx);
+                // Use the stored dominance frontier instead of recomputing it
+                if let Some(block) = ssa_program.blocks.get(&def_block) {
+                    phi_blocks.extend(&block.dom_frontier);
                 }
             }
 
