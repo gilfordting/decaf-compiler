@@ -4,7 +4,7 @@ use std::hash::Hash;
 
 // The overall *program* is several ControlFlowGraph objects that need to be strung together, with variable definitions in global scope
 #[derive(Debug, Clone)]
-pub struct Program {
+pub struct CfgProgram {
     // no imports needed
     pub main: ControlFlowGraph,
     pub methods: Vec<ControlFlowGraph>,
@@ -60,6 +60,7 @@ pub enum CfgVarScope {
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
 pub struct CfgVariable {
     pub name: String,
+    pub version: usize,
     pub var_type: CfgVarType,
     pub origin: CfgVarOrigin,
     pub scope: CfgVarScope,
