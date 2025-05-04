@@ -138,14 +138,14 @@ pub enum IrExpression {
     },
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Hash, Clone, PartialEq, Eq)]
 pub enum IrBinaryOperator {
     Arithmetic(IrArithmeticOp),
     Comparison(IrComparisonOp),
     Logical(IrLogicalOp),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Hash, Clone, PartialEq, Eq)]
 pub enum IrArithmeticOp {
     Add,
     Subtract,
@@ -154,7 +154,7 @@ pub enum IrArithmeticOp {
     Modulo,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Hash, Clone, PartialEq, Eq)]
 pub enum IrComparisonOp {
     LessThan,
     LessThanEqual,
@@ -164,7 +164,7 @@ pub enum IrComparisonOp {
     NotEqual,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Hash, Clone, PartialEq, Eq)]
 pub enum IrLogicalOp {
     And,
     Or,

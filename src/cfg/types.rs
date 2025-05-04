@@ -1,198 +1,148 @@
 use crate::ir::types::*;
+use petgraph::graph::DiGraph;
+use std::hash::Hash;
+
+// The overall *program* is several ControlFlowGraph objects that need to be strung together, with variable definitions in global scope
+#[derive(Debug, Clone)]
+pub struct Program {
+    // no imports needed
+    pub main: ControlFlowGraph,
+    pub methods: Vec<ControlFlowGraph>,
+    pub global_vars: Vec<CfgInstruction>, // TODO: ehhh idk
+}
 
 #[derive(Debug, Clone)]
-pub struct CfgBlock {
-    // sequence of statements
-    pub instructions: Vec<CfgIrInstruction>,
-    pub true_parent_blocks: Vec<usize>,
-    pub false_parent_blocks: Vec<usize>,
+pub struct ControlFlowGraph {
+    pub graph: DiGraph<CfgBasicBlock, CfgEdgeType>,
+    pub entry_block: usize,
     pub method_name: String,
-    pub method_index: usize,
-    pub next_true_block_index: usize,
-    pub next_false_block_index: Option<usize>,
 }
 
-pub struct CfgBlockProcessed {
-    pub args: Vec<CfgIrInstruction>,
-    pub variable_allocations: Vec<CfgIrInstruction>,
-    pub instructions: Vec<CfgIrInstruction>,
-    pub true_parent_blocks: Vec<usize>,
-    pub false_parent_blocks: Vec<usize>,
-    pub method_name: String,
-    pub method_index: usize,
-    pub next_true_block_index: usize,
-    pub next_false_block_index: Option<usize>,
-    pub block_index: usize,
+// Because basic blocks are immutable and contain references to other basic blocks, information about edges and conditional branches are stored in the edges of the graph, and not the nodes.
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum CfgEdgeType {
+    Unconditional,
+    True,
+    False,
 }
 
-impl CfgBlock {
-    pub fn new() -> Self {
-        CfgBlock {
-            // initialize with empty/default values
-            instructions: Vec::new(),
-            true_parent_blocks: Vec::new(),
-            false_parent_blocks: Vec::new(),
-            method_name: String::new(),
-            method_index: 0,
-            next_true_block_index: 0,
-            next_false_block_index: None,
-        }
-    }
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct CfgBasicBlock {
+    pub method_name: String, // a single method gets split into multiple basic blocks, so all the contained CFG nodes should keep track of it as well. TODO: can we just use the thing in the overall CFG?
+    pub instructions: Vec<CfgInstruction>,
+    // Distinction between:
+    // arguments
+    // definition of regular variables
+    // definition of arrays
+    // definition in program --> allocation in assembly
 }
 
-#[derive(Debug, Clone)]
-pub struct CfgIrMethodInformation {
-    pub name: String,
-    pub args: Vec<CfgIrVariable>,
-    pub result_type: IrReturnType,
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrMethodCall {
-    pub dest: Option<CfgIrVariable>,
-    pub name: String,
-    pub args: Vec<CfgIrValue>,
-    pub result_type: IrReturnType,
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrReturn {
-    pub value: Option<CfgIrValue>,
-    pub result_type: IrReturnType,
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrArrayRead {
-    pub dest: CfgIrVariable,
-    pub array_name: String,
-    pub index: CfgIrValue,
-    pub result_type: IrVarType,
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrArrayWrite {
-    pub array_name: String,
-    pub index: CfgIrValue,
-    pub value: CfgIrValue,
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrVariable {
-    pub name: String,
-    pub var_type: IrVarType,
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrLiteral {
-    pub value: IrValue,
-    pub var_type: IrVarType,
-}
-
-#[derive(Debug, Clone)]
-pub enum CfgIrValue {
-    Variable(CfgIrVariable),
-    Literal(CfgIrLiteral),
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrJump {
-    pub target: usize,
-}
-#[derive(Debug, Clone)]
-pub struct CfgIrJumpConditional {
-    pub variable: String,
-    pub true_target: usize,
-    pub false_target: usize,
-}
-
-#[derive(Debug, Clone)]
-pub enum CfgIrVarType {
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum CfgVarType {
     Int,
     Long,
     Bool,
-    None, // Added for void method calls used in expressions
 }
 
-#[derive(Debug, Clone)]
-pub struct CfgIrBinaryOp {
-    pub dest: CfgIrVariable,
-    pub op: IrBinaryOperator,
-    pub left: CfgIrValue,
-    pub right: CfgIrValue,
-    pub result_type: IrVarType,
-}
-#[derive(Debug, Clone)]
-pub struct CfgIrAssign {
-    pub dest: CfgIrVariable,
-    pub source: CfgIrValue,
-    pub result_type: IrVarType,
-}
-#[derive(Debug, Clone)]
-pub struct CfgIrAllocVariable {
-    pub variable: CfgIrVariable,
-    pub var_type: IrVarType,
-}
-#[derive(Debug, Clone)]
-pub struct CfgIrAllocArray {
-    pub array: CfgIrVariable,
-    pub var_type: IrVarType,
-    pub size: usize,
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum CfgVarOrigin {
+    Canonical, // variables that have corresponding definitions in the originating source code
+    Temp, // temporary variables that pop out due to linearization -- binary expressions, compound assignments, array reads/writes, etc.
+    String, // strings that get pulled into the .data section
 }
 
-#[derive(Debug, Clone)]
-pub struct CfgIrCast {
-    pub dest: CfgIrVariable,
-    pub source: CfgIrValue,
-    pub source_type: IrVarType,
-    pub target_type: IrVarType,
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum CfgVarScope {
+    Local,  // within a method
+    Global, // in global scope
 }
 
-#[derive(Debug, Clone)]
-pub struct CfgIrStringAssign {
-    pub dest: CfgIrVariable,
-    pub value: String,
-}
-
-#[derive(Debug, Clone)]
-pub struct CfgIrImport {
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct CfgVariable {
     pub name: String,
+    pub var_type: CfgVarType,
+    pub origin: CfgVarOrigin,
+    pub scope: CfgVarScope,
 }
 
-#[derive(Debug, Clone)]
-pub struct CfgIrControlDroppedError {
-    pub method_name: String,
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct CfgArray {
+    pub array: CfgVariable, // origin should be Canonical
+    pub size: usize, // although this is technically unbounded as long as it's a positive integer?
 }
 
-#[derive(Debug, Clone)]
-pub struct CfgIrAllocateArgument {
-    pub dest: CfgIrVariable,
-    pub arg_index: usize,
-    pub result_type: IrVarType,
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum CfgValue {
+    Variable(CfgVariable),
+    Literal(CfgLiteral),
 }
 
-#[derive(Debug, Clone)]
-pub enum CfgIrInstruction {
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum CfgLiteral {
+    Int(i32),
+    Long(i64),
+    Bool(bool),
+    String(String),
+}
+
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum CfgInstruction {
     // --- variables.rs ---
     // Assemble
-    Assign(CfgIrAssign),
-    ArrayRead(CfgIrArrayRead),
-    ArrayWrite(CfgIrArrayWrite),
+    Assign {
+        // assignment of regular variables -- this encompasses a = b, a = temp1, a = 3, etc.
+        dest: CfgVariable,
+        source: CfgValue,
+    },
+    ArrayRead {
+        // dest = array read at index
+        dest: CfgVariable,
+        arr_name: String, // TODO: is this the best type to have here?
+        index: CfgValue,
+    },
+    ArrayWrite {
+        arr_name: String,
+        index: CfgValue,
+        value: CfgValue,
+    },
     // AssembleGlobal
-    StringAssign(CfgIrStringAssign),
-    AllocVariable(CfgIrAllocVariable), // does not have trait directly, used for CfgBlockProcessed trait
-    AllocArray(CfgIrAllocArray), // does not have trait directly, used for CfgBlockProcessed trait
+    StringAssign {
+        // All strings get pulled out of their blocks into the global scope; basic blocks now just use temp vars that map to memory locations
+        dest: CfgVariable, // will end up as a variable with String scope; should be named like fstring_0
+        value: String,
+    },
+    VariableDef(CfgVariable),
+    ArrayDef(CfgArray),
     // --- operations.rs ---
-    BinaryOp(CfgIrBinaryOp),
-    Cast(CfgIrCast),
+    BinaryOp {
+        dest: CfgVariable,
+        op: IrBinaryOperator, // TODO: should this be changed to be a Cfg type
+        // can only be literal or variable, after linearizing
+        left: CfgValue,
+        right: CfgValue,
+    },
+    Cast {
+        dest: CfgVariable,
+        source: CfgValue,
+        target_type: CfgVarType, // cannot be Bool
+    },
     // --- functions.rs ---
-    Import(CfgIrImport),
-    Call(CfgIrMethodCall),
-    Return(CfgIrReturn),
+    // we don't need imports -- we just assume that the linker will find the correct name for us
+    // Import(CfgIrImport),
+    MethodCall {
+        dest: Option<CfgVariable>,
+        method_name: String,
+        args: Vec<CfgValue>,
+    },
+    Return(Option<CfgValue>),
     // --- control_flow.rs ---
-    Jump(CfgIrJump),                       // conversion in control_flow.rs
-    JumpConditional(CfgIrJumpConditional), // conversion in control_flow.rs
+    // Now unneeded due to petgraph structure -- done on another level
+    // Jump(CfgIrJump),                       // conversion in control_flow.rs
+    // JumpConditional(CfgIrJumpConditional), // conversion in control_flow.rs
     // -- program.rs ---
-    AllocateArgument(CfgIrAllocateArgument), // does not have trait directly, used for CfgBlockProcessed trait
-    ControlDroppedError(CfgIrControlDroppedError),
+    ArgumentDefs(Vec<CfgVariable>),
+    // AllocateArgument(CfgIrAllocateArgument), // does not have trait directly, used for CfgBlockProcessed trait
+    ControlDroppedError, // TODO: what to do with this in new structure?
+    // if exit block without return statement in a non-void method, insert control dropped error?
     Exit,
 }
