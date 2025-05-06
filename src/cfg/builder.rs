@@ -569,6 +569,16 @@ impl CfgBuilder {
                             }
                         }
                     }
+                    // For return statements, set the next true block to be 0 (exit block)
+                    let block = self.blocks.get_mut(&self.current_block).unwrap();
+                    block.next_true_block_index = 0; // Exit block
+
+                    // Create a new block after the return
+                    let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+                    self.blocks.insert(new_block_index, CfgBlock::new());
+
+                    // Set the new block as the current block
+                    self.current_block = new_block_index;
                 }
                 IrStatement::Break => {
                     let instruction = self.add_break();
@@ -577,6 +587,16 @@ impl CfgBuilder {
                         .unwrap()
                         .instructions
                         .push(instruction);
+                    // Set the next true block to be self.break_to
+                    let block = self.blocks.get_mut(&self.current_block).unwrap();
+                    block.next_true_block_index = self.break_to;
+
+                    // Create a new block after the break
+                    let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+                    self.blocks.insert(new_block_index, CfgBlock::new());
+
+                    // Set the new block as the current block
+                    self.current_block = new_block_index;
                 }
 
                 IrStatement::Continue => {
@@ -586,6 +606,16 @@ impl CfgBuilder {
                         .unwrap()
                         .instructions
                         .push(instruction);
+                    // Set the next true block to be self.continue_to
+                    let block = self.blocks.get_mut(&self.current_block).unwrap();
+                    block.next_true_block_index = self.continue_to;
+
+                    // Create a new block after the continue
+                    let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+                    self.blocks.insert(new_block_index, CfgBlock::new());
+
+                    // Set the new block as the current block
+                    self.current_block = new_block_index;
                 }
             }
         }
