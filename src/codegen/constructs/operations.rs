@@ -34,9 +34,9 @@ impl Assemble for CfgIrBinaryOp {
     ) -> Vec<Instruction> {
         let mut instructions = vec![Instruction::Comment(format!(
             "binary operation result for variable {}",
-            self.dest.name.clone()
+            self.dest.clone()
         ))];
-        let dest_location = table.get_num_var_location(self.dest.name.clone());
+        let dest_location = table.get_num_var_location(self.dest.clone());
         let (left_val, right_val) = self.to_inst_op_values(table);
         instructions.extend(match self.op.clone() {
             IrBinaryOperator::Arithmetic(op) => {
@@ -251,7 +251,7 @@ impl Assemble for CfgIrCast {
     ) -> Vec<Instruction> {
         Instruction::move_sequence(
             self.source.to_inst_op_value(table),
-            table.get_num_var_location(self.dest.name.clone()),
+            table.get_num_var_location(self.dest.clone()),
         )
     }
 }

@@ -134,6 +134,7 @@ for all private tests, we have a custom regression capturing the same behavior, 
 -   [ ] test stuff in error/ (runtime errors, non-zero exit codes)
 -   [ ] ignore gitkeep and .DS_Store files
 -   [ ] standardize names
+-   [ ] combine return, break, and continues
 
 # Dataflow
 

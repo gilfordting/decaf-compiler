@@ -1,5 +1,6 @@
 pub mod ast;
 pub mod cfg;
+pub mod cfg_v2;
 pub mod codegen;
 pub mod compiler;
 pub mod ir;

@@ -23,7 +23,7 @@ impl Assemble for CfgIrAssign {
     ) -> Vec<Instruction> {
         Instruction::move_sequence(
             self.source.to_inst_op_value(table),
-            table.get_num_var_location(self.dest.name.clone()),
+            table.get_num_var_location(self.dest.clone()),
         )
     }
 }
@@ -47,13 +47,13 @@ impl Assemble for CfgIrArrayRead {
         instructions.push(Instruction::move_to_rdi(self.index.to_inst_op_value(table)));
 
         // If array is a *local* array, we need to work with the base address first.
-        let arr_name = self.array_name.clone();
-        let dest = table.get_num_var_location(self.dest.name.clone());
+        let arr = self.array.clone();
+        let dest = table.get_num_var_location(self.dest.clone());
         instructions.extend(
             // If global, just use the name
-            if table.is_global(arr_name.clone()) {
+            if table.is_global(arr.clone()) {
                 Instruction::move_sequence(
-                    InstOpValue::make_const_array_pos(arr_name.clone()),
+                    InstOpValue::make_const_array_pos(arr.clone().to_string()),
                     dest,
                 )
             } else {
@@ -61,9 +61,9 @@ impl Assemble for CfgIrArrayRead {
                 let mut base_addressing_sequence = Vec::new();
                 base_addressing_sequence.push(Instruction::Comment(format!(
                     "moving base stack location of {} into %rbx, for array read",
-                    arr_name.clone()
+                    arr.clone()
                 )));
-                let offset = match table.get_num_var_location(arr_name.clone()) {
+                let offset = match table.get_num_var_location(arr.clone()) {
                     Location::Memory(MemoryLocation {
                         offset: MemoryOffset::Constant(val),
                         ..
@@ -101,21 +101,24 @@ impl Assemble for CfgIrArrayWrite {
         instructions.push(Instruction::move_to_rdi(self.index.to_inst_op_value(table)));
 
         // If array is a *local* array, we need to work with the base address first.
-        let arr_name = self.array_name.clone();
+        let arr = self.array.clone();
         let source = self.value.to_inst_op_value(table);
         instructions.extend(
             // If global, just use the name
-            if table.is_global(arr_name.clone()) {
-                Instruction::move_sequence(source, Location::make_const_array_pos(arr_name.clone()))
+            if table.is_global(arr.clone()) {
+                Instruction::move_sequence(
+                    source,
+                    Location::make_const_array_pos(arr.clone().to_string()),
+                )
             } else {
                 // Otherwise, move base address into %rbx, and use local array pos; put that in dest, which should be a temp var location
                 let mut base_addressing_sequence = Vec::new();
                 base_addressing_sequence.push(Instruction::Comment(format!(
                     "moving base stack location of {} into %rbx, for array write",
-                    arr_name.clone()
+                    arr.clone()
                 )));
 
-                let offset = match table.get_num_var_location(arr_name.clone()) {
+                let offset = match table.get_num_var_location(arr.clone()) {
                     Location::Memory(MemoryLocation {
                         offset: MemoryOffset::Constant(val),
                         ..
@@ -150,11 +153,11 @@ impl Assemble for CfgIrArrayWrite {
 
 impl AssembleGlobal for CfgIrAllocArray {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
-        let arr_name = self.array.name.clone();
-        table.save_constant_val(arr_name.clone());
+        let arr = self.array.clone();
+        table.save_constant_val(arr.clone());
 
         DirectiveInst::ArrayAlloc {
-            name: arr_name.clone(),
+            name: arr.clone().to_string(),
             length: self.size,
         }
     }
@@ -162,22 +165,22 @@ impl AssembleGlobal for CfgIrAllocArray {
 
 impl AssembleGlobal for CfgIrAllocVariable {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
-        let var_name = self.variable.name.clone();
-        table.save_constant_val(var_name.clone());
+        let var = self.variable.clone();
+        table.save_constant_val(var.clone());
 
         DirectiveInst::VarAlloc {
-            name: var_name.clone(),
+            name: var.clone().to_string(),
         }
     }
 }
 
 impl AssembleGlobal for CfgIrStringAssign {
     fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst {
-        let str_name = self.dest.name.clone();
-        table.save_constant_string(str_name.clone());
+        let str = self.dest.clone();
+        table.save_constant_string(str.clone());
 
         DirectiveInst::StringAlloc {
-            name: str_name.clone(),
+            name: str.clone().to_string(),
             value: self.value.clone(),
         }
     }

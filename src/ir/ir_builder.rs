@@ -502,7 +502,8 @@ impl IrBuilder {
                 // Check if we're trying to assign to an array variable without an index
                 if let IrLocation::Variable {
                     name,
-                    unique_name,
+                    id,
+                    // unique_name,
                     descriptor,
                 } = &target
                 {
@@ -526,7 +527,8 @@ impl IrBuilder {
                 // Check if the value is an array variable (for all assignment types)
                 if let IrExpression::Location(IrLocation::Variable {
                     name,
-                    unique_name,
+                    id,
+                    // unique_name,
                     descriptor,
                 }) = value.as_ref()
                 {
@@ -593,7 +595,7 @@ impl IrBuilder {
                     }))
                 } else {
                     // Compound assignment
-                    
+
                     let op = match op {
                         AstEqualAssignType::PlusEqual => {
                             IrBinaryOperator::Arithmetic(IrArithmeticOp::Add)
@@ -613,7 +615,7 @@ impl IrBuilder {
                         AstEqualAssignType::Equal => unreachable!(),
                     };
 
-                    Ok(IrAssignment::AugmentedAssignment(IrAugmentedAssignment{
+                    Ok(IrAssignment::AugmentedAssignment(IrAugmentedAssignment {
                         target: target,
                         value: value,
                         operation: op,
@@ -628,7 +630,8 @@ impl IrBuilder {
                 // Check if we're trying to increment an array variable (but allow array element access)
                 if let IrLocation::Variable {
                     name,
-                    unique_name,
+                    id,
+                    // unique_name,
                     descriptor,
                 } = &target
                 {
@@ -682,11 +685,11 @@ impl IrBuilder {
                 };
 
                 let target_clone = target.clone();
-                Ok(IrAssignment::AugmentedAssignment(IrAugmentedAssignment { 
-                    target: target, 
-                    value: one, 
-                    operation: op, 
-                    resolved_type: target_type 
+                Ok(IrAssignment::AugmentedAssignment(IrAugmentedAssignment {
+                    target: target,
+                    value: one,
+                    operation: op,
+                    resolved_type: target_type,
                 }))
             }
         }
@@ -700,21 +703,23 @@ impl IrBuilder {
         match location {
             IrLocation::Variable {
                 name,
-                unique_name,
+                id,
+                // unique_name,
                 descriptor,
             } => Ok(IrExpression::Location(IrLocation::Variable {
                 name: name.clone(),
-                unique_name: unique_name.clone(),
+                id: id.clone(),
                 descriptor: descriptor.clone(),
             })),
             IrLocation::Array {
                 name,
-                unique_name,
+                id,
+                // unique_name,
                 index,
                 descriptor,
             } => Ok(IrExpression::Location(IrLocation::Array {
                 name: name.clone(),
-                unique_name: unique_name.clone(),
+                id: id.clone(),
                 index: index.clone(),
                 descriptor: descriptor.clone(),
             })),
@@ -962,7 +967,8 @@ impl IrBuilder {
                         Symbol::Variable(descriptor, unique_id) => {
                             return Ok(IrLocation::Variable {
                                 name: name.clone(),
-                                unique_name: format!("{}_{}", name, unique_id),
+                                id: *unique_id,
+                                // unique_name: format!("{}_{}", name, unique_id),
                                 descriptor: descriptor.clone(),
                             });
                         }
@@ -1024,7 +1030,8 @@ impl IrBuilder {
 
                 Ok(IrLocation::Array {
                     name: name.clone(),
-                    unique_name: format!("{}_{}", name, unique_id),
+                    id: *unique_id,
+                    // unique_name: format!("{}_{}", name, unique_id),
                     index: index_expr,
                     descriptor: descriptor.clone(),
                 })
@@ -1593,7 +1600,8 @@ impl IrBuilder {
         // Check if the loop variable is an array
         if let IrLocation::Variable {
             name,
-            unique_name,
+            id,
+            // unique_name,
             descriptor,
         } = &loop_var
         {

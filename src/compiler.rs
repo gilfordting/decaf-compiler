@@ -1,6 +1,7 @@
 use crate::ast::convert::AstGeneration;
 use crate::ast::types::AstProgram;
 use crate::cfg::builder::CfgBuilder;
+use crate::cfg_v2::types::ControlFlowGraph;
 use crate::codegen::traits::{AssembleProgram, ToX86};
 use crate::ir::errors::IrBuilderError;
 use crate::ir::ir_builder::IrBuilder;
@@ -92,7 +93,7 @@ impl Compiler {
     //     }
     // }
 
-    fn ir_to_cfg(&self, ir: IrProgram) -> Result<CfgBuilder, String> {
+    fn ir_to_cfg1(&self, ir: IrProgram) -> Result<CfgBuilder, String> {
         let mut cfg_builder = CfgBuilder::new();
         match cfg_builder.program_to_cfg(&ir) {
             Ok(_) => {
@@ -104,9 +105,9 @@ impl Compiler {
     }
 
     // formatting???
-    fn make_cfg(&self) -> Result<CfgBuilder, String> {
+    fn make_cfg1(&self) -> Result<CfgBuilder, String> {
         match self.make_ir() {
-            Ok(ir) => self.ir_to_cfg(ir),
+            Ok(ir) => self.ir_to_cfg1(ir),
             Err(errors) => {
                 let mut error_str = String::new();
                 for error in errors {
@@ -114,6 +115,17 @@ impl Compiler {
                 }
                 Err(error_str)
             }
+        }
+    }
+
+    fn cfg1_to_cfg2(&self, cfg1: CfgBuilder) -> ControlFlowGraph {
+        cfg1.to_petgraph()
+    }
+
+    fn make_cfg2(&self) -> Result<ControlFlowGraph, String> {
+        match self.make_cfg1() {
+            Ok(cfg1) => Ok(self.cfg1_to_cfg2(cfg1)),
+            Err(err_str) => Err(err_str),
         }
     }
 
@@ -144,29 +156,41 @@ impl Compiler {
                 return (output, true);
             }
         };
-        // Lastly, convert to CFG
-        let cfg_builder = match self.ir_to_cfg(ir) {
+        // Convert to CFG1
+        let cfg_builder = match self.ir_to_cfg1(ir) {
             Ok(cfg_builder) => cfg_builder,
             Err(err_str) => {
                 output.push_str(&format!("{}\n", err_str));
                 return (output, true);
             }
         };
-        // Also try to generate the CFG visualization, if possible
-        match cfg_builder.to_graphviz("cfg.dot") {
-             Ok(_) => {
-                 output.push_str("CFG visualization saved to cfg.dot\n");
+        // Generate the CFG visualization, if possible
+        match cfg_builder.to_graphviz("cfg1.dot") {
+            Ok(_) => {
+                output.push_str("CFG visualization 1 saved to cfg1.dot\n");
             }
-             Err(e) => {
-                 output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
-             }
+            Err(e) => {
+                output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
+            }
+        }
+
+        // Convert to CFG2
+        let final_cfg = self.cfg1_to_cfg2(cfg_builder);
+        // Generate CFG visual
+        match final_cfg.to_graphviz("cfg2.dot") {
+            Ok(_) => {
+                output.push_str("CFG visualization 2 saved to cfg2.dot\n");
+            }
+            Err(e) => {
+                output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
+            }
         }
         (output, false)
     }
 
     // takes input, turns it into assembly program (output 1) and err messages (output 2) to be written to standard error
     pub fn assemble(&self) -> Result<String, String> {
-        match self.make_cfg() {
+        match self.make_cfg1() {
             Ok(cfg_builder) => {
                 let program = cfg_builder.to_program();
                 Ok(program.to_x86())

@@ -10,11 +10,10 @@ impl CfgIrValue {
     pub fn to_inst_op_value(&self, table: &AsmLookupTable) -> InstOpValue {
         match self {
             CfgIrValue::Variable(var) => InstOpValue::Writable({
-                let str_name = var.name.clone();
-                if table.is_string(str_name.clone()) {
-                    table.get_string_var_location(str_name)
+                if table.is_string(var.clone()) {
+                    table.get_string_var_location(var.clone())
                 } else {
-                    table.get_num_var_location(var.name.clone())
+                    table.get_num_var_location(var.clone())
                 }
             }),
             CfgIrValue::Literal(literal) => InstOpValue::Constant(match literal.value {

@@ -1,4 +1,4 @@
-use crate::cfg::types::{CfgIrImport, CfgIrMethodCall, CfgIrReturn, CfgIrValue};
+use crate::cfg::types::{CfgIrImport, CfgIrMethodCall, CfgIrReturn, CfgIrValue, CfgIrVariable};
 use crate::codegen::traits::Assemble;
 use crate::codegen::types::immediates::Immediate;
 use crate::codegen::types::instructions::InstOpSize;
@@ -46,7 +46,7 @@ impl Assemble for CfgIrReturn {
 
 #[derive(Debug, Clone)]
 enum MethodCallArg {
-    Variable(String),
+    Variable(CfgIrVariable),
     Literal(Immediate),
 }
 
@@ -66,7 +66,7 @@ impl Assemble for CfgIrMethodCall {
             .args
             .iter()
             .map(|arg| match arg {
-                CfgIrValue::Variable(var) => MethodCallArg::Variable(var.name.clone()),
+                CfgIrValue::Variable(var) => MethodCallArg::Variable(var.clone()),
                 CfgIrValue::Literal(lit) => MethodCallArg::Literal(lit.to_immediate()),
             })
             .collect();
@@ -74,7 +74,7 @@ impl Assemble for CfgIrMethodCall {
         let dest_location = self
             .dest
             .as_ref()
-            .map(|var| table.get_num_var_location(var.name.clone()));
+            .map(|var| table.get_num_var_location(var.clone()));
         // TODO: caller-saved registers
         let regs_to_save = vec![];
 
@@ -124,12 +124,12 @@ fn function_caller_sequence(
                 MethodCallArg::Literal(imm) => {
                     Instruction::move_to_arg_reg(InstOpValue::Constant(*imm), i)
                 }
-                MethodCallArg::Variable(var_name) => {
-                    if table.is_string(var_name.clone()) {
-                        let string_loc = table.get_string_var_location(var_name.clone());
+                MethodCallArg::Variable(var) => {
+                    if table.is_string(var.clone()) {
+                        let string_loc = table.get_string_var_location(var.clone());
                         Instruction::load_string_arg_reg(string_loc, i)
                     } else {
-                        let var_loc = table.get_num_var_location(var_name.clone());
+                        let var_loc = table.get_num_var_location(var.clone());
                         Instruction::move_to_arg_reg(InstOpValue::Writable(var_loc.clone()), i)
                     }
                 }
@@ -165,7 +165,7 @@ fn function_caller_sequence(
                     let string_loc = table.get_string_var_location(var_name.clone());
                     Instruction::push_string_stack(string_loc)
                 } else {
-                    println!("Looking up location of {}", var_name);
+                    // println!("Looking up location of {}", var_name);
                     let var_loc = table.get_num_var_location(var_name.clone());
                     vec![Instruction::stack_push_from_loc(var_loc)]
                 }

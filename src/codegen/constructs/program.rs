@@ -1,7 +1,9 @@
 use std::collections::HashSet;
 
 use crate::cfg::builder::CfgBuilder;
-use crate::cfg::types::{CfgBlockProcessed, CfgIrControlDroppedError, CfgIrInstruction};
+use crate::cfg::types::{
+    CfgBlockProcessed, CfgIrControlDroppedError, CfgIrInstruction, CfgIrVariable,
+};
 use crate::codegen::traits::{Assemble, AssembleBlock, AssembleGlobal, AssembleProgram, ToX86};
 use crate::codegen::types::instructions::{InstOpValue, Instruction};
 use crate::codegen::types::labels::{BlockLabelMapping, Label};
@@ -44,15 +46,15 @@ impl AssembleBlock for CfgBlockProcessed {
         }
         // `args` is empty for blocks not at the top of the method declaration.
         // We need to allocate space on the stack for these as well, because they need to be moved from the registers into the stack.
-        let args: Vec<String> = if !is_func {
+        let args: Vec<CfgIrVariable> = if !is_func {
             vec![]
         } else {
-            let mut arg_slots: Vec<(usize, String)> = self
+            let mut arg_slots: Vec<(usize, CfgIrVariable)> = self
                 .args
                 .iter()
                 .map(|arg| match arg {
                     CfgIrInstruction::AllocateArgument(alloc_arg) => {
-                        (alloc_arg.arg_index, alloc_arg.dest.name.clone())
+                        (alloc_arg.arg_index, alloc_arg.dest.clone())
                     }
                     _ => panic!(
                         "Expected AllocateArgument in args section, instead found: {:?}",
@@ -64,7 +66,7 @@ impl AssembleBlock for CfgBlockProcessed {
             // Sort by index to ensure correct order
             arg_slots.sort_by_key(|(idx, _)| *idx);
 
-            arg_slots.into_iter().map(|(_, name)| name).collect()
+            arg_slots.into_iter().map(|(_, var)| var).collect()
         };
 
         // Collect variable and array allocations
@@ -73,13 +75,13 @@ impl AssembleBlock for CfgBlockProcessed {
         for alloc in &self.variable_allocations {
             match alloc {
                 CfgIrInstruction::AllocVariable(var_alloc) => {
-                    let var_name = var_alloc.variable.name.clone();
+                    let var_name = var_alloc.variable.clone();
                     if !table.has_var_binding(var_name.clone()) {
                         local_vars.push(var_name.clone());
                     }
                 }
                 CfgIrInstruction::AllocArray(array_alloc) => {
-                    let array_name = array_alloc.array.name.clone();
+                    let array_name = array_alloc.array.clone();
                     if !table.has_var_binding(array_name.clone()) {
                         local_arrays.push((array_name.clone(), array_alloc.size));
                     }
@@ -122,8 +124,8 @@ impl AssembleBlock for CfgBlockProcessed {
             table.allocate_vars(args.clone());
             table.allocate_vars(local_vars.clone());
             num_alloc += 2;
-            for (name, length) in local_arrays.clone() {
-                table.allocate_array(name, length);
+            for (var, length) in local_arrays.clone() {
+                table.allocate_array(var, length);
                 num_alloc += 1;
             }
 

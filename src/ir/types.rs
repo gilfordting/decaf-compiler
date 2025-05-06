@@ -1,7 +1,7 @@
 use crate::ir::environment::*;
 
 // Symbol table entries for variables and methods
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub enum IrVarType {
     Int,
     Long,
@@ -97,12 +97,14 @@ pub struct IrAugmentedAssignment {
 pub enum IrLocation {
     Variable {
         name: String,
-        unique_name: String,
+        id: usize,
+        // unique_name: String,
         descriptor: VariableDescriptor,
     },
     Array {
         name: String,
-        unique_name: String,
+        id: usize,
+        // unique_name: String,
         index: Box<IrExpression>,
         descriptor: VariableDescriptor,
     },
