@@ -1,0 +1,22 @@
+import printf;
+
+// Casting to longs, with top bit as 1.
+
+void main() {
+    int x_i;
+    long x_l;
+
+    // 0xf7200010 is a 32-bit value with the top bit as 1, so it should be sign-extended if int->long.
+    x_i = 0xf7200010;
+    x_l = 0xf7200010L;
+
+    long result;
+    result = long(x_i); // casting an int to a long
+    if (result == 0xfffffffff7200010L) {
+        printf("int->long casting correct\n");
+    }
+    result = long(x_l);
+    if (result == 0xf7200010L) {
+        printf("long->long casting correct\n");
+    }
+}
