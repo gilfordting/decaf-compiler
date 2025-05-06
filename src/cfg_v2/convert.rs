@@ -426,6 +426,8 @@ impl CfgBuilder {
             CfgEdgeType::Unconditional,
         );
 
+        println!("mapping: {:#?}", node_index_mapping);
+
         ControlFlowGraph {
             graph,
             main_entry,

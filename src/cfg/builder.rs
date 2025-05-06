@@ -1341,6 +1341,7 @@ impl CfgBuilder {
         if_else: &IrIfElse,
         current_block_index: usize,
     ) -> Result<(), String> {
+        // Header is where the
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
         self.blocks.insert(header_index, CfgBlock::new());
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
@@ -1510,7 +1511,7 @@ impl CfgBuilder {
     fn build_short_circuit_cfg(
         &mut self,
         boolean_expression: &IrExpression,
-        header_index: usize,
+        header_index: usize, // Where
         true_index: usize,
         false_index: usize,
     ) -> Result<(), String> {

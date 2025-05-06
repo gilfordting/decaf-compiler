@@ -14,7 +14,6 @@ use super::types::{
 impl ControlFlowGraph {
     /// Generate a GraphViz DOT file representing the CFG
     pub fn to_graphviz(&self, output_path: &str) -> Result<(), String> {
-        // println!("starting");
         let mut dot_content = String::from("digraph CFG {\n");
         dot_content.push_str("  node [shape=box];\n\n");
 
@@ -26,50 +25,19 @@ impl ControlFlowGraph {
         }
 
         dot_content.push('\n');
-        // println!("node for each block");
         // Create node for each block
         dot_content.push_str("  // Blocks\n");
         for (idx, block) in self.graph.node_references() {
-            // println!("block {}", idx.index());
-            // println!("{}", block.method_name);
             // idx is the key in the BTreeMap<usize, CfgBlock>
             // Create label with block content
-            let mut label = format!("Block {}", idx.index());
+            let mut label = format!(
+                "Block {}: {}",
+                idx.index(),
+                block.method_name.clone().unwrap_or("global".to_string())
+            );
             label.push_str("\\n");
-            // println!("{}", block.method_name);
-            // Don't need to hoist allocations into first block; should already be done
-            // let mut all_insts = Vec::new();
-            // let mut is_first_block = false;
-            // for (name, block_idx) in self.method_ordered_list.clone() {
-            //     if name == block.method_name && block_idx == *idx {
-            //         is_first_block = true
-            //     }
-            // }
-            // if *idx != 0 && *idx != 1 && is_first_block {
-            //     all_insts = self
-            //         .method_allocations
-            //         .get(&block.method_name.clone())
-            //         .unwrap()
-            //         .clone();
-            //     all_insts.extend(block.instructions.clone());
-            // } else {
-            //     all_insts = block.instructions.clone();
-            // }
             // Add instructions
             for instruction in block.instructions.clone() {
-                // match instruction {
-                //     CfgIrInstruction::AllocVariable(_) => {
-                //         println!("AllocVariable called here what in block {}", idx);
-                //     }
-                //     CfgIrInstruction::AllocArray(_) => {
-                //         // println!("AllocArray called here what in block {}", idx);
-                //     }
-                //     CfgIrInstruction::AllocateArgument(_) => {
-                //         // println!("AllocateArgument called here what in block {}", idx);
-                //     }
-                //     _ => {}
-                // }
-
                 label.push_str(&format_instruction(instruction).replace("\"", "\\\""));
                 label.push_str("\\n");
             }
@@ -87,18 +55,12 @@ impl ControlFlowGraph {
         // Create edges
         dot_content.push_str("  // Edges\n");
         for edge_ref in self.graph.edge_references() {
-            // True edge
             dot_content.push_str(&format!(
                 "  {} -> {} [label=\"{}\"];\n",
                 edge_ref.source().index(),
                 edge_ref.target().index(),
                 edge_ref.weight(),
             ));
-
-            // // False edge if exists
-            // if let Some(false_idx) = block.next_false_block_index {
-            //     dot_content.push_str(&format!("  {} -> {} [label=\"false\"];\n", idx, false_idx));
-            // }
         }
 
         dot_content.push_str("}\n");
