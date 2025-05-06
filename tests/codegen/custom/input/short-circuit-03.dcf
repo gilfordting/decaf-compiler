@@ -11,7 +11,7 @@ void main() {
     // First || should end short-circuiting on the first operand.
     // Top-level && should evaluate the right side.
     // Second || should also end short-circuiting on the first operand.
-    if (true || fail(false) || fail(true)) && (true || fail(false)) {
+    if ((true || fail(false) || fail(true)) && (true || fail(false))) {
         printf("correct only if this is the only statement\n");
     }
 
@@ -24,13 +24,13 @@ void main() {
     // First && should end short-circuiting on the first operand.
     // Top-level || should evaluate the right side.
     // Second || should also end short-circuiting on the first operand.
-    if (false && fail(true)) || (false && fail(true)) {
+    if ((false && fail(true)) || (false && fail(true))) {
         printf("correct only if this is the only statement\n");
     }
 
     // First || should end short-circuiting on the first operand.
     // Top-level || should avoid evaluating the right side.
-    if (true || fail(false)) || (fail(false) || fail(false)) {
+    if ((true || fail(false)) || (fail(false) || fail(false))) {
         printf("correct only if this is the only statement\n");
     }
 }
