@@ -1,5 +1,5 @@
-int->int cast 0 correct
-int->int cast 1 correct
-int->int cast 2 correct
-int->int cast 3 correct
-int->int cast 4 correct
+int->int cast 0: got 0, expected 0
+int->int cast 1: got 2147483647, expected 2147483647
+int->int cast 2: got -2147483648, expected -2147483648
+int->int cast 3: got 0, expected 0
+int->int cast 4: got -1, expected -1

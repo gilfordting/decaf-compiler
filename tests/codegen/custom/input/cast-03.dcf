@@ -5,36 +5,31 @@ import printf;
 void main() {
     long x_l;
     int result;
+
     // Lower 32 bits are 0.
     x_l = 0x100000000L;
     result = int(x_l);
-    if (result == 0) {
-        printf("int->int cast 0 correct\n");
-    }
+    printf("int->int cast 0: got %d, expected 0\n", result);
+
     // Maximum positive integer.
     x_l = 0x7FFFFFFFL;
     result = int(x_l);
-    if (result == 0x7FFFFFFF) {
-        printf("int->int cast 1 correct\n");
-    }
+    printf("int->int cast 1: got %d, expected 2147483647\n", result);
+
     // One past INT_MAX. Should become INT_MIN.
     x_l = 0x80000000L;
     result = int(x_l);
-    if (result == -2147483648) {
-        printf("int->int cast 2 correct\n");
-    }
+    printf("int->int cast 2: got %d, expected -2147483648\n", result);
+
     // All the high bits are set, but they should get truncated.
     // Value is 0xFFFFFFFF00000000L.
     // This is the same as -4,294,967,296.
     x_l = -4294967296L;
     result = int(x_l);
-    if (result == 0) {
-        printf("int->int cast 3 correct\n");
-    }
+    printf("int->int cast 3: got %d, expected 0\n", result);
+
     // All bits set.
     x_l = -1L;
     result = int(x_l);
-    if (result == -1) {
-        printf("int->int cast 4 correct\n");
-    }
+    printf("int->int cast 4: got %d, expected -1\n", result);
 }
