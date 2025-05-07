@@ -114,6 +114,7 @@ pub enum Instruction {
     Directive(DirectiveInst), // directives: string allocation, array allocation, etc
     Comment(String),       // inline comments
     Label(String),         // for nested label stuff; conditionals use this
+    Syscall,
 }
 
 impl Instruction {

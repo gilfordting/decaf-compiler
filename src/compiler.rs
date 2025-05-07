@@ -7,9 +7,9 @@ use crate::ir::errors::IrBuilderError;
 use crate::ir::ir_builder::IrBuilder;
 use crate::ir::types::IrProgram;
 use crate::parser::errors::SyntaxError;
-use crate::parser::parser::Parser;
+use crate::parser::parse::Parser;
 use crate::parser::types::Program;
-use crate::scanner::{errors::ScannerError, scanner::Scanner, tokens::Token};
+use crate::scanner::{errors::ScannerError, scan::Scanner, tokens::Token};
 use crate::ssa::constructor::SsaConstructor;
 use crate::ssa::types::SsaProgram;
 

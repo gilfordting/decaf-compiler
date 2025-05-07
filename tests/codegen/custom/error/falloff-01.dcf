@@ -1,0 +1,15 @@
+import printf;
+
+int foo() {
+
+}
+
+int bar() {
+
+}
+
+void main ( ) {
+    int a;
+    a = foo();
+    a = bar();
+}

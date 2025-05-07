@@ -48,6 +48,7 @@ pub enum CfgVarOrigin {
     Canonical(String), // variables that have corresponding definitions in the originating source code; given a unique String name during linearization
     Temp, // temporary variables that pop out due to linearization -- binary expressions, compound assignments, array reads/writes, etc. Also associated with a sequence number
     String, // strings that get pulled into the .data section; associated with a sequence number
+    FalloffErrorMessage(String),
 }
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
@@ -146,8 +147,8 @@ pub enum CfgInstruction {
     // -- program.rs ---
     // ArgumentDefs(Vec<CfgVariable>),
     // AllocateArgument(CfgIrAllocateArgument), // does not have trait directly, used for CfgBlockProcessed trait
-    ControlDroppedError, // TODO: what to do with this in new structure? lowkey might be better to do this in IR conversion
-                         // if exit block without return statement in a non-void method, insert control dropped error?
+    ControlDroppedError(String), // TODO: what to do with this in new structure? lowkey might be better to do this in IR conversion
+                                 // if exit block without return statement in a non-void method, insert control dropped error?
 }
 
 impl CfgInstruction {

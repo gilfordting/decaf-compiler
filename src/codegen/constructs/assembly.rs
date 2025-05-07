@@ -3,11 +3,19 @@ use std::collections::{HashMap, HashSet};
 use petgraph::graph::NodeIndex;
 use petgraph::visit::EdgeRef;
 
-use crate::cfg_v2::types::{CfgBasicBlock, CfgEdgeType, CfgInstruction, ControlFlowGraph};
+use crate::cfg_v2::types::{
+    CfgBasicBlock, CfgEdgeType, CfgInstruction, CfgVarOrigin, CfgVarType, CfgVariable,
+    ControlFlowGraph,
+};
 use crate::codegen::traits::{Assemble, AssembleBlock, AssembleProgram, ToX86};
-use crate::codegen::types::instructions::{ComparisonOp, DirectiveInst, InstOpValue, Instruction};
+use crate::codegen::types::immediates::{Immediate, ImmediateSize};
+use crate::codegen::types::instructions::{
+    ComparisonOp, DataMoveInst, DirectiveInst, InstOpSize, InstOpValue, Instruction, JumpTarget,
+    ProcCallInst,
+};
 use crate::codegen::types::labels::Label;
 use crate::codegen::types::locations::{AsmLookupTable, Location};
+use crate::codegen::types::memory::MemoryLocation;
 use crate::codegen::types::program::{AssemblyProgram, CodeBlock, CodeSection, DataSection};
 use crate::codegen::types::registers::ARGUMENT_REGISTERS;
 
@@ -78,13 +86,16 @@ impl Assemble for CfgInstruction {
             CfgInstruction::Return(_) => {
                 panic!("should not call to_inst_sequence on return")
             }
-            CfgInstruction::ControlDroppedError => todo!(),
+            CfgInstruction::ControlDroppedError(_) => {
+                panic!("should not call to_inst_sequence on control dropped error")
+            }
         }
     }
 }
 
 // Should only be called on blocks that are not global declarations or the exit block?
-// returns a codeblock, the number of allocations in the prefix, and a new lookup table
+// returns a codeblock, the number of allocations in the prefix, and a new lookup table.
+// last one is a String if a control dropped error was encountered
 impl AssembleBlock for CfgBasicBlock {
     fn to_code_block(
         &self,
@@ -92,7 +103,7 @@ impl AssembleBlock for CfgBasicBlock {
         node_index: usize,
         method_entries: HashMap<String, usize>,
         num_alloc_cumulative: usize,
-    ) -> (CodeBlock, usize, AsmLookupTable, bool) {
+    ) -> (CodeBlock, usize, AsmLookupTable, bool, Option<String>) {
         let mut table = table.clone();
         let mut instructions = Vec::new();
         let mut num_alloc = num_alloc_cumulative; // Keep track of number of times allocate_* was called on the table -- we free the memory at the very end of the method
@@ -205,6 +216,7 @@ impl AssembleBlock for CfgBasicBlock {
         // TODO: handle exit and return
         let mut return_found = false;
         let mut return_val = None;
+        let mut control_drop_method = None;
         for inst in self.instructions.iter() {
             match inst {
                 CfgInstruction::Return(val) => {
@@ -216,6 +228,9 @@ impl AssembleBlock for CfgBasicBlock {
                 CfgInstruction::ArgumentDef { .. }
                 | CfgInstruction::ArrayDef { .. }
                 | CfgInstruction::VariableDef(_) => continue,
+                CfgInstruction::ControlDroppedError(method_name) => {
+                    control_drop_method = Some(method_name)
+                }
                 _ => instructions.extend(inst.to_inst_sequence(&mut table, method_entries.clone())),
             }
         }
@@ -276,9 +291,24 @@ impl AssembleBlock for CfgBasicBlock {
             num_alloc, // TODO: sussed out
             table,
             return_found, // TODO: this is a band-aid fix for return statements going to non-exit block
+            control_drop_method.cloned(),
         )
     }
 }
+
+// for the data block
+fn control_dropped_fmt_string(method_name: String) -> (String, String) {
+    (
+        format!("{}_control_drop_fmt_str", method_name),
+        format!("\"Control fell off the end of method {}\\n\"", method_name),
+    )
+}
+
+// for the code block
+fn control_dropped_label(method_name: String) -> String {
+    format!("{}_control_drop", method_name)
+}
+
 impl AssembleProgram for ControlFlowGraph {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
         let globals_block = self.graph[NodeIndex::new(self.globals_entry)].clone();
@@ -299,8 +329,9 @@ impl AssembleProgram for ControlFlowGraph {
         DataSection { defs }
     }
 
-    fn gen_code_section(&self, table: &mut AsmLookupTable) -> CodeSection {
+    fn gen_code_section(&self, table: &mut AsmLookupTable) -> (CodeSection, Vec<String>) {
         let mut blocks = Vec::new();
+        let mut dropped_methods = Vec::new();
         // Print method names and traverse blocks in BFS order for each method
         let mut process_blocks = |start_block_index: usize, table: &mut AsmLookupTable| {
             // BFS queue starting from method's entry block
@@ -317,15 +348,23 @@ impl AssembleProgram for ControlFlowGraph {
 
                 // Get current block and process it
                 if let Some(block) = self.graph.node_weight(NodeIndex::new(current_index)) {
-                    let (current_block, num_alloc_next, next_table, done) = block.to_code_block(
-                        &mut table.clone(),
-                        current_index,
-                        self.method_entries.clone(),
-                        num_alloc_cumulative,
-                    );
-
+                    let (current_block, num_alloc_next, next_table, done, method_dropped) = block
+                        .to_code_block(
+                            &mut table.clone(),
+                            current_index,
+                            self.method_entries.clone(),
+                            num_alloc_cumulative,
+                        );
+                    if let Some(method_name) = method_dropped {
+                        dropped_methods.push(method_name.clone());
+                        blocks.push(current_block.append_instructions(vec![
+                            Instruction::jump_to_label(Label {
+                                name: control_dropped_label(method_name),
+                            }),
+                        ]));
+                    }
                     // No return encountered -- keep going
-                    if !done {
+                    else if !done {
                         // If a conditional exists, we have two branches
                         if let Some(var) = block.conditional.clone() {
                             // Otherwise, we have only one outgoing edge
@@ -450,15 +489,74 @@ impl AssembleProgram for ControlFlowGraph {
             process_blocks(*start_block_index, table);
         }
 
-        CodeSection { blocks }
+        (CodeSection { blocks }, dropped_methods)
     }
 
     fn to_program(&self) -> AssemblyProgram {
         let mut table = AsmLookupTable::new();
+        let data = self.gen_data_section(&mut table);
+        let (code_pre_methods, dropped_methods) = self.gen_code_section(&mut table);
+        if dropped_methods.is_empty() {
+            return AssemblyProgram {
+                data,
+                code: code_pre_methods,
+            };
+        }
+        // Otherwise, make string labels for the dropped methods and code blocks as well
+        let mut directives = data.defs;
+        let mut blocks = code_pre_methods.blocks;
+        for method_name in dropped_methods {
+            let (str_label, fmt_str) = control_dropped_fmt_string(method_name.clone());
+            let directive_inst = DirectiveInst::StringAlloc {
+                var: CfgVariable {
+                    origin: CfgVarOrigin::FalloffErrorMessage(str_label.clone()),
+                    id: 0,
+                    var_type: CfgVarType::String,
+                },
+                value: fmt_str,
+            };
+            directives.push(directive_inst);
+            let block_label = control_dropped_label(method_name.clone());
+            blocks.push(CodeBlock {
+                label: Label { name: block_label },
+                body: vec![
+                    // Load error string into rdi, move 0 into %rax, call printf, move 60 into rax, move -1 into rdi, syscall
+                    Instruction::load_string(
+                        Location::Memory(MemoryLocation::make_string(str_label)),
+                        Location::make_rdi(),
+                    ),
+                    Instruction::zero_rax(),
+                    Instruction::ProcCall(ProcCallInst::Call(JumpTarget::Label(Label {
+                        name: "printf".to_string(),
+                    }))),
+                    Instruction::DataMovement {
+                        suffix: InstOpSize::QuadWord,
+                        inst: DataMoveInst::Move {
+                            source: InstOpValue::Constant(Immediate {
+                                size: ImmediateSize::Int,
+                                value: 60,
+                            }),
+                            dest: Location::make_rax(),
+                        },
+                    },
+                    Instruction::DataMovement {
+                        suffix: InstOpSize::QuadWord,
+                        inst: DataMoveInst::Move {
+                            source: InstOpValue::Constant(Immediate {
+                                size: ImmediateSize::Int,
+                                value: -1,
+                            }),
+                            dest: Location::make_rdi(),
+                        },
+                    },
+                    Instruction::Syscall,
+                ],
+            })
+        }
 
         AssemblyProgram {
-            data: self.gen_data_section(&mut table),
-            code: self.gen_code_section(&mut table),
+            data: DataSection { defs: directives },
+            code: CodeSection { blocks },
         }
     }
 }

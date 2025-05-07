@@ -1,3 +1,3 @@
 pub mod errors;
-pub mod scanner;
+pub mod scan;
 pub mod tokens;
