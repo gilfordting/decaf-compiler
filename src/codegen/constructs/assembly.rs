@@ -94,7 +94,7 @@ impl Assemble for SsaInstruction {
 // Should only be called on blocks that are not global declarations or the exit block?
 // returns a codeblock, the number of allocations in the prefix, and a new lookup table.
 // last one is a String if a control dropped error was encountered
-impl AssembleBlock for CfgBasicBlock {
+impl AssembleBlock for SsaBasicBlock {
     fn to_code_block(
         &self,
         table: &mut AsmLookupTable,
@@ -307,7 +307,7 @@ fn control_dropped_label(method_name: String) -> String {
     format!("{}_control_drop", method_name)
 }
 
-impl AssembleProgram for ControlFlowGraph {
+impl AssembleProgram for SsaProgram {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
         let globals_block = self.graph[NodeIndex::new(self.globals_entry)].clone();
         let mut defs = Vec::new();

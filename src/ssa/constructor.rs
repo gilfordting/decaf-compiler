@@ -114,7 +114,7 @@ impl SsaConstructor {
                 // Instructions that don't define variables
                 CfgInstruction::ArrayWrite { .. } |
                 CfgInstruction::Return(_) |
-                CfgInstruction::ControlDroppedError => None,
+                CfgInstruction::ControlDroppedError(_) => None,
             };
             
             if let Some(var) = def_var {
@@ -156,7 +156,7 @@ impl SsaConstructor {
                     // Instructions that don't define variables
                     CfgInstruction::ArrayWrite { .. } |
                     CfgInstruction::Return(_) |
-                    CfgInstruction::ControlDroppedError => None,
+                    CfgInstruction::ControlDroppedError(_) => None,
                 };
                 
                 if let Some(var) = def_var {
@@ -380,7 +380,7 @@ impl SsaConstructor {
                         }),
                         CfgValue::Literal(lit) => SsaValue::Literal(lit),
                     })),
-                    CfgInstruction::ControlDroppedError => SsaInstruction::ControlDroppedError,
+                    CfgInstruction::ControlDroppedError(method_name) => SsaInstruction::ControlDroppedError(method_name.clone()),
                 };
                 ssa_block.instructions.push(ssa_inst);
             }
@@ -747,7 +747,7 @@ impl SsaConstructor {
                         }
                     }
                 }
-                SsaInstruction::ControlDroppedError => {
+                SsaInstruction::ControlDroppedError(_) => {
                     // No variables to handle for ControlDroppedError
                 }
                 SsaInstruction::MethodCall { dest, args, .. } => {

@@ -90,7 +90,7 @@ pub enum SsaInstruction {
         dest: SsaVariable,
         sources: Vec<(usize, SsaVariable)>, // Changed from HashMap to Vec of tuples
     },
-    ControlDroppedError,
+    ControlDroppedError(String),
 }
 
 // Reuse IrBinaryOperator directly since it doesn't need SSA-specific changes

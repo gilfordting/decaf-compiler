@@ -126,7 +126,7 @@ fn format_instruction(instruction: SsaInstruction) -> String {
                 .join(", ");
             format!("{} = φ({})", dest, sources_str)
         }
-        SsaInstruction::ControlDroppedError => "control dropped error".to_string(),
+        SsaInstruction::ControlDroppedError(method_name) => format!("control dropped error: {}", method_name),
     }
 }
 
