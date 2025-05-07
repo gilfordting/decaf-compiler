@@ -32,3 +32,17 @@ pub struct CodeBlock {
     pub label: Label,
     pub body: Vec<Instruction>,
 }
+
+impl CodeBlock {
+    pub fn append_instructions(&self, rest: Vec<Instruction>) -> Self {
+        return CodeBlock {
+            label: self.label.clone(),
+            body: self
+                .body
+                .iter()
+                .chain(rest.iter())
+                .cloned()
+                .collect::<Vec<Instruction>>(),
+        };
+    }
+}

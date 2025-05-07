@@ -1,10 +1,9 @@
 use crate::{
-    cfg::types::*,
+    cfg_v2::types::{CfgValue, CfgVariable},
     codegen::{
-        traits::{Assemble, ToX86},
+        traits::ToX86,
         types::{
             instructions::*,
-            labels::BlockLabelMapping,
             locations::{AsmLookupTable, Location},
         },
     },
@@ -14,43 +13,34 @@ use crate::{
 // scuffed but works
 static mut COND_LABEL_COUNTER: usize = 0;
 
-impl CfgIrBinaryOp {
-    pub fn to_inst_op_values(&self, table: &AsmLookupTable) -> (InstOpValue, InstOpValue) {
-        (
-            self.left.to_inst_op_value(table),
-            self.right.to_inst_op_value(table),
-        )
-    }
-}
+// new functions underneath
 
-impl Assemble for CfgIrBinaryOp {
-    // Assume we have some data structure that can map variable names to locations: either memory locations or registers.
-    // For Phase 3, all variable names get mapped to stack locations. Thus, we don't have to worry about register allocation stuff.
-
-    fn to_inst_sequence(
-        &self,
-        table: &mut AsmLookupTable,
-        _mapping: &BlockLabelMapping,
-    ) -> Vec<Instruction> {
-        let mut instructions = vec![Instruction::Comment(format!(
-            "binary operation result for variable {}",
-            self.dest.clone()
-        ))];
-        let dest_location = table.get_num_var_location(self.dest.clone());
-        let (left_val, right_val) = self.to_inst_op_values(table);
-        instructions.extend(match self.op.clone() {
-            IrBinaryOperator::Arithmetic(op) => {
-                arith_inst_sequence(&op, &dest_location, &left_val, &right_val)
-            }
-            IrBinaryOperator::Logical(op) => {
-                logical_op_sequence(&op, &dest_location, &left_val, &right_val)
-            }
-            IrBinaryOperator::Comparison(op) => {
-                compare_op_sequence(&op, &dest_location, &left_val, &right_val)
-            }
-        });
-        instructions
-    }
+pub fn assemble_binop(
+    table: &mut AsmLookupTable,
+    dest: CfgVariable,
+    op: IrBinaryOperator,
+    left: CfgValue,
+    right: CfgValue,
+) -> Vec<Instruction> {
+    let left_val = left.to_inst_op_value(table);
+    let right_val = right.to_inst_op_value(table);
+    let mut instructions = vec![Instruction::Comment(format!(
+        "binary operation result for variable {}",
+        dest.clone()
+    ))];
+    let dest_location = table.get_num_var_location(dest.clone());
+    instructions.extend(match op.clone() {
+        IrBinaryOperator::Arithmetic(op) => {
+            arith_inst_sequence(&op, &dest_location, &left_val, &right_val)
+        }
+        IrBinaryOperator::Logical(op) => {
+            logical_op_sequence(&op, &dest_location, &left_val, &right_val)
+        }
+        IrBinaryOperator::Comparison(op) => {
+            compare_op_sequence(&op, &dest_location, &left_val, &right_val)
+        }
+    });
+    instructions
 }
 
 // will overwrite %rax and %rdx if op is Divide or Modulo
@@ -242,16 +232,14 @@ fn compare_op_sequence(
     // }));
 }
 
-// Useless for now, because everything is a 64-bit word
-impl Assemble for CfgIrCast {
-    fn to_inst_sequence(
-        &self,
-        table: &mut AsmLookupTable,
-        _mapping: &BlockLabelMapping,
-    ) -> Vec<Instruction> {
-        Instruction::move_sequence(
-            self.source.to_inst_op_value(table),
-            table.get_num_var_location(self.dest.clone()),
-        )
-    }
+// Not useful right now that everything is 64-bit
+pub fn assemble_cast(
+    table: &mut AsmLookupTable,
+    dest: CfgVariable,
+    source: CfgValue,
+) -> Vec<Instruction> {
+    Instruction::move_sequence(
+        source.to_inst_op_value(table),
+        table.get_num_var_location(dest.clone()),
+    )
 }

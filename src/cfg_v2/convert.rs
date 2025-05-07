@@ -237,6 +237,7 @@ impl CfgBuilder {
                 assert!(matches!(block.instructions[0], CfgIrInstruction::Exit));
                 let cfg_block = CfgBasicBlock {
                     method_name: Some(block.method_name.clone()),
+                    is_method_entry_block: false,
                     instructions,
                     conditional: None,
                 };
@@ -291,6 +292,7 @@ impl CfgBuilder {
                 }
                 let cfg_block = CfgBasicBlock {
                     method_name: None,
+                    is_method_entry_block: false,
                     instructions,
                     conditional: None,
                 };
@@ -302,6 +304,8 @@ impl CfgBuilder {
 
             // other blocks we process normally!
             let method_name = Some(block.method_name.clone());
+            let (method_start_index, _) = self.methods.get(&block.method_name).unwrap();
+            let is_method_entry_block = idx == method_start_index;
 
             let mut conditional = None;
 
@@ -390,6 +394,7 @@ impl CfgBuilder {
             // Take the instructions and make a block from them
             let cfg_block = CfgBasicBlock {
                 method_name,
+                is_method_entry_block,
                 instructions,
                 conditional,
             };
@@ -434,5 +439,41 @@ impl CfgBuilder {
             globals_entry,
             method_entries,
         }
+    }
+}
+
+impl CfgBasicBlock {
+    // Filters the list of instructions in the basic block into 1. argument defs, 2. variable defs, 3. array defs, and 4. the rest of the instructions
+    pub fn separate_allocations(
+        &self,
+    ) -> (
+        Vec<CfgInstruction>,
+        Vec<CfgInstruction>,
+        Vec<CfgInstruction>,
+        Vec<CfgInstruction>,
+    ) {
+        let mut arg_defs = Vec::new();
+        let mut var_defs = Vec::new();
+        let mut array_defs = Vec::new();
+        let mut rest = Vec::new();
+
+        for inst in &self.instructions {
+            match inst {
+                CfgInstruction::ArgumentDef { .. } => {
+                    arg_defs.push(inst.clone());
+                }
+                CfgInstruction::VariableDef(_) => {
+                    var_defs.push(inst.clone());
+                }
+                CfgInstruction::ArrayDef { .. } => {
+                    array_defs.push(inst.clone());
+                }
+                _ => {
+                    rest.push(inst.clone());
+                }
+            }
+        }
+
+        (arg_defs, var_defs, array_defs, rest)
     }
 }

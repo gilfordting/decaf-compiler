@@ -1,9 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::{
-    cfg::types::{CfgIrVarOrigin, CfgIrVariable},
-    ir::types::IrVarType,
-};
+use crate::cfg_v2::types::{CfgVarOrigin, CfgVarType, CfgVariable};
 
 use super::{
     memory::MemoryLocation,
@@ -17,19 +14,19 @@ pub enum Location {
     Memory(MemoryLocation),
 }
 
-impl CfgIrVariable {
+impl CfgVariable {
     fn dummy() -> Self {
-        CfgIrVariable {
-            origin: CfgIrVarOrigin::Temp,
+        CfgVariable {
+            origin: CfgVarOrigin::Temp,
             id: 0,
-            var_type: IrVarType::None,
+            var_type: CfgVarType::Bool,
         }
     }
 
     fn is_dummy(&self) -> bool {
-        matches!(self.origin, CfgIrVarOrigin::Temp)
+        matches!(self.origin, CfgVarOrigin::Temp)
             && self.id == 0
-            && matches!(self.var_type, IrVarType::None)
+            && matches!(self.var_type, CfgVarType::Bool)
     }
 }
 
@@ -91,8 +88,8 @@ impl Location {
 // For the purposes of stack allocation, a "group of variables" can either be a collection of non-array variables, or a single array
 #[derive(Debug, Clone)]
 enum VarGroup {
-    Array { base: CfgIrVariable, length: usize },
-    VarSequence { vars: Vec<CfgIrVariable> },
+    Array { base: CfgVariable, length: usize },
+    VarSequence { vars: Vec<CfgVariable> },
 }
 
 impl VarGroup {
@@ -103,7 +100,7 @@ impl VarGroup {
         }
     }
 
-    fn collect_vars(&self) -> Vec<CfgIrVariable> {
+    fn collect_vars(&self) -> Vec<CfgVariable> {
         match self {
             VarGroup::VarSequence { vars } => vars.clone(),
             VarGroup::Array { base, .. } => vec![base.clone()],
@@ -143,20 +140,20 @@ impl AsmLookupTable {
         }
     }
 
-    pub fn has_var_binding(&self, var: CfgIrVariable) -> bool {
+    pub fn has_var_binding(&self, var: CfgVariable) -> bool {
         self.locations.contains_key(&var.to_string())
     }
 
-    pub fn is_string(&self, var: CfgIrVariable) -> bool {
+    pub fn is_string(&self, var: CfgVariable) -> bool {
         self.constant_strings.contains(&var.to_string())
     }
 
-    pub fn is_global(&self, var: CfgIrVariable) -> bool {
+    pub fn is_global(&self, var: CfgVariable) -> bool {
         self.constant_vals.contains(&var.to_string())
             || self.constant_strings.contains(&var.to_string())
     }
 
-    pub fn all_vars(&self) -> Vec<CfgIrVariable> {
+    pub fn all_vars(&self) -> Vec<CfgVariable> {
         self.var_groups
             .iter()
             .flat_map(|group| group.collect_vars())
@@ -164,13 +161,13 @@ impl AsmLookupTable {
     }
 
     // Constants: global constants, strings, arrays
-    pub fn save_constant_val(&mut self, var: CfgIrVariable) {
+    pub fn save_constant_val(&mut self, var: CfgVariable) {
         if !self.constant_vals.insert(var.to_string()) {
             panic!("Constant {} already exists", var);
         }
     }
 
-    pub fn save_constant_string(&mut self, var: CfgIrVariable) {
+    pub fn save_constant_string(&mut self, var: CfgVariable) {
         if !self.constant_strings.insert(var.to_string()) {
             panic!("Constant {} already exists", var);
         }
@@ -182,7 +179,7 @@ impl AsmLookupTable {
     // Get the *stack* location of a given variable name.
     // If an array name is passed in, returns base address.
     // Call this only for non-String values
-    pub fn get_num_var_location(&self, var: CfgIrVariable) -> Location {
+    pub fn get_num_var_location(&self, var: CfgVariable) -> Location {
         // Never call this function for a string
         assert!(!self.is_string(var.clone()));
         // println!("Looking up location of {}", name);
@@ -216,7 +213,7 @@ impl AsmLookupTable {
         Location::make_stack_variable(8 * total_offset as i32)
     }
 
-    pub fn get_string_var_location(&self, var: CfgIrVariable) -> Location {
+    pub fn get_string_var_location(&self, var: CfgVariable) -> Location {
         assert!(self.constant_strings.contains(&var.to_string()));
         Location::make_string(var.to_string())
     }
@@ -231,11 +228,11 @@ impl AsmLookupTable {
 
     pub fn allocate_dummy_var(&mut self) {
         // self.allocate_vars(vec![String::from("DUMMY VARIABLE")]);
-        self.allocate_vars(vec![CfgIrVariable::dummy()]);
+        self.allocate_vars(vec![CfgVariable::dummy()]);
     }
 
     // All variable names in `names` must be *entirely new* names.
-    pub fn allocate_vars(&mut self, vars: Vec<CfgIrVariable>) {
+    pub fn allocate_vars(&mut self, vars: Vec<CfgVariable>) {
         // First, verify all names are new
         for var in &vars {
             assert!(
@@ -260,7 +257,7 @@ impl AsmLookupTable {
         }
     }
 
-    pub fn allocate_array(&mut self, var: CfgIrVariable, length: usize) {
+    pub fn allocate_array(&mut self, var: CfgVariable, length: usize) {
         assert!(
             !self.locations.contains_key(&var.to_string()),
             "Array variable {} already has a location binding",

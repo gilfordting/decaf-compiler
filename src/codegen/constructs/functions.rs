@@ -1,85 +1,76 @@
-use crate::cfg::types::{CfgIrImport, CfgIrMethodCall, CfgIrReturn, CfgIrValue, CfgIrVariable};
-use crate::codegen::traits::Assemble;
+use crate::cfg_v2::types::{CfgValue, CfgVariable};
 use crate::codegen::types::immediates::Immediate;
-use crate::codegen::types::instructions::InstOpSize;
-use crate::codegen::types::labels::{BlockLabelMapping, Label};
+use crate::codegen::types::labels::Label;
 use crate::codegen::types::locations::{AsmLookupTable, Location};
 
-use super::super::types::instructions::{DataMoveInst, InstOpValue, Instruction};
-use super::super::types::registers::{Register, RegisterId, ARGUMENT_REGISTERS};
+use super::super::types::instructions::{InstOpValue, Instruction};
+use super::super::types::registers::{RegisterId, ARGUMENT_REGISTERS};
 
 // Imports are ignored; the linker will bring them in for us. We don't need to do `extern func_name` or whatever.
-impl Assemble for CfgIrImport {
-    fn to_inst_sequence(
-        &self,
-        _table: &mut AsmLookupTable,
-        _mapping: &BlockLabelMapping,
-    ) -> Vec<Instruction> {
-        vec![]
-    }
-}
+// impl Assemble for CfgIrImport {
+//     fn to_inst_sequence(
+//         &self,
+//         _table: &mut AsmLookupTable,
+//         _mapping: &BlockLabelMapping,
+//     ) -> Vec<Instruction> {
+//         vec![]
+//     }
+// }
 
-impl Assemble for CfgIrReturn {
-    fn to_inst_sequence(
-        &self,
-        table: &mut AsmLookupTable,
-        _mapping: &BlockLabelMapping,
-    ) -> Vec<Instruction> {
-        let mut instructions = Vec::new();
-        // Move the return value into %rax
-        if let Some(ir_val) = self.value.clone() {
-            let op_val = ir_val.to_inst_op_value(table);
-            instructions.push(Instruction::DataMovement {
-                suffix: InstOpSize::QuadWord,
-                inst: DataMoveInst::Move {
-                    source: op_val,
-                    dest: Location::Register(Register::make(RegisterId::Rax)),
-                },
-            });
-        }
+// Returns are part of the basic block?
+// impl Assemble for CfgIrReturn {
+//     fn to_inst_sequence(
+//         &self,
+//         table: &mut AsmLookupTable,
+//         _mapping: &BlockLabelMapping,
+//     ) -> Vec<Instruction> {
+//         let mut instructions = Vec::new();
+//         // Move the return value into %rax
+//         if let Some(ir_val) = self.value.clone() {
+//             let op_val = ir_val.to_inst_op_value(table);
+//             instructions.push(Instruction::DataMovement {
+//                 suffix: InstOpSize::QuadWord,
+//                 inst: DataMoveInst::Move {
+//                     source: op_val,
+//                     dest: Location::Register(Register::make(RegisterId::Rax)),
+//                 },
+//             });
+//         }
 
-        // We don't actually call `ret` here; we just move the return value, because we need to do other things like stack cleanup, postcall ritual, caller-saved registers. The level above this one will handle those and then add a `ret` instruction
+//         // We don't actually call `ret` here; we just move the return value, because we need to do other things like stack cleanup, postcall ritual, caller-saved registers. The level above this one will handle those and then add a `ret` instruction
 
-        instructions
-    }
-}
+//         instructions
+//     }
+// }
 
 #[derive(Debug, Clone)]
 enum MethodCallArg {
-    Variable(CfgIrVariable),
+    Variable(CfgVariable),
     Literal(Immediate),
 }
 
-impl Assemble for CfgIrMethodCall {
-    fn to_inst_sequence(
-        &self,
-        table: &mut AsmLookupTable,
-        _mapping: &BlockLabelMapping,
-    ) -> Vec<Instruction> {
-        let func_label = Label {
-            name: self.name.clone(),
-        };
+pub fn assemble_method_call(
+    table: &mut AsmLookupTable,
+    dest: Option<CfgVariable>,
+    method_name: String,
+    args: Vec<CfgValue>,
+) -> Vec<Instruction> {
+    let func_label = Label {
+        name: method_name.clone(),
+    };
+    let args: Vec<MethodCallArg> = args
+        .iter()
+        .map(|arg| match arg {
+            CfgValue::Variable(var) => MethodCallArg::Variable(var.clone()),
+            CfgValue::Literal(lit) => MethodCallArg::Literal(lit.to_immediate()),
+        })
+        .collect();
+    // println!("{:?}", args);
+    let dest_location = dest.map(|var| table.get_num_var_location(var.clone()));
+    // TODO: caller-saved registers
+    let regs_to_save = vec![];
 
-        // println!("{:?}", self.args);
-
-        let args: Vec<MethodCallArg> = self
-            .args
-            .iter()
-            .map(|arg| match arg {
-                CfgIrValue::Variable(var) => MethodCallArg::Variable(var.clone()),
-                CfgIrValue::Literal(lit) => MethodCallArg::Literal(lit.to_immediate()),
-            })
-            .collect();
-        // println!("{:?}", args);
-        let dest_location = self
-            .dest
-            .as_ref()
-            .map(|var| table.get_num_var_location(var.clone()));
-        // TODO: caller-saved registers
-        let regs_to_save = vec![];
-
-        function_caller_sequence(table, func_label, dest_location, args, regs_to_save)
-    }
+    function_caller_sequence(table, func_label, dest_location, args, regs_to_save)
 }
 
 // Generates a sequence of x86 instructions that correspond to a function call.

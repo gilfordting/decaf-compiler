@@ -216,14 +216,14 @@ impl ToX86 for ProcCallInst {
 impl ToX86 for DirectiveInst {
     fn to_x86(&self) -> String {
         match self {
-            DirectiveInst::StringAlloc { name, value } => {
-                format!("{}:\n\t.string {}\n\t.align 4", name, value)
+            DirectiveInst::StringAlloc { var, value } => {
+                format!("{}:\n\t.string {}\n\t.align 4", var, value)
             }
-            DirectiveInst::ArrayAlloc { name, length } => {
-                format!("{}:\n\t.zero {}\n\t.align 4", name, length * 8) // 8 bytes per array element
+            DirectiveInst::ArrayAlloc { var, length } => {
+                format!("{}:\n\t.zero {}\n\t.align 4", var, length * 8) // 8 bytes per array element
             }
-            DirectiveInst::VarAlloc { name } => {
-                format!("{}: .quad 0", name)
+            DirectiveInst::VarAlloc { var } => {
+                format!("{}: .quad 0", var)
             }
         }
     }

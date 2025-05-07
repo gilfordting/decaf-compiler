@@ -1,103 +1,52 @@
 use std::collections::HashSet;
 
-use crate::cfg::builder::CfgBuilder;
-use crate::cfg::types::{
-    CfgBlockProcessed, CfgIrControlDroppedError, CfgIrInstruction, CfgIrVariable,
-};
-use crate::codegen::traits::{Assemble, AssembleBlock, AssembleGlobal, AssembleProgram, ToX86};
-use crate::codegen::types::instructions::{InstOpValue, Instruction};
-use crate::codegen::types::labels::{BlockLabelMapping, Label};
-use crate::codegen::types::locations::AsmLookupTable;
+use petgraph::graph::NodeIndex;
+use petgraph::visit::EdgeRef;
+
+use crate::cfg_v2::types::{CfgBasicBlock, CfgEdgeType, CfgInstruction, ControlFlowGraph};
+use crate::codegen::traits::{Assemble, AssembleBlock, AssembleProgram, ToX86};
+use crate::codegen::types::instructions::{ComparisonOp, DirectiveInst, InstOpValue, Instruction};
+use crate::codegen::types::labels::Label;
+use crate::codegen::types::locations::{AsmLookupTable, Location};
 use crate::codegen::types::program::{CodeBlock, CodeSection, DataSection, Program};
 use crate::codegen::types::registers::ARGUMENT_REGISTERS;
 
-// TODO
-impl Assemble for CfgIrControlDroppedError {
-    fn to_inst_sequence(
-        &self,
-        _table: &mut AsmLookupTable,
-        _mapping: &BlockLabelMapping,
-    ) -> Vec<Instruction> {
-        vec![]
-    }
-}
+// TODO handle control dropped
+// impl Assemble for CfgIrControlDroppedError {
+//     fn to_inst_sequence(
+//         &self,
+//         _table: &mut AsmLookupTable,
+//         _mapping: &BlockLabelMapping,
+//     ) -> Vec<Instruction> {
+//         vec![]
+//     }
+// }
 
-// TODO: handle Exit instruction (is this only in Block 0?)
 // Should only be called on blocks that are not global declarations or the exit block?
 // returns a codeblock, the number of allocations in the prefix, and a new lookup table
-impl AssembleBlock for CfgBlockProcessed {
+impl AssembleBlock for CfgBasicBlock {
     fn to_code_block(
         &self,
         table: &mut AsmLookupTable,
-        mapping: &BlockLabelMapping,
+        node_index: usize,
         num_alloc_cumulative: usize,
     ) -> (CodeBlock, usize, AsmLookupTable, bool) {
         let mut table = table.clone();
         let mut instructions = Vec::new();
-        let mut num_alloc = num_alloc_cumulative; // Keep track of number of times allocate_* was called on the table
-
-        let is_func = self.block_index == self.method_index;
-
-        if is_func {
+        let mut num_alloc = num_alloc_cumulative; // Keep track of number of times allocate_* was called on the table -- we free the memory at the very end of the method
+        if self.is_method_entry_block {
             // First, perform the pre-call ritual
             instructions.extend(Instruction::pre_call_ritual());
             // This will realign the stack pointer, since `call` already made it an odd offset (by pushing return address)
             // TODO: callee-saved registers
         }
-        // `args` is empty for blocks not at the top of the method declaration.
-        // We need to allocate space on the stack for these as well, because they need to be moved from the registers into the stack.
-        let args: Vec<CfgIrVariable> = if !is_func {
-            vec![]
-        } else {
-            let mut arg_slots: Vec<(usize, CfgIrVariable)> = self
-                .args
-                .iter()
-                .map(|arg| match arg {
-                    CfgIrInstruction::AllocateArgument(alloc_arg) => {
-                        (alloc_arg.arg_index, alloc_arg.dest.clone())
-                    }
-                    _ => panic!(
-                        "Expected AllocateArgument in args section, instead found: {:?}",
-                        arg
-                    ),
-                })
-                .collect();
 
-            // Sort by index to ensure correct order
-            arg_slots.sort_by_key(|(idx, _)| *idx);
-
-            arg_slots.into_iter().map(|(_, var)| var).collect()
-        };
-
-        // Collect variable and array allocations
-        let mut local_vars = Vec::new();
-        let mut local_arrays = Vec::new();
-        for alloc in &self.variable_allocations {
-            match alloc {
-                CfgIrInstruction::AllocVariable(var_alloc) => {
-                    let var_name = var_alloc.variable.clone();
-                    if !table.has_var_binding(var_name.clone()) {
-                        local_vars.push(var_name.clone());
-                    }
-                }
-                CfgIrInstruction::AllocArray(array_alloc) => {
-                    let array_name = array_alloc.array.clone();
-                    if !table.has_var_binding(array_name.clone()) {
-                        local_arrays.push((array_name.clone(), array_alloc.size));
-                    }
-                }
-                _ => panic!("Expected allocation instruction, found: {:?}", alloc),
-            }
-        }
-
-        // println!("Args: {:?}", args);
-        // println!("Local vars: {:?}", local_vars);
-        // println!("Local arrays: {:?}", local_arrays);
+        // Filter out the variable defs: arguments, regular variables, arrays
+        let (args, vars, arrays) = self.filter_var_defs();
+        let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
 
         // Number of variables = #args, #local vars, #sum(array lengths)
-        let mut num_vars = args.len()
-            + local_vars.len()
-            + local_arrays.iter().map(|(_, size)| *size).sum::<usize>();
+        let mut num_vars = args.len() + vars.len() + total_array_vars;
 
         // If number of variables is odd, we need to tack on a dummy variable, to make sure the stack is 16-byte aligned
         if num_vars % 2 == 1 {
@@ -116,15 +65,15 @@ impl AssembleBlock for CfgBlockProcessed {
             // Allocate space on the stack, decrementing the stack pointer
             instructions.push(Instruction::Comment(format!(
                 "make space on stack for {} variables; args: {:?}; locals: {:?}; arrays: {:?}",
-                num_vars, args, local_vars, local_arrays
+                num_vars, args, vars, arrays
             )));
             instructions.push(Instruction::alloc_stack_var_space(num_vars));
 
             // Modify the lookup table: first locations for args, then local vars, then arrays
             table.allocate_vars(args.clone());
-            table.allocate_vars(local_vars.clone());
+            table.allocate_vars(vars.clone());
             num_alloc += 2;
-            for (var, length) in local_arrays.clone() {
+            for (var, length) in arrays.clone() {
                 table.allocate_array(var, length);
                 num_alloc += 1;
             }
@@ -181,67 +130,31 @@ impl AssembleBlock for CfgBlockProcessed {
             args.iter()
                 .map(|arg| (arg, table.get_num_var_location(arg.clone()).to_x86()))
                 .collect::<Vec<_>>(),
-            local_vars
-                .iter()
+            vars.iter()
                 .map(|var| (var, table.get_num_var_location(var.clone()).to_x86()))
                 .collect::<Vec<_>>(),
-            local_arrays
+            arrays
                 .iter()
-                .map(|(name, _)| (name, table.get_num_var_location(name.clone()).to_x86()))
+                .map(|(var, _)| (var, table.get_num_var_location(var.clone()).to_x86()))
                 .collect::<Vec<_>>()
         )));
 
         // Now we iterate over all instructions and aggregate instructions!
+        // TODO: handle exit and return
         let mut return_found = false;
-        let mut void_return = false;
+        let mut return_val = None;
         for inst in self.instructions.iter() {
-            instructions.extend(match inst {
-                // Variables
-                CfgIrInstruction::Assign(assign) => assign.to_inst_sequence(&mut table, mapping),
-                CfgIrInstruction::ArrayRead(array_read) => {
-                    array_read.to_inst_sequence(&mut table, mapping)
-                }
-                CfgIrInstruction::ArrayWrite(array_write) => {
-                    array_write.to_inst_sequence(&mut table, mapping)
-                }
-                // Operations
-                CfgIrInstruction::BinaryOp(binary_op) => binary_op.to_inst_sequence(&mut table, mapping),
-                CfgIrInstruction::Cast(cast) => cast.to_inst_sequence(&mut table, mapping),
-                // Function calls
-                CfgIrInstruction::Import(import) => import.to_inst_sequence(&mut table, mapping),
-                CfgIrInstruction::Call(call) => call.to_inst_sequence(&mut table, mapping),
-                //  Control flow
-                CfgIrInstruction::Jump(jump) => jump.to_inst_sequence(&mut table, mapping),
-                CfgIrInstruction::JumpConditional(jump_cond) => jump_cond.to_inst_sequence(&mut table, mapping),
-                // Errors
-                CfgIrInstruction::ControlDroppedError(error) => error.to_inst_sequence(&mut table, mapping),
-                // Exit block
-                // TODO: implement
-                CfgIrInstruction::Exit => {
+            match inst {
+                CfgInstruction::Return(val) => {
+                    return_found = true;
+                    return_val = val.clone();
+                    // Start cleanup!
                     break;
                 }
-                CfgIrInstruction::StringAssign(_) => {
-                    panic!("should not have a string allocation in `instructions` for a non-global block, disallowed")
-                }
-                CfgIrInstruction::AllocVariable(_) => {
-                    panic!("should not have a variable allocation in `instructions` for a non-global block; separate into `variable_allocations`")
-                }
-                CfgIrInstruction::AllocArray(_) => {
-                    panic!("should not have an array allocation in `instructions` for a non-global block; separate into `variable_allocations`")
-                }
-                CfgIrInstruction::AllocateArgument(_) => {
-                    panic!("should not have an argument allocation in `instructions` for a non-global block; ; separate into `args`")
-                }
-                // Return is special
-                CfgIrInstruction::Return(ret) => {
-                    return_found = true;
-                    void_return = ret.value.is_none();
-                    ret.to_inst_sequence(&mut table, mapping)
-                }
-            });
-            // Start cleanup
-            if return_found {
-                break;
+                CfgInstruction::ArgumentDef { .. }
+                | CfgInstruction::ArrayDef { .. }
+                | CfgInstruction::VariableDef(_) => continue,
+                _ => instructions.extend(inst.to_inst_sequence(&mut table)),
             }
         }
 
@@ -260,25 +173,33 @@ impl AssembleBlock for CfgBlockProcessed {
             }
             // void main() must store $0 in %rax, according to C convention
             // here, we also don't need to deallocate dummies because we were called by an external source; we need to deallocate the first one because of the precall ritual, but `call` was external and we did not see it
-            if void_return && self.method_name == "main" {
+            if let Some(val) = return_val {
+                // Move return value into %rax
                 instructions.push(Instruction::Comment(String::from(
-                    "C convention: main must return 0",
+                    "moving return value into %rax",
                 )));
-                instructions.push(Instruction::zero_rax());
+                instructions.push(Instruction::make_mov(
+                    val.to_inst_op_value(&mut table),
+                    Location::make_rax(),
+                ));
+            } else if let Some(name) = self.method_name.clone() {
+                if name == "main" {
+                    instructions.push(Instruction::Comment(String::from(
+                        "C convention: main must return 0",
+                    )));
+                    instructions.push(Instruction::zero_rax());
+                }
             }
             // TODO: restore caller-saved
             instructions.extend(Instruction::post_call_ritual());
             instructions.push(Instruction::func_return());
         }
+
         (
             CodeBlock {
                 // label: mapping.get_label(self.method_index),
                 label: Label {
-                    name: if self.block_index == self.method_index {
-                        self.method_name.clone()
-                    } else {
-                        format!("{}_{}", self.method_name, self.block_index)
-                    },
+                    name: self.block_label(node_index),
                 },
                 body: instructions,
             },
@@ -288,38 +209,34 @@ impl AssembleBlock for CfgBlockProcessed {
         )
     }
 }
-
-impl AssembleProgram for CfgBuilder {
+impl AssembleProgram for ControlFlowGraph {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
-        // println!("Generating data section");
-        let first_block = &self.processed_blocks[&1];
+        let globals_block = self.graph[NodeIndex::new(self.globals_entry)].clone();
         let mut defs = Vec::new();
-        for instruction in &first_block.instructions {
-            // println!("{:?}", instruction);
+        for instruction in globals_block.instructions {
             defs.push(match instruction {
-                CfgIrInstruction::StringAssign(assign) => assign.to_directive(table),
-                CfgIrInstruction::AllocVariable(alloc) => alloc.to_directive(table),
-                CfgIrInstruction::AllocArray(alloc) => alloc.to_directive(table),
-                _ => continue,
-            });
+                CfgInstruction::StringAssign { dest, value } => {
+                    DirectiveInst::from_string_assign(table, dest, value)
+                }
+                CfgInstruction::VariableDef(cfg_variable) => {
+                    DirectiveInst::from_variable_def(table, cfg_variable)
+                }
+                CfgInstruction::ArrayDef { arr, size } => DirectiveInst::from_array_def(table, arr, size),
+                _ => panic!("Globals block had an instruction that was not string assignment, variable definition, or array definition"),
+            })
         }
+
         DataSection { defs }
     }
 
-    fn gen_code_section(
-        &self,
-        table: &mut AsmLookupTable,
-        mapping: &BlockLabelMapping,
-    ) -> CodeSection {
+    fn gen_code_section(&self, table: &mut AsmLookupTable) -> CodeSection {
         let mut blocks = Vec::new();
         // Print method names and traverse blocks in BFS order for each method
-        for (method_name, start_block_index) in &self.method_ordered_list {
-            // println!("Processing method: {}", method_name);
-
+        let mut process_blocks = |start_block_index: usize, table: &mut AsmLookupTable| {
             // BFS queue starting from method's entry block
             let table_clone = table.clone();
             let mut queue: Vec<(usize, usize, AsmLookupTable)> =
-                vec![(*start_block_index, 0, table_clone)];
+                vec![(start_block_index, 0, table_clone)];
             let mut visited = HashSet::new();
 
             while let Some((current_index, num_alloc_cumulative, table)) = queue.pop() {
@@ -329,31 +246,137 @@ impl AssembleProgram for CfgBuilder {
                 }
 
                 // Get current block and process it
-                if let Some(block) = self.processed_blocks.get(&current_index) {
-                    // println!(
-                    //     "Got to block {} in method {} ({}), which has name {}",
-                    //     current_index, method_name, block.method_index, block.method_name
-                    // );
-                    // println!("Bindings before to_code_block(): {:?}", table.all_vars());
-                    let (current_block, num_alloc_next, next_table, done) =
-                        block.to_code_block(&mut table.clone(), mapping, num_alloc_cumulative);
-                    // println!("Bindings after: {:?}", table.all_vars());
+                if let Some(block) = self.graph.node_weight(NodeIndex::new(current_index)) {
+                    let (current_block, num_alloc_next, next_table, done) = block.to_code_block(
+                        &mut table.clone(),
+                        current_index,
+                        num_alloc_cumulative,
+                    );
 
-                    blocks.push(current_block);
-                    // Add next blocks to queue if they exist
-                    if done {
-                        continue;
+                    // No return encountered -- keep going
+                    if !done {
+                        // If a conditional exists, we have two branches
+                        if let Some(var) = block.conditional.clone() {
+                            // Otherwise, we have only one outgoing edge
+                            // Get the target of the single unconditional edge
+                            let edges: Vec<petgraph::graph::EdgeReference<'_, CfgEdgeType>> = self
+                                .graph
+                                .edges_directed(
+                                    NodeIndex::new(current_index),
+                                    petgraph::Direction::Outgoing,
+                                )
+                                .collect();
+                            assert_eq!(edges.len(), 2);
+                            let (true_target, false_target) = match edges[0].weight() {
+                                CfgEdgeType::True => {
+                                    assert!(matches!(edges[1].weight(), CfgEdgeType::False));
+                                    (edges[0].target().index(), edges[1].target().index())
+                                }
+                                CfgEdgeType::False => {
+                                    assert!(matches!(edges[0].weight(), CfgEdgeType::True));
+                                    (edges[1].target().index(), edges[0].target().index())
+                                }
+                                CfgEdgeType::Unconditional => {
+                                    panic!("unconditional edge attached to block with conditional branch")
+                                }
+                            };
+
+                            let true_label = self
+                                .graph
+                                .node_weight(NodeIndex::new(true_target))
+                                .unwrap()
+                                .block_label(true_target);
+
+                            let false_label = self
+                                .graph
+                                .node_weight(NodeIndex::new(false_target))
+                                .unwrap()
+                                .block_label(false_target);
+
+                            let mut cond_jmp_instructions = Vec::new();
+
+                            // Load the condition variable into %rax
+                            let cond_var_loc = table.get_num_var_location(var.clone());
+                            cond_jmp_instructions.push(Instruction::make_mov(
+                                InstOpValue::make_location(cond_var_loc),
+                                Location::make_rax(),
+                            ));
+
+                            // test rax, rax
+                            cond_jmp_instructions.push(Instruction::CompareTest {
+                                op: ComparisonOp::Test,
+                                source_2: InstOpValue::make_rax(),
+                                source_1: InstOpValue::make_rax(),
+                            });
+
+                            // jz false_label
+                            cond_jmp_instructions.push(Instruction::Comment(format!(
+                                "jump to block {}'s label, for false case",
+                                false_target
+                            )));
+                            cond_jmp_instructions
+                                .push(Instruction::jump_if_zero(Label { name: false_label }));
+
+                            // jmp true_label
+                            cond_jmp_instructions.push(Instruction::Comment(format!(
+                                "jump to block {}'s label, for true case",
+                                true_target
+                            )));
+                            cond_jmp_instructions
+                                .push(Instruction::jump_to_label(Label { name: true_label }));
+
+                            blocks.push(current_block.append_instructions(cond_jmp_instructions));
+                        } else {
+                            // Otherwise, we have only one outgoing edge
+                            // Get the target of the single unconditional edge
+                            let edges: Vec<petgraph::graph::EdgeReference<'_, CfgEdgeType>> = self
+                                .graph
+                                .edges_directed(
+                                    NodeIndex::new(current_index),
+                                    petgraph::Direction::Outgoing,
+                                )
+                                .collect();
+                            assert_eq!(edges.len(), 1);
+                            let edge_ref = edges[0];
+                            assert_eq!(*edge_ref.weight(), CfgEdgeType::Unconditional);
+
+                            let mut jmp_instructions = Vec::new();
+                            let target_index = edge_ref.target().index();
+
+                            let label = self
+                                .graph
+                                .node_weight(edge_ref.target())
+                                .unwrap()
+                                .block_label(target_index);
+
+                            jmp_instructions.push(Instruction::Comment(format!(
+                                "jump to block {}'s label",
+                                target_index
+                            )));
+
+                            // just jump straight to label
+                            jmp_instructions
+                                .push(Instruction::jump_to_label(Label { name: label }));
+
+                            blocks.push(current_block.append_instructions(jmp_instructions));
+                        }
+                    } else {
+                        blocks.push(current_block);
                     }
-                    queue.push((
-                        block.next_true_block_index,
-                        num_alloc_next,
-                        next_table.clone(),
-                    ));
-                    if let Some(false_block) = block.next_false_block_index {
-                        queue.push((false_block, num_alloc_next, next_table.clone()));
+                    // Add next blocks to queue if they exist
+                    for neighbor in self.graph.neighbors(NodeIndex::new(current_index)) {
+                        queue.push((neighbor.index(), num_alloc_next, next_table.clone()))
                     }
                 }
             }
+        };
+
+        // Process main entry block
+        process_blocks(self.main_entry, table);
+
+        // Process other method entry blocks
+        for (_, start_block_index) in &self.method_entries {
+            process_blocks(*start_block_index, table);
         }
 
         CodeSection { blocks }
@@ -361,11 +384,91 @@ impl AssembleProgram for CfgBuilder {
 
     fn to_program(&self) -> Program {
         let mut table = AsmLookupTable::new();
-        let mapping = BlockLabelMapping::new(&self.processed_blocks);
 
         Program {
             data: self.gen_data_section(&mut table),
-            code: self.gen_code_section(&mut table, &mapping),
+            code: self.gen_code_section(&mut table),
         }
     }
 }
+
+// impl AssembleProgram for CfgBuilder {
+//     // fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
+//     //     // println!("Generating data section");
+//     //     let first_block = &self.processed_blocks[&1];
+//     //     let mut defs = Vec::new();
+//     //     for instruction in &first_block.instructions {
+//     //         // println!("{:?}", instruction);
+//     //         defs.push(match instruction {
+//     //             CfgIrInstruction::StringAssign(assign) => assign.to_directive(table),
+//     //             CfgIrInstruction::AllocVariable(alloc) => alloc.to_directive(table),
+//     //             CfgIrInstruction::AllocArray(alloc) => alloc.to_directive(table),
+//     //             _ => continue,
+//     //         });
+//     //     }
+//     //     DataSection { defs }
+//     // }
+
+//     fn gen_code_section(
+//         &self,
+//         table: &mut AsmLookupTable,
+//         mapping: &BlockLabelMapping,
+//     ) -> CodeSection {
+//         let mut blocks = Vec::new();
+//         // Print method names and traverse blocks in BFS order for each method
+//         for (method_name, start_block_index) in &self.method_ordered_list {
+//             // println!("Processing method: {}", method_name);
+
+//             // BFS queue starting from method's entry block
+//             let table_clone = table.clone();
+//             let mut queue: Vec<(usize, usize, AsmLookupTable)> =
+//                 vec![(*start_block_index, 0, table_clone)];
+//             let mut visited = HashSet::new();
+
+//             while let Some((current_index, num_alloc_cumulative, table)) = queue.pop() {
+//                 // Skip if already visited or if it's the exit block
+//                 if !visited.insert(current_index) || current_index == 0 {
+//                     continue;
+//                 }
+
+//                 // Get current block and process it
+//                 if let Some(block) = self.processed_blocks.get(&current_index) {
+//                     // println!(
+//                     //     "Got to block {} in method {} ({}), which has name {}",
+//                     //     current_index, method_name, block.method_index, block.method_name
+//                     // );
+//                     // println!("Bindings before to_code_block(): {:?}", table.all_vars());
+//                     let (current_block, num_alloc_next, next_table, done) =
+//                         block.to_code_block(&mut table.clone(), mapping, num_alloc_cumulative);
+//                     // println!("Bindings after: {:?}", table.all_vars());
+
+//                     blocks.push(current_block);
+//                     // Add next blocks to queue if they exist
+//                     if done {
+//                         continue;
+//                     }
+//                     queue.push((
+//                         block.next_true_block_index,
+//                         num_alloc_next,
+//                         next_table.clone(),
+//                     ));
+//                     if let Some(false_block) = block.next_false_block_index {
+//                         queue.push((false_block, num_alloc_next, next_table.clone()));
+//                     }
+//                 }
+//             }
+//         }
+
+//         CodeSection { blocks }
+//     }
+
+//     fn to_program(&self) -> Program {
+//         let mut table = AsmLookupTable::new();
+//         let mapping = BlockLabelMapping::new(&self.processed_blocks);
+
+//         Program {
+//             data: self.gen_data_section(&mut table),
+//             code: self.gen_code_section(&mut table, &mapping),
+//         }
+//     }
+// }
