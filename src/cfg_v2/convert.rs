@@ -78,7 +78,6 @@ impl CfgIrValue {
 
 impl CfgIrAssign {
     fn convert(&self) -> CfgInstruction {
-        // println!("CfgIrAssign: {:#?}", self);
         CfgInstruction::Assign {
             dest: self.dest.convert(),
             source: self.source.convert(),
@@ -220,13 +219,6 @@ impl CfgBuilder {
 
         // Block 0 is the exit block, and block 1 is the global entry point.
         for (idx, block) in self.processed_blocks.iter().clone() {
-            // println!("Block {} has instructions: {:#?}", idx, block.instructions);
-            // println!(
-            //     "Block {} has allocations: {:#?}",
-            //     idx, block.variable_allocations
-            // );
-            // println!("Block {} has args: {:#?}", idx, block.args);
-            // println!("at block {}", idx);
             // Make a CfgBasicBlock using this block!
             let mut instructions = Vec::new();
 
@@ -284,12 +276,6 @@ impl CfgBuilder {
                     instructions.push(match inst {
                         CfgIrInstruction::StringAssign(str_assign) => str_assign.convert(),
                         _ => continue,
-                        // _ => {
-                        //     println!("weird instruction found {:?}", inst);
-                        //     panic!(
-                        //     "found non-string assign statement in instructions for global block"
-                        // )
-                        // }
                     })
                 }
                 let cfg_block = CfgBasicBlock {
@@ -312,8 +298,6 @@ impl CfgBuilder {
                 continue;
             }
             let method_name = Some(block.method_name.clone());
-            println!("block index: {}", block.block_index);
-            println!("method name: {}", block.method_name);
             let (method_start_index, _) = self.methods.get(&block.method_name).unwrap();
             let is_method_entry_block = idx == method_start_index;
 
@@ -374,14 +358,12 @@ impl CfgBuilder {
                         instructions.push(cfg_ir_return.convert())
                     }
                     CfgIrInstruction::Jump(cfg_ir_jump) => {
-                        // println!("jump instruction");
                         pending_edges.insert(
                             (block.block_index, cfg_ir_jump.target),
                             CfgEdgeType::Unconditional,
                         );
                     }
                     CfgIrInstruction::JumpConditional(cfg_ir_jump_conditional) => {
-                        // println!("conditional jump instruction");
                         pending_edges.insert(
                             (block.block_index, cfg_ir_jump_conditional.true_target),
                             CfgEdgeType::True,
@@ -417,11 +399,6 @@ impl CfgBuilder {
         for ((start_block_index, end_block_index), edge_type) in pending_edges {
             let start_node_index = *node_index_mapping.get(&start_block_index).unwrap();
             let end_node_index = *node_index_mapping.get(&end_block_index).unwrap();
-            // println!(
-            //     "Adding edge from {} to {}",
-            //     start_node_index.index(),
-            //     end_node_index.index()
-            // );
             graph.add_edge(start_node_index, end_node_index, edge_type);
         }
 
@@ -440,8 +417,6 @@ impl CfgBuilder {
             NodeIndex::new(main_entry),
             CfgEdgeType::Unconditional,
         );
-
-        // println!("mapping: {:#?}", node_index_mapping);
 
         ControlFlowGraph {
             graph,

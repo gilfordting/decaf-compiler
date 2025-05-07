@@ -86,7 +86,6 @@ impl IrBuilder {
     pub fn build_program(&mut self, ast: &AstProgram) -> Result<IrProgram, Vec<IrBuilderError>> {
         // Build global symbol table first
         let mut global_symbols = SymbolTable::new();
-        // println!("Building global symbol table");
 
         // Add imports
         for import in &ast.imports {
@@ -113,7 +112,6 @@ impl IrBuilder {
 
         // Process methods in a single pass - this prevents forward referencing
         let mut ir_methods = Vec::new();
-        // println!("Processing methods in a single pass");
 
         // Create a clone of the global symbol table that will be updated as we process each method
         let mut current_symbols = global_symbols.clone();
@@ -193,7 +191,6 @@ impl IrBuilder {
         &self,
         method: &AstMethodDef,
     ) -> Result<MethodDescriptor, IrBuilderError> {
-        // println!("Building method descriptor for '{}'", method.name);
         let params = method
             .params
             .iter()
@@ -212,8 +209,6 @@ impl IrBuilder {
         method: &AstMethodDef,
         global_symbols: &SymbolTable,
     ) -> Result<IrMethodDef, IrBuilderError> {
-        // println!("Building method definition for '{}'", method.name);
-
         // Get method descriptor
         let descriptor = match global_symbols.symbols.get(&method.name) {
             Some(Symbol::Method(description, _)) => description.clone(),
@@ -377,28 +372,12 @@ impl IrBuilder {
             )),
             AstStatement::MethodCall(call) => {
                 // Debug print for method calls
-                // println!("Building method call: {} at {:?}", call.name, call.location);
-
-                // Check if any arguments are variables
-                for (i, arg) in call.args.iter().enumerate() {
-                    if let AstArg::Expression(AstExpression::Location(AstLocation::Variable {
-                        name,
-                        location,
-                    })) = arg
-                    {
-                        // println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
-                    }
-                }
 
                 Ok(IrStatement::MethodCall(
                     self.build_method_call(call, local_symbols)?,
                 ))
             }
             AstStatement::Return(ret) => {
-                // println!(
-                //     "Building return for method: {}",
-                //     self.current_method.clone().unwrap()
-                // );
                 Ok(IrStatement::Return(self.build_return(ret, local_symbols)?))
             }
             AstStatement::Break(location) => {
@@ -426,9 +405,6 @@ impl IrBuilder {
                 Ok(IrStatement::WhileLoop(result))
             }
             AstStatement::IfElse(if_else) => {
-                // println!("Building if-else at {:?}", if_else.location);
-                // println!("  Condition: {:?}", if_else.condition);
-
                 // Check variables in condition
                 self.debug_check_variables_in_expression(&if_else.condition, local_symbols);
 
@@ -449,26 +425,19 @@ impl IrBuilder {
         local_symbols: &SymbolTable,
     ) {
         match expr {
-            AstExpression::Location(AstLocation::Variable { name, location }) => {
-                // println!("    Variable '{}' at {:?}", name, location);
-            }
+            AstExpression::Location(AstLocation::Variable { name, location }) => {}
             AstExpression::BinaryOp { left, right, .. } => {
-                // println!("    Binary op");
                 self.debug_check_variables_in_expression(left, local_symbols);
                 self.debug_check_variables_in_expression(right, local_symbols);
             }
             AstExpression::MethodCall(call) => {
-                // println!("    Method call: {}", call.name);
                 for (i, arg) in call.args.iter().enumerate() {
                     if let AstArg::Expression(expr) = arg {
-                        // println!("      Arg {}", i);
                         self.debug_check_variables_in_expression(expr, local_symbols);
                     }
                 }
             }
-            _ => {
-                // println!("    Other expression type: {:?}", expr);
-            }
+            _ => {}
         }
     }
 
@@ -750,8 +719,6 @@ impl IrBuilder {
         call: &AstMethodCall,
         local_symbols: &SymbolTable,
     ) -> Result<IrMethodCall, IrBuilderError> {
-        // println!("In build_method_call: {} at {:?}", call.name, call.location);
-
         if local_symbols.symbols.contains_key(&call.name) {
             return Err(IrBuilderError::VariableNotFunction {
                 variable_name: call.name.clone(),
@@ -761,7 +728,6 @@ impl IrBuilder {
 
         // First check if it's a local/global method
         if let Some(symbol) = local_symbols.lookup_symbol(&call.name) {
-            // println!("  Found as local method");
             // Build method call with local method
             match symbol {
                 Symbol::Method(method, _) => {
@@ -779,7 +745,6 @@ impl IrBuilder {
             }
         }
 
-        // println!("  Method not found: {}", call.name);
         Err(IrBuilderError::UndefinedMethod(
             call.name.clone(),
             call.location.clone(),
@@ -1361,21 +1326,7 @@ impl IrBuilder {
             }
 
             AstExpression::MethodCall(call) => {
-                // println!(
-                //     "Building method call expression: {} at {:?}",
-                //     call.name, call.location
-                // );
                 // what the fuck is this code doing lmao
-                // Check if any arguments are variables
-                for (i, arg) in call.args.iter().enumerate() {
-                    if let AstArg::Expression(AstExpression::Location(AstLocation::Variable {
-                        name,
-                        location,
-                    })) = arg
-                    {
-                        // println!("  Arg {}: Variable '{}' at {:?}", i, name, location);
-                    }
-                }
 
                 let ir_call = self.build_method_call(call, local_symbols)?;
                 Ok(Box::new(IrExpression::MethodCall(ir_call)))
@@ -1700,8 +1651,6 @@ impl IrBuilder {
         if_else: &AstIfElse,
         local_symbols: &SymbolTable,
     ) -> Result<IrIfElse, IrBuilderError> {
-        // println!("Building if-else at {:?}", if_else.location);
-
         // Build and check condition
         let condition = self.build_expression(&if_else.condition, local_symbols)?;
 
@@ -1717,13 +1666,11 @@ impl IrBuilder {
             });
         }
 
-        // println!("  Building if block");
         // Build if block
         let if_block = self.build_block(&if_else.if_body, local_symbols, None)?;
 
         // Build else block if it exists
         let else_block = if let Some(else_body) = &if_else.else_body {
-            // println!("  Building else block");
             Some(Box::new(self.build_block(
                 else_body,
                 local_symbols,
@@ -1748,14 +1695,12 @@ impl IrBuilder {
         location: &SourceLocation,
     ) -> Result<IrValue, IrBuilderError> {
         // Assert that long integers end with 'L'
-        // println!("start: {}", raw_str);
         assert!(!is_long || raw_str.ends_with('L'));
         let num_str = raw_str.trim_end_matches('L');
         // Check for hex literals
         if let Some(prefix_pos) = num_str.find("0x") {
             let hex_str = format!("{}{}", &num_str[..prefix_pos], &num_str[prefix_pos + 2..]);
             if is_long {
-                // println!("right before 1: {}", hex_str);
                 match i64::from_str_radix(&hex_str, 16) {
                     Ok(value) => Ok(IrValue::Long(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
@@ -1765,7 +1710,6 @@ impl IrBuilder {
                     }),
                 }
             } else {
-                // println!("right before 2: {}", hex_str);
                 match i32::from_str_radix(&hex_str, 16) {
                     Ok(value) => Ok(IrValue::Int(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
@@ -1778,7 +1722,6 @@ impl IrBuilder {
         } else {
             // For decimal literals
             if is_long {
-                // println!("right before 3: {}", num_str);
                 match num_str.parse::<i64>() {
                     Ok(value) => Ok(IrValue::Long(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {
@@ -1788,7 +1731,6 @@ impl IrBuilder {
                     }),
                 }
             } else {
-                // println!("right before 4: {}", num_str);
                 match num_str.parse::<i32>() {
                     Ok(value) => Ok(IrValue::Int(value)),
                     Err(_) => Err(IrBuilderError::IntegerOutOfRange {

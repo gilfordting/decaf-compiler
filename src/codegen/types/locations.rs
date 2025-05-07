@@ -201,7 +201,6 @@ impl AsmLookupTable {
     pub fn get_num_var_location(&self, var: CfgVariable) -> Location {
         // Never call this function for a string
         assert!(!self.is_string(var.clone()));
-        // println!("Looking up location of {}", name);
         // First, check if this is a global constant
         if self.constant_vals.contains(&var.to_string()) {
             return Location::make_global_constant(var.to_string());
@@ -211,24 +210,20 @@ impl AsmLookupTable {
             .locations
             .get(&var.to_string())
             .unwrap_or_else(|| panic!("Variable {} not previously allocated", var));
-        // println!("Group index: {}", group_index);
         let total_offset = {
             // Calculate the total number of variables in the next group and onwards
             let base_offset = self.var_groups[group_index + 1..]
                 .iter()
                 .map(|group| group.num_vars())
                 .sum::<usize>();
-            // println!("Base offset: {}", base_offset);
             let var_group = &self.var_groups[group_index];
             let var_index = var_group
                 .collect_vars()
                 .iter()
                 .position(|n| *n == var)
                 .expect("Variable not found in group");
-            // println!("Var index: {}", var_index);
             base_offset + var_index
         };
-        // println!("Total offset: {}", total_offset);
         Location::make_stack_variable(8 * total_offset as i32)
     }
 
@@ -273,7 +268,6 @@ impl AsmLookupTable {
 
         // Add mappings to locations HashMap
         for var in vars {
-            println!("Saving variable {}", var);
             self.locations.insert(var.to_string(), group_index);
         }
     }
@@ -292,7 +286,6 @@ impl AsmLookupTable {
         };
         let group_index = self.var_groups.len();
         self.var_groups.push(new_group);
-        // println!("Saving array {}", name);
         self.locations.insert(var.to_string(), group_index);
     }
 
@@ -316,13 +309,11 @@ impl AsmLookupTable {
 
         // Remove all mappings for those names and verify they exist
         for var in last_group.collect_vars() {
-            // println!("Deallocating {}", name);
             assert!(
                 self.locations.contains_key(&var.to_string()),
                 "Variable {} not found in locations map - inconsistent state",
                 var
             );
-            println!("Removing variable {}", var);
             self.locations.remove(&var.to_string());
         }
 

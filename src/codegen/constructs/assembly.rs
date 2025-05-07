@@ -96,7 +96,6 @@ impl AssembleBlock for CfgBasicBlock {
         let mut table = table.clone();
         let mut instructions = Vec::new();
         let mut num_alloc = num_alloc_cumulative; // Keep track of number of times allocate_* was called on the table -- we free the memory at the very end of the method
-        println!("num_alloc starts as {}", num_alloc);
         if self.is_method_entry_block {
             // First, perform the pre-call ritual
             instructions.extend(Instruction::pre_call_ritual());
@@ -107,10 +106,6 @@ impl AssembleBlock for CfgBasicBlock {
         // Filter out the variable defs: arguments, regular variables, arrays
         let (args, vars, arrays) = self.filter_var_defs();
         let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
-
-        println!("args: {:#?}", args);
-        println!("vars: {:#?}", vars);
-        println!("arrays: {:#?}", arrays);
 
         // Number of variables = #args, #local vars, #sum(array lengths)
         let mut num_vars = args.len() + vars.len() + total_array_vars;
@@ -288,7 +283,6 @@ impl AssembleProgram for ControlFlowGraph {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
         let globals_block = self.graph[NodeIndex::new(self.globals_entry)].clone();
         let mut defs = Vec::new();
-        // println!("{:#?}", globals_block.instructions);
         for instruction in globals_block.instructions {
             defs.push(match instruction {
                 CfgInstruction::StringAssign { dest, value } => {
@@ -468,84 +462,3 @@ impl AssembleProgram for ControlFlowGraph {
         }
     }
 }
-
-// impl AssembleProgram for CfgBuilder {
-//     // fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
-//     //     // println!("Generating data section");
-//     //     let first_block = &self.processed_blocks[&1];
-//     //     let mut defs = Vec::new();
-//     //     for instruction in &first_block.instructions {
-//     //         // println!("{:?}", instruction);
-//     //         defs.push(match instruction {
-//     //             CfgIrInstruction::StringAssign(assign) => assign.to_directive(table),
-//     //             CfgIrInstruction::AllocVariable(alloc) => alloc.to_directive(table),
-//     //             CfgIrInstruction::AllocArray(alloc) => alloc.to_directive(table),
-//     //             _ => continue,
-//     //         });
-//     //     }
-//     //     DataSection { defs }
-//     // }
-
-//     fn gen_code_section(
-//         &self,
-//         table: &mut AsmLookupTable,
-//         mapping: &BlockLabelMapping,
-//     ) -> CodeSection {
-//         let mut blocks = Vec::new();
-//         // Print method names and traverse blocks in BFS order for each method
-//         for (method_name, start_block_index) in &self.method_ordered_list {
-//             // println!("Processing method: {}", method_name);
-
-//             // BFS queue starting from method's entry block
-//             let table_clone = table.clone();
-//             let mut queue: Vec<(usize, usize, AsmLookupTable)> =
-//                 vec![(*start_block_index, 0, table_clone)];
-//             let mut visited = HashSet::new();
-
-//             while let Some((current_index, num_alloc_cumulative, table)) = queue.pop() {
-//                 // Skip if already visited or if it's the exit block
-//                 if !visited.insert(current_index) || current_index == 0 {
-//                     continue;
-//                 }
-
-//                 // Get current block and process it
-//                 if let Some(block) = self.processed_blocks.get(&current_index) {
-//                     // println!(
-//                     //     "Got to block {} in method {} ({}), which has name {}",
-//                     //     current_index, method_name, block.method_index, block.method_name
-//                     // );
-//                     // println!("Bindings before to_code_block(): {:?}", table.all_vars());
-//                     let (current_block, num_alloc_next, next_table, done) =
-//                         block.to_code_block(&mut table.clone(), mapping, num_alloc_cumulative);
-//                     // println!("Bindings after: {:?}", table.all_vars());
-
-//                     blocks.push(current_block);
-//                     // Add next blocks to queue if they exist
-//                     if done {
-//                         continue;
-//                     }
-//                     queue.push((
-//                         block.next_true_block_index,
-//                         num_alloc_next,
-//                         next_table.clone(),
-//                     ));
-//                     if let Some(false_block) = block.next_false_block_index {
-//                         queue.push((false_block, num_alloc_next, next_table.clone()));
-//                     }
-//                 }
-//             }
-//         }
-
-//         CodeSection { blocks }
-//     }
-
-//     fn to_program(&self) -> Program {
-//         let mut table = AsmLookupTable::new();
-//         let mapping = BlockLabelMapping::new(&self.processed_blocks);
-
-//         Program {
-//             data: self.gen_data_section(&mut table),
-//             code: self.gen_code_section(&mut table, &mapping),
-//         }
-//     }
-// }

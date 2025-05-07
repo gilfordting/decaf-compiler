@@ -87,7 +87,6 @@ impl SymbolTable {
 impl SymbolTable {
     pub fn lookup_symbol(&self, name: &str) -> Option<&Symbol> {
         // First check in current scope
-        // println!("Looking up symbol '{}' in current scope", name);
         if let Some(symbol) = self.symbols.get(name) {
             Some(symbol)
         } else {

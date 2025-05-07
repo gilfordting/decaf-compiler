@@ -70,7 +70,6 @@ pub fn assemble_method_call(
             CfgValue::Literal(lit) => MethodCallArg::Literal(lit.to_immediate()),
         })
         .collect();
-    // println!("{:?}", args);
     let dest_location = dest.map(|var| table.get_num_var_location(var.clone()));
     // TODO: caller-saved registers
     let regs_to_save = vec![];
@@ -161,7 +160,6 @@ fn function_caller_sequence(
                     let string_loc = table.get_string_var_location(var_name.clone());
                     Instruction::push_string_stack(string_loc)
                 } else {
-                    // println!("Looking up location of {}", var_name);
                     let var_loc = table.get_num_var_location(var_name.clone());
                     vec![Instruction::stack_push_from_loc(var_loc)]
                 }

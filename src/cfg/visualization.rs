@@ -9,7 +9,6 @@ use crate::ir::types::*;
 impl CfgBuilder {
     /// Generate a GraphViz DOT file representing the CFG
     pub fn to_graphviz(&self, output_path: &str) -> Result<(), String> {
-        // println!("starting");
         let mut dot_content = String::from("digraph CFG {\n");
         dot_content.push_str("  node [shape=box];\n\n");
 
@@ -20,17 +19,14 @@ impl CfgBuilder {
             dot_content.push_str(&format!("  \"method_{}\" -> {};\n", block_idx, block_idx));
         }
         dot_content.push('\n');
-        // println!("node for each block");
+
         // Create node for each block
         dot_content.push_str("  // Blocks\n");
         for (idx, block) in &self.processed_blocks {
-            // println!("block {}", idx);
-            // println!("{}", &block.method_name);
             // idx is the key in the BTreeMap<usize, CfgBlock>
             // Create label with block content
             let mut label = format!("Block {}", idx);
             label.push_str("\\n");
-            // println!("{}", &block.method_name);
 
             let mut all_insts = Vec::new();
             let mut is_first_block = false;
@@ -51,19 +47,6 @@ impl CfgBuilder {
             }
             // Add instructions
             for instruction in all_insts {
-                // match instruction {
-                //     CfgIrInstruction::AllocVariable(_) => {
-                //         // println!("AllocVariable called here what in block {}", idx);
-                //     }
-                //     CfgIrInstruction::AllocArray(_) => {
-                //         // println!("AllocArray called here what in block {}", idx);
-                //     }
-                //     CfgIrInstruction::AllocateArgument(_) => {
-                //         // println!("AllocateArgument called here what in block {}", idx);
-                //     }
-                //     _ => {}
-                // }
-
                 label.push_str(&format_instruction(&instruction).replace("\"", "\\\""));
                 label.push_str("\\n");
             }
@@ -155,7 +138,6 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             )
         }
         CfgIrInstruction::AllocVariable(alloc_var) => {
-            // println!("AllocVariable called here");
             format!(
                 "alloc {} : {}",
                 alloc_var.variable,
@@ -163,7 +145,6 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             )
         }
         CfgIrInstruction::AllocArray(alloc_array) => {
-            // println!("AllocArray called here");
             format!(
                 "alloc {}[{}] : {}",
                 alloc_array.array,
@@ -197,7 +178,6 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             )
         }
         CfgIrInstruction::AllocateArgument(alloc_arg) => {
-            // println!("AllocateArgument: {:?}", alloc_arg);
             format!(
                 "alloc arg {} : {} (index {})",
                 alloc_arg.dest,
