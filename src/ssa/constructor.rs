@@ -856,12 +856,23 @@ impl SsaConstructor {
             }
         }
 
-        // d. Process children in dominator tree
+        // d. Update conditional variable's sequence number if it exists
+        if let Some(cond_var) = &mut ssa_program.graph[block_idx].conditional {
+            if let Some(version_stack) = self.var_versions.get(&CfgVariable {
+                origin: cond_var.origin.clone(),
+                id: cond_var.id,
+                var_type: cond_var.var_type.clone(),
+            }) {
+                cond_var.sequence_number = version_stack.top().unwrap_or(0);
+            }
+        }
+
+        // e. Process children in dominator tree
         for child in dominators.immediately_dominated_by(block_idx) {
             self.process_block(child, ssa_program, dominators, processed_blocks);
         }
 
-        // e. Backtrack: pop version stacks for variables defined in this block
+        // f. Backtrack: pop version stacks for variables defined in this block
         for var in defined_vars {
             if let Some(version_stack) = self.var_versions.get_mut(&var) {
                 // Pop exactly as many times as we pushed in this block
