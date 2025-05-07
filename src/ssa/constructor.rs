@@ -13,6 +13,8 @@ struct VersionStack {
     current_version: usize,
     /// Stack of versions for this variable
     versions: Vec<usize>,
+    /// Number of times we've pushed in the current block
+    pushes_in_block: usize,
 }
 
 impl VersionStack {
@@ -20,6 +22,7 @@ impl VersionStack {
         Self {
             current_version: 0,
             versions: Vec::new(),
+            pushes_in_block: 0,
         }
     }
 
@@ -27,6 +30,7 @@ impl VersionStack {
     fn push(&mut self) {
         self.versions.push(self.current_version);
         self.current_version += 1;
+        self.pushes_in_block += 1;
     }
 
     /// Pop the most recent version from the stack
@@ -37,6 +41,16 @@ impl VersionStack {
     /// Get the current version
     fn current(&self) -> usize {
         self.current_version
+    }
+
+    /// Get the top version from the stack (for inputs)
+    fn top(&self) -> Option<usize> {
+        self.versions.last().copied()
+    }
+
+    /// Reset pushes counter for new block
+    fn reset_pushes(&mut self) {
+        self.pushes_in_block = 0;
     }
 }
 
@@ -496,11 +510,16 @@ impl SsaConstructor {
         block_idx: NodeIndex,
         ssa_program: &mut SsaProgram,
         dominators: &petgraph::algo::dominators::Dominators<NodeIndex>,
-        processed_blocks: &mut HashSet<NodeIndex>,  // Add set to track processed blocks
+        processed_blocks: &mut HashSet<NodeIndex>,
     ) {
         // Skip if we've already processed this block
         if !processed_blocks.insert(block_idx) {
             return;
+        }
+
+        // Reset push counters for all variables at start of block
+        for stack in self.var_versions.values_mut() {
+            stack.reset_pushes();
         }
 
         let block = &mut ssa_program.graph[block_idx];
@@ -534,12 +553,129 @@ impl SsaConstructor {
         for inst in &mut block.instructions {
             match inst {
                 // Instructions that define variables
-                SsaInstruction::Assign { dest, .. } |
-                SsaInstruction::ArrayRead { dest, .. } |
-                SsaInstruction::BinaryOp { dest, .. } |
-                SsaInstruction::Cast { dest, .. } |
-                SsaInstruction::VariableDef(dest) |
-                SsaInstruction::ArrayDef { arr: dest, .. } |
+                SsaInstruction::Assign { dest, source } => {
+                    // First get version for source if it's a variable
+                    if let SsaValue::Variable(var) = source {
+                        let version_stack = self.var_versions.get(&CfgVariable {
+                            origin: var.origin.clone(),
+                            id: var.id,
+                            var_type: var.var_type.clone(),
+                        }).unwrap();
+                        var.sequence_number = version_stack.top().unwrap_or(0);
+                    }
+
+                    // Then handle destination
+                    let version_stack = self.var_versions.get_mut(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }).unwrap();
+                    let new_version = version_stack.current();
+                    version_stack.push();
+                    dest.sequence_number = new_version;
+                    defined_vars.push(CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    });
+                }
+                SsaInstruction::ArrayRead { dest, arr, index } => {
+                    // Get versions for inputs
+                    let arr_version = self.var_versions.get(&CfgVariable {
+                        origin: arr.origin.clone(),
+                        id: arr.id,
+                        var_type: arr.var_type.clone(),
+                    }).unwrap().top().unwrap_or(0);
+                    arr.sequence_number = arr_version;
+
+                    if let SsaValue::Variable(var) = index {
+                        let index_version = self.var_versions.get(&CfgVariable {
+                            origin: var.origin.clone(),
+                            id: var.id,
+                            var_type: var.var_type.clone(),
+                        }).unwrap().top().unwrap_or(0);
+                        var.sequence_number = index_version;
+                    }
+
+                    // Handle destination
+                    let version_stack = self.var_versions.get_mut(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }).unwrap();
+                    let new_version = version_stack.current();
+                    version_stack.push();
+                    dest.sequence_number = new_version;
+                    defined_vars.push(CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    });
+                }
+                SsaInstruction::BinaryOp { dest, left, right, .. } => {
+                    // Get versions for inputs
+                    if let SsaValue::Variable(var) = left {
+                        let version = self.var_versions.get(&CfgVariable {
+                            origin: var.origin.clone(),
+                            id: var.id,
+                            var_type: var.var_type.clone(),
+                        }).unwrap().top().unwrap_or(0);
+                        var.sequence_number = version;
+                    }
+                    if let SsaValue::Variable(var) = right {
+                        let version = self.var_versions.get(&CfgVariable {
+                            origin: var.origin.clone(),
+                            id: var.id,
+                            var_type: var.var_type.clone(),
+                        }).unwrap().top().unwrap_or(0);
+                        var.sequence_number = version;
+                    }
+
+                    // Handle destination
+                    let version_stack = self.var_versions.get_mut(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }).unwrap();
+                    let new_version = version_stack.current();
+                    version_stack.push();
+                    dest.sequence_number = new_version;
+                    defined_vars.push(CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    });
+                }
+                SsaInstruction::VariableDef(dest) => {
+                    let version_stack = self.var_versions.get_mut(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }).unwrap();
+                    let new_version = version_stack.current();
+                    version_stack.push();
+                    dest.sequence_number = new_version;
+                    defined_vars.push(CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    });
+                }
+                SsaInstruction::ArrayDef { arr: dest, .. } => {
+                    let version_stack = self.var_versions.get_mut(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }).unwrap();
+                    let new_version = version_stack.current();
+                    version_stack.push();
+                    dest.sequence_number = new_version;
+                    defined_vars.push(CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    });
+                }
                 SsaInstruction::ArgumentDef { var: dest, .. } => {
                     let version_stack = self.var_versions.get_mut(&CfgVariable {
                         origin: dest.origin.clone(),
@@ -555,34 +691,20 @@ impl SsaConstructor {
                         var_type: dest.var_type.clone(),
                     });
                 }
-                // Instructions that use variables
-                SsaInstruction::MethodCall { dest, args, .. } => {
-                    if let Some(dest) = dest {
-                        let version_stack = self.var_versions.get_mut(&CfgVariable {
-                            origin: dest.origin.clone(),
-                            id: dest.id,
-                            var_type: dest.var_type.clone(),
-                        }).unwrap();
-                        let new_version = version_stack.current();
-                        version_stack.push();
-                        dest.sequence_number = new_version;
-                        defined_vars.push(CfgVariable {
-                            origin: dest.origin.clone(),
-                            id: dest.id,
-                            var_type: dest.var_type.clone(),
-                        });
-                    }
-                    // Update argument versions
-                    for arg in args {
-                        if let SsaValue::Variable(var) = arg {
-                            let version_stack = self.var_versions.get(&CfgVariable {
-                                origin: var.origin.clone(),
-                                id: var.id,
-                                var_type: var.var_type.clone(),
-                            }).unwrap();
-                            var.sequence_number = version_stack.current();
-                        }
-                    }
+                SsaInstruction::StringAssign { dest, value } => {
+                    let version_stack = self.var_versions.get_mut(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }).unwrap();
+                    let new_version = version_stack.current();
+                    version_stack.push();
+                    dest.sequence_number = new_version;
+                    defined_vars.push(CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    });
                 }
                 SsaInstruction::ArrayWrite { arr, index, value } => {
                     // Update array version
@@ -613,58 +735,106 @@ impl SsaConstructor {
                         var.sequence_number = version_stack.current();
                     }
                 }
-                _ => {} // Other instructions don't need version updates
+                SsaInstruction::Return(value) => {
+                    if let Some(value) = value {
+                        if let SsaValue::Variable(var) = value {
+                            let version_stack = self.var_versions.get(&CfgVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                var_type: var.var_type.clone(),
+                            }).unwrap();
+                            var.sequence_number = version_stack.top().unwrap_or(0);
+                        }
+                    }
+                }
+                SsaInstruction::ControlDroppedError => {
+                    // No variables to handle for ControlDroppedError
+                }
+                SsaInstruction::MethodCall { dest, args, .. } => {
+                    // Get versions for arguments
+                    for arg in args {
+                        if let SsaValue::Variable(var) = arg {
+                            let version = self.var_versions.get(&CfgVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                var_type: var.var_type.clone(),
+                            }).unwrap().top().unwrap_or(0);
+                            var.sequence_number = version;
+                        }
+                    }
+
+                    // Handle destination if present
+                    if let Some(dest) = dest {
+                        let version_stack = self.var_versions.get_mut(&CfgVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            var_type: dest.var_type.clone(),
+                        }).unwrap();
+                        let new_version = version_stack.current();
+                        version_stack.push();
+                        dest.sequence_number = new_version;
+                        defined_vars.push(CfgVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            var_type: dest.var_type.clone(),
+                        });
+                    }
+                }
+                SsaInstruction::Cast { dest, source } => {
+                    // Get version for source if it's a variable
+                    if let SsaValue::Variable(var) = source {
+                        let version_stack = self.var_versions.get(&CfgVariable {
+                            origin: var.origin.clone(),
+                            id: var.id,
+                            var_type: var.var_type.clone(),
+                        }).unwrap();
+                        var.sequence_number = version_stack.top().unwrap_or(0);
+                    }
+
+                    // Handle destination
+                    let version_stack = self.var_versions.get_mut(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }).unwrap();
+                    let new_version = version_stack.current();
+                    version_stack.push();
+                    dest.sequence_number = new_version;
+                    defined_vars.push(CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    });
+                }
+                SsaInstruction::Phi { .. } => {
+                    // Phi nodes are already handled in the first loop
+                }
             }
         }
 
-        // Handle conditional variable after processing all instructions
-        if let Some(cond_var) = &mut block.conditional {
-            // Use the current version of the variable
-            let version_stack = self.var_versions.get(&CfgVariable {
-                origin: cond_var.origin.clone(),
-                id: cond_var.id,
-                var_type: cond_var.var_type.clone(),
-            }).unwrap();
-            cond_var.sequence_number = version_stack.current();
-        }
-
         // c. Update phi nodes in successor blocks
-        // First collect all successors to avoid double borrow
         let successors: Vec<NodeIndex> = ssa_program.graph
             .neighbors_directed(block_idx, petgraph::Direction::Outgoing)
             .collect();
-        
-        println!("\nProcessing successors of block {}:", block_idx.index());
-        println!("Successors: {:?}", successors.iter().map(|n| n.index()).collect::<Vec<_>>());
 
-        // Then process each successor
         for succ in successors {
             let succ_block = &mut ssa_program.graph[succ];
-            println!("Checking phi nodes in block {}:", succ.index());
-                        
             for inst in &mut succ_block.instructions {
                 if let SsaInstruction::Phi { dest, sources } = inst {
-                    println!("Found phi node for variable {} in block {}", dest, succ.index());
-                    println!("Current sources: {:?}", sources);
-                    
                     // Add current version of the variable to phi node's sources
                     if let Some(version_stack) = self.var_versions.get(&CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
                     }) {
-                        let current_version = version_stack.current();
+                        let current_version = version_stack.top().unwrap_or(0);
                         let ssa_var = SsaVariable {
                             origin: dest.origin.clone(),
                             id: dest.id,
                             sequence_number: current_version,
                             var_type: dest.var_type.clone(),
                         };
-                        // Add to sources as a tuple of (block_idx, variable)
                         sources.push((block_idx.index(), ssa_var));
-                        println!("Added source to phi node in block {}: from block {} with version {}", 
-                            succ.index(), block_idx.index(), current_version);
-                        println!("Updated sources: {:?}", sources);
                     }
                 } else {
                     break; // Stop after processing all phi nodes
@@ -673,16 +843,17 @@ impl SsaConstructor {
         }
 
         // d. Process children in dominator tree
-        // Find all blocks that have this block as their immediate dominator
         for child in dominators.immediately_dominated_by(block_idx) {
-            println!("Block {} is a child of {} in dominator tree", child.index(), block_idx.index());
             self.process_block(child, ssa_program, dominators, processed_blocks);
         }
 
         // e. Backtrack: pop version stacks for variables defined in this block
         for var in defined_vars {
             if let Some(version_stack) = self.var_versions.get_mut(&var) {
-                version_stack.pop();
+                // Pop exactly as many times as we pushed in this block
+                for _ in 0..version_stack.pushes_in_block {
+                    version_stack.pop();
+                }
             }
         }
     }
@@ -769,7 +940,7 @@ impl SsaConstructor {
                         // Check if n dominates pred by seeing if pred's dominators include n
                         if let Some(mut pred_doms) = dominators.dominators(pred) {
                             if pred_doms.any(|d| d == n) {
-                                has_dominated_pred = true;
+                            has_dominated_pred = true;
                                 break;
                             }
                         }
