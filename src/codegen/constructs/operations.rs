@@ -245,11 +245,11 @@ pub fn assemble_cast(
             source.to_inst_op_value(table),
             Location::make_rax(),
         ));
-        // movl %rax to %eax
+        // movl %eax to %eax
         instructions.push(Instruction::DataMovement {
             suffix: InstOpSize::DoubleWord,
             inst: DataMoveInst::Move {
-                source: InstOpValue::make_rax(),
+                source: InstOpValue::make_eax(),
                 dest: Location::make_eax(),
             },
         });

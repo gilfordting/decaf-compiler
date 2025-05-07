@@ -43,7 +43,7 @@ fn main() {
         }
         utils::cli::CompilerAction::Inter => {
             let (ir_outputs, has_error) = compiler.make_cfg_output_str();
-            // writeln!(writer, "{}", ir_outputs).unwrap();
+            writeln!(writer, "{}", ir_outputs).unwrap();
             if has_error {
                 std::process::exit(1);
             }
