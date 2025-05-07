@@ -161,7 +161,7 @@ fn test_codegen_error(path: &Path) {
             // Check if program exited with -1 for fall-off error
             assert_eq!(
                 output.status.code(),
-                Some(-1),
+                Some(255),
                 "Program did not exit with status code -1"
             );
         }
