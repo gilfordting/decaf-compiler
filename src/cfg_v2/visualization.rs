@@ -38,8 +38,11 @@ impl ControlFlowGraph {
             label.push_str("\\n");
             // Add instructions
             for instruction in block.instructions.clone() {
-                label.push_str(&format_instruction(instruction).replace("\"", "\\\""));
+                label.push_str(&format_instruction(instruction.clone()).replace("\"", "\\\""));
                 label.push_str("\\n");
+                if matches!(instruction, CfgInstruction::Return(_)) {
+                    break;
+                }
             }
 
             // Add jump condition if it exists
