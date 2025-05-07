@@ -462,3 +462,46 @@ impl CfgBasicBlock {
         (arg_defs, var_defs, array_defs, rest)
     }
 }
+
+impl ControlFlowGraph {
+    pub fn split_critical_edges(&mut self) {
+        // Find all critical edges in the graph
+        // Get a list of edges to split
+        let edges_to_split: Vec<_> = self
+            .graph
+            .edge_indices()
+            .filter(|&edge_idx| {
+                let (source, target) = self.graph.edge_endpoints(edge_idx).unwrap();
+
+                // Check if source has multiple successors
+                let source_successors = self.graph.neighbors(source).count();
+                // Check if target has multiple predecessors
+                let target_predecessors = self
+                    .graph
+                    .neighbors_directed(target, petgraph::Direction::Incoming)
+                    .count();
+
+                source_successors > 1 && target_predecessors > 1
+            })
+            .collect();
+        // Edge must be of type True or False, which we want to preserve. But then the destination is a new, empty basic block with an unconditional edge coming out of it.
+        for edge in edges_to_split {
+            let (source, target) = self.graph.edge_endpoints(edge).unwrap();
+            let edge_type = self.graph.remove_edge(edge).unwrap();
+
+            // Create new empty basic block
+            let new_block = CfgBasicBlock {
+                method_name: self.graph[source].method_name.clone(), // Enclosing method name should be the same
+                is_method_entry_block: false,
+                instructions: Vec::new(),
+                conditional: None,
+            };
+
+            // Add new block and connect edges
+            let new_node = self.graph.add_node(new_block);
+            self.graph.add_edge(source, new_node, edge_type);
+            self.graph
+                .add_edge(new_node, target, CfgEdgeType::Unconditional);
+        }
+    }
+}
