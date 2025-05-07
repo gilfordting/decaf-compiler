@@ -506,7 +506,7 @@ impl AssembleProgram for ControlFlowGraph {
         for method_name in dropped_methods {
             let (str_label, fmt_str) = control_dropped_fmt_string(method_name.clone());
             let directive_inst = DirectiveInst::StringAlloc {
-                var: CfgVariable {
+                var: SsaVariable {
                     origin: CfgVarOrigin::FalloffErrorMessage(str_label.clone()),
                     id: 0,
                     var_type: CfgVarType::String,
