@@ -1,5 +1,5 @@
-int->int casting correct
-int->int casting correct
-int->int casting correct
-int->int casting correct
-int->int casting correct
+int->int cast 0 correct
+int->int cast 1 correct
+int->int cast 2 correct
+int->int cast 3 correct
+int->int cast 4 correct
