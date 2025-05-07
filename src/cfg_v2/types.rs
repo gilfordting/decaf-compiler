@@ -197,7 +197,7 @@ impl CfgBasicBlock {
 }
 
 impl CfgLiteral {
-    fn get_type(&self) -> CfgVarType {
+    pub fn get_type(&self) -> CfgVarType {
         match self {
             CfgLiteral::Int(_) => CfgVarType::Int,
             CfgLiteral::Long(_) => CfgVarType::Long,
