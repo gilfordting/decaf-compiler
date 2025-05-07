@@ -9,6 +9,7 @@ use crate::ir::types::*;
 impl CfgBuilder {
     /// Generate a GraphViz DOT file representing the CFG
     pub fn to_graphviz(&self, output_path: &str) -> Result<(), String> {
+        // println!("starting");
         let mut dot_content = String::from("digraph CFG {\n");
         dot_content.push_str("  node [shape=box];\n\n");
 
@@ -19,18 +20,37 @@ impl CfgBuilder {
             dot_content.push_str(&format!("  \"method_{}\" -> {};\n", block_idx, block_idx));
         }
         dot_content.push_str("\n");
-
+        // println!("node for each block");
         // Create node for each block
         dot_content.push_str("  // Blocks\n");
-        for (idx, block) in &self.blocks {
+        for (idx, block) in &self.processed_blocks {
+            // println!("block {}", idx);
+            // println!("{}", &block.method_name);
             // idx is the key in the BTreeMap<usize, CfgBlock>
             // Create label with block content
             let mut label = format!("Block {}", idx);
             label.push_str("\\n");
+            // println!("{}", &block.method_name);
 
+            let mut all_insts = Vec::new();
+            let mut is_first_block = false;
+            for (name, block_idx) in self.method_ordered_list.clone() {
+                if name == block.method_name && block_idx == *idx {
+                    is_first_block = true
+                }
+            }
+            if *idx != 0 && *idx != 1 && is_first_block {
+                all_insts = self
+                    .method_allocations
+                    .get(&block.method_name.clone())
+                    .unwrap()
+                    .clone();
+                all_insts.extend(block.instructions.clone());
+            } else {
+                all_insts = block.instructions.clone();
+            }
             // Add instructions
-            for instruction in &block.instructions {
-                // Check if instruction is an allocation type
+            for instruction in all_insts {
                 match instruction {
                     CfgIrInstruction::AllocVariable(_) => {
                         // println!("AllocVariable called here what in block {}", idx);
@@ -44,7 +64,7 @@ impl CfgBuilder {
                     _ => {}
                 }
 
-                label.push_str(&format_instruction(instruction).replace("\"", "\\\""));
+                label.push_str(&format_instruction(&instruction).replace("\"", "\\\""));
                 label.push_str("\\n");
             }
 
@@ -93,7 +113,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
         }
         CfgIrInstruction::Call(method_call) => {
             let dest_str = match &method_call.dest {
-                Some(var) => format!("{} = ", var.name),
+                Some(var) => format!("{} = ", var),
                 None => String::new(),
             };
 
@@ -109,31 +129,27 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
         CfgIrInstruction::BinaryOp(binary_op) => {
             format!(
                 "{} = {} {} {}",
-                binary_op.dest.name,
+                binary_op.dest,
                 format_arg_value(&binary_op.left),
                 format_binary_op(&binary_op.op),
                 format_arg_value(&binary_op.right)
             )
         }
         CfgIrInstruction::Assign(assign) => {
-            format!(
-                "{} = {}",
-                assign.dest.name,
-                format_arg_value(&assign.source)
-            )
+            format!("{} = {}", assign.dest, format_arg_value(&assign.source))
         }
         CfgIrInstruction::ArrayRead(array_read) => {
             format!(
                 "{} = {}[{}]",
-                array_read.dest.name,
-                array_read.array_name,
+                array_read.dest,
+                array_read.array,
                 format_arg_value(&array_read.index)
             )
         }
         CfgIrInstruction::ArrayWrite(array_write) => {
             format!(
                 "{}[{}] = {}",
-                array_write.array_name,
+                array_write.array,
                 format_arg_value(&array_write.index),
                 format_arg_value(&array_write.value)
             )
@@ -142,7 +158,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             // println!("AllocVariable called here");
             format!(
                 "alloc {} : {}",
-                alloc_var.variable.name,
+                alloc_var.variable,
                 format_type(&alloc_var.var_type)
             )
         }
@@ -150,7 +166,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             // println!("AllocArray called here");
             format!(
                 "alloc {}[{}] : {}",
-                alloc_array.array.name,
+                alloc_array.array,
                 alloc_array.size,
                 format_type(&alloc_array.var_type)
             )
@@ -162,14 +178,14 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
         CfgIrInstruction::Cast(cast) => {
             format!(
                 "{} = ({}) {}",
-                cast.dest.name,
+                cast.dest,
                 format_type(&cast.target_type),
                 format_arg_value(&cast.source)
             )
         }
         CfgIrInstruction::Exit => "Exit program".to_string(),
         CfgIrInstruction::StringAssign(string_assign) => {
-            format!("{} = \"{}\"", string_assign.dest.name, string_assign.value)
+            format!("{} = \"{}\"", string_assign.dest, string_assign.value)
         }
         CfgIrInstruction::Import(import) => {
             format!("import {}", import.name)
@@ -184,7 +200,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             // println!("AllocateArgument: {:?}", alloc_arg);
             format!(
                 "alloc arg {} : {} (index {})",
-                alloc_arg.dest.name,
+                alloc_arg.dest,
                 format_type(&alloc_arg.result_type),
                 alloc_arg.arg_index
             )
@@ -195,7 +211,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
 /// Format a CfgIrValue for display
 fn format_arg_value(value: &CfgIrValue) -> String {
     match value {
-        CfgIrValue::Variable(var) => var.name.clone(),
+        CfgIrValue::Variable(var) => var.to_string(),
         CfgIrValue::Literal(lit) => format!("{:?}", lit.value),
     }
 }

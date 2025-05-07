@@ -1,0 +1,21 @@
+import printf;
+
+// Casting to longs, regular.
+
+void main() {
+    int x_i;
+    long x_l;
+    long result;
+    // 0x07200010 is a 32-bit value with the top bit as 0.
+    x_i = 0x07200010;
+    x_l = 0x07200010L; 
+
+    result = long(x_i); // casting an int to a long
+    if (result == 0x07200010L) {
+        printf("int->long casting correct\n");
+    }
+    result = long(x_l);
+    if (result == 0x07200010L) {
+        printf("long->long casting correct\n");
+    }
+}

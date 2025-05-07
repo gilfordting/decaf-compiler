@@ -96,6 +96,13 @@ impl Register {
         Register::make(RegisterId::Rax)
     }
 
+    pub fn make_eax() -> Self {
+        Register {
+            id: RegisterId::Rax,
+            size: RegisterSize::DoubleWord,
+        }
+    }
+
     pub fn make_rbx() -> Self {
         Register::make(RegisterId::Rbx)
     }

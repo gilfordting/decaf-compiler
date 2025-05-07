@@ -1,7 +1,7 @@
 use crate::ir::environment::*;
 
 // Symbol table entries for variables and methods
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub enum IrVarType {
     Int,
     Long,
@@ -97,12 +97,14 @@ pub struct IrAugmentedAssignment {
 pub enum IrLocation {
     Variable {
         name: String,
-        unique_name: String,
+        id: usize,
+        // unique_name: String,
         descriptor: VariableDescriptor,
     },
     Array {
         name: String,
-        unique_name: String,
+        id: usize,
+        // unique_name: String,
         index: Box<IrExpression>,
         descriptor: VariableDescriptor,
     },
@@ -138,14 +140,14 @@ pub enum IrExpression {
     },
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Hash, Clone, PartialEq, Eq)]
 pub enum IrBinaryOperator {
     Arithmetic(IrArithmeticOp),
     Comparison(IrComparisonOp),
     Logical(IrLogicalOp),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Hash, Clone, PartialEq, Eq)]
 pub enum IrArithmeticOp {
     Add,
     Subtract,
@@ -154,7 +156,7 @@ pub enum IrArithmeticOp {
     Modulo,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Hash, Clone, PartialEq, Eq)]
 pub enum IrComparisonOp {
     LessThan,
     LessThanEqual,
@@ -164,7 +166,7 @@ pub enum IrComparisonOp {
     NotEqual,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Hash, Clone, PartialEq, Eq)]
 pub enum IrLogicalOp {
     And,
     Or,
