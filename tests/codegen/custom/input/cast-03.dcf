@@ -24,13 +24,15 @@ void main() {
         printf("int->int casting correct\n");
     }
     // All the high bits are set, but they should get truncated.
-    x_l = 0xFFFFFFFF00000000L;
+    // Value is 0xFFFFFFFF00000000L.
+    // This is the same as -4,294,967,296.
+    x_l = -4294967296L;
     result = int(x_l);
     if (result == 0) {
         printf("int->int casting correct\n");
     }
     // All bits set.
-    x_l = -1;
+    x_l = -1L;
     result = int(x_l);
     if (result == -1) {
         printf("int->int casting correct\n");

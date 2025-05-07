@@ -5,14 +5,16 @@ import printf;
 void main() {
     int x_i;
     long x_l;
+    long result;
 
     // 0xf7200010 is a 32-bit value with the top bit as 1, so it should be sign-extended if int->long.
-    x_i = 0xf7200010;
+    // In decimal, this is -147849200.
+    x_i = -147849200;
     x_l = 0xf7200010L;
 
-    long result;
     result = long(x_i); // casting an int to a long
-    if (result == 0xfffffffff7200010L) {
+    // Sign extension means that the value stays the same.
+    if (result == -147849200L) {
         printf("int->long casting correct\n");
     }
     result = long(x_l);
