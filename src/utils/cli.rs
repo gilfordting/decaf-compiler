@@ -15,6 +15,7 @@ pub enum CompilerAction {
     Scan,
     Parse,
     Inter,
+    Ssa,
     Assembly,
 }
 

@@ -48,9 +48,23 @@ fn main() {
                 std::process::exit(1);
             }
         }
+        utils::cli::CompilerAction::Ssa => {
+            match compiler.generate_visualizations() {
+                Ok(_) => {
+                    writeln!(writer, "Successfully generated visualizations:").unwrap();
+                    writeln!(writer, "- CFG1: cfg1.dot").unwrap();
+                    writeln!(writer, "- CFG2: cfg2.dot").unwrap();
+                    writeln!(writer, "- SSA: ssa.dot").unwrap();
+                }
+                Err(e) => {
+                    eprintln!("Error generating visualizations: {}", e);
+                    std::process::exit(1);
+                }
+            }
+        }
         utils::cli::CompilerAction::Assembly => match compiler.assemble() {
             Ok(x86_program) => {
-                writeln!(writer, "{}", x86_program).unwrap();
+                // writeln!(writer, "{}", x86_program).unwrap();
             }
             Err(err_string) => {
                 eprintln!("{}", err_string);

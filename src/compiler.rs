@@ -10,6 +10,8 @@ use crate::parser::errors::SyntaxError;
 use crate::parser::parser::Parser;
 use crate::parser::types::Program;
 use crate::scanner::{errors::ScannerError, scanner::Scanner, tokens::Token};
+use crate::ssa::constructor::SsaConstructor;
+use crate::ssa::types::SsaProgram;
 
 pub struct Compiler {
     input: String,
@@ -131,6 +133,20 @@ impl Compiler {
         }
     }
 
+    fn cfg2_to_ssa(&self, cfg2: ControlFlowGraph) -> SsaProgram {
+        let mut ssa_constructor = SsaConstructor::new(cfg2);
+        let ssa = ssa_constructor.to_ssa();
+        let _ = ssa.to_graphviz("ssa.dot");
+        ssa
+    }
+
+    fn make_ssa(&self) -> Result<SsaProgram, String> {
+        match self.make_cfg2() {
+            Ok(cfg2) => Ok(self.cfg2_to_ssa(cfg2)),
+            Err(err_str) => Err(err_str),
+        }
+    }
+
     // For use in next part. Returns all 3 IRs (AST, IR, CFG) as a String; if has_error is true, some prefix of the conversions failed and the String also has the error output.
     pub fn make_cfg_output_str(&self) -> (String, bool) {
         let mut output = String::new();
@@ -187,17 +203,75 @@ impl Compiler {
                 output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
             }
         }
+
+        // // Convert to SSA
+        // let ssa = self.cfg2_to_ssa(final_cfg);
+        // // Generate SSA visual
+        // match ssa.to_graphviz("ssa.dot") {
+        //     Ok(_) => {
+        //         output.push_str("SSA visualization saved to ssa.dot\n");
+        //     }
+        //     Err(e) => {
+        //         output.push_str(&format!("Failed to generate SSA visualization: {}\n", e));
+        //     }
+        // }
+
         (output, false)
     }
 
     // takes input, turns it into assembly program (output 1) and err messages (output 2) to be written to standard error
-    pub fn assemble(&self) -> Result<String, String> {
-        match self.make_cfg2() {
-            Ok(cfg) => {
-                let program = cfg.to_program();
-                Ok(program.to_x86())
-            }
+    // TODO: make this return the assembly program
+    pub fn assemble(&self) -> Result<SsaProgram, String> {
+        match self.make_ssa() {
+            Ok(ssa) => Ok(ssa),
             Err(err_string) => Err(err_string),
         }
+    }
+
+    // Generate visualizations for all intermediate representations
+    pub fn generate_visualizations(&self) -> Result<(), String> {
+        // Convert to AST
+        let ast = match self.make_ast() {
+            Ok(ast) => ast,
+            Err(e) => return Err(format!("Syntax error: {}", e)),
+        };
+
+        // Convert to IR
+        let ir = match self.ast_to_ir(ast) {
+            Ok(ir) => ir,
+            Err(errors) => {
+                let mut err_str = String::new();
+                for e in errors {
+                    err_str.push_str(&format!("{}\n", e));
+                }
+                return Err(err_str);
+            }
+        };
+
+        // Convert to CFG1
+        let cfg_builder = match self.ir_to_cfg1(ir) {
+            Ok(cfg_builder) => cfg_builder,
+            Err(err_str) => return Err(err_str),
+        };
+
+        // Generate CFG1 visualization
+        cfg_builder.to_graphviz("cfg1.dot")
+            .map_err(|e| format!("Failed to generate CFG1 visualization: {}", e))?;
+
+        // Convert to CFG2
+        let cfg2 = self.cfg1_to_cfg2(cfg_builder);
+        
+        // Generate CFG2 visualization
+        cfg2.to_graphviz("cfg2.dot")
+            .map_err(|e| format!("Failed to generate CFG2 visualization: {}", e))?;
+
+        // Convert to SSA
+        let ssa = self.cfg2_to_ssa(cfg2);
+        
+        // Generate SSA visualization
+        ssa.to_graphviz("ssa.dot")
+            .map_err(|e| format!("Failed to generate SSA visualization: {}", e))?;
+
+        Ok(())
     }
 }
