@@ -15,19 +15,26 @@ struct VersionStack {
     versions: Vec<usize>,
     /// Set of versions that need definitions, along with their method names
     versions_needing_defs: HashSet<(String, usize)>,
+    /// Whether this variable is global
+    is_global: bool,
 }
 
 impl VersionStack {
-    fn new() -> Self {
+    fn new(is_global: bool) -> Self {
         Self {
             current_version: 0,
             versions: Vec::new(),
             versions_needing_defs: HashSet::new(),
+            is_global,
         }
     }
 
     /// Push the current version onto the stack and increment it
     fn push(&mut self, method_name: String) {
+        // Don't version global variables
+        if self.is_global {
+            return;
+        }
         if self.current_version > 0 {
             self.versions.push(self.current_version);
             self.versions_needing_defs.insert((method_name, self.current_version));
@@ -124,8 +131,8 @@ impl SsaConstructor {
             
             if let Some(var) = def_var {
                 globals_defs.insert(var.clone());
-                // Initialize version stack if not already set
-                self.var_versions.entry(var).or_insert(VersionStack::new());
+                // Initialize version stack if not already set, marking it as global
+                self.var_versions.entry(var).or_insert(VersionStack::new(true));
             }
         }
         
@@ -167,7 +174,7 @@ impl SsaConstructor {
                 if let Some(var) = def_var {
                     block_defs.insert(var.clone());
                     // Initialize version stack if not already set
-                    self.var_versions.entry(var).or_insert(VersionStack::new());
+                    self.var_versions.entry(var).or_insert(VersionStack::new(false));
                 }
             }
             
