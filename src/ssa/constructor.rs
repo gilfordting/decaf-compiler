@@ -13,8 +13,6 @@ struct VersionStack {
     current_version: usize,
     /// Stack of versions for this variable
     versions: Vec<usize>,
-    /// Number of times we've pushed in the current block
-    pushes_in_block: usize,
     /// Set of versions that need definitions, along with their method names
     versions_needing_defs: HashSet<(String, usize)>,
 }
@@ -24,7 +22,6 @@ impl VersionStack {
         Self {
             current_version: 0,
             versions: Vec::new(),
-            pushes_in_block: 0,
             versions_needing_defs: HashSet::new(),
         }
     }
@@ -36,7 +33,6 @@ impl VersionStack {
             self.versions_needing_defs.insert((method_name, self.current_version));
         }
         self.current_version += 1;
-        self.pushes_in_block += 1;
     }
 
     /// Pop the most recent version from the stack
@@ -52,11 +48,6 @@ impl VersionStack {
     /// Get the top version from the stack (for inputs)
     fn top(&self) -> Option<usize> {
         self.versions.last().copied()
-    }
-
-    /// Reset pushes counter for new block
-    fn reset_pushes(&mut self) {
-        self.pushes_in_block = 0;
     }
 
     /// Get all versions that need definitions
@@ -537,13 +528,16 @@ impl SsaConstructor {
             .clone()
             .unwrap_or_else(|| "main".to_string());
 
-        // Reset push counters for all variables at start of block
-        for stack in self.var_versions.values_mut() {
-            stack.reset_pushes();
-        }
+        // Track pushes per variable for this block
+        let mut pushes_in_block: HashMap<CfgVariable, usize> = HashMap::new();
 
         let block = &mut ssa_program.graph[block_idx];
         let mut defined_vars = Vec::new();
+
+        // Helper function to track pushes
+        let mut track_push = |var: &CfgVariable| {
+            *pushes_in_block.entry(var.clone()).or_insert(0) += 1;
+        };
 
         // a. Process phi nodes first
         for inst in &mut block.instructions {
@@ -559,11 +553,13 @@ impl SsaConstructor {
                 
                 // Update phi node destination with new version
                 dest.sequence_number = new_version;
-                defined_vars.push(CfgVariable {
+                let cfg_var = CfgVariable {
                     origin: dest.origin.clone(),
                     id: dest.id,
                     var_type: dest.var_type.clone(),
-                });
+                };
+                defined_vars.push(cfg_var.clone());
+                track_push(&cfg_var);
             } else {
                 break; // Stop after processing all phi nodes
             }
@@ -592,11 +588,13 @@ impl SsaConstructor {
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
                     dest.sequence_number = new_version;
-                    defined_vars.push(CfgVariable {
+                    let cfg_var = CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
-                    });
+                    };
+                    defined_vars.push(cfg_var.clone());
+                    track_push(&cfg_var);
                 }
                 SsaInstruction::ArrayRead { dest, arr, index } => {
                     // Get versions for inputs
@@ -625,11 +623,13 @@ impl SsaConstructor {
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
                     dest.sequence_number = new_version;
-                    defined_vars.push(CfgVariable {
+                    let cfg_var = CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
-                    });
+                    };
+                    defined_vars.push(cfg_var.clone());
+                    track_push(&cfg_var);
                 }
                 SsaInstruction::BinaryOp { dest, left, right, .. } => {
                     // Get versions for inputs
@@ -659,11 +659,13 @@ impl SsaConstructor {
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
                     dest.sequence_number = new_version;
-                    defined_vars.push(CfgVariable {
+                    let cfg_var = CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
-                    });
+                    };
+                    defined_vars.push(cfg_var.clone());
+                    track_push(&cfg_var);
                 }
                 SsaInstruction::VariableDef(dest) => {
                     let version_stack = self.var_versions.get_mut(&CfgVariable {
@@ -674,11 +676,13 @@ impl SsaConstructor {
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
                     dest.sequence_number = new_version;
-                    defined_vars.push(CfgVariable {
+                    let cfg_var = CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
-                    });
+                    };
+                    defined_vars.push(cfg_var.clone());
+                    track_push(&cfg_var);
                 }
                 SsaInstruction::ArrayDef { arr: dest, .. } => {
                     let version_stack = self.var_versions.get_mut(&CfgVariable {
@@ -689,11 +693,13 @@ impl SsaConstructor {
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
                     dest.sequence_number = new_version;
-                    defined_vars.push(CfgVariable {
+                    let cfg_var = CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
-                    });
+                    };
+                    defined_vars.push(cfg_var.clone());
+                    track_push(&cfg_var);
                 }
                 SsaInstruction::ArgumentDef { var: dest, .. } => {
                     let version_stack = self.var_versions.get_mut(&CfgVariable {
@@ -704,11 +710,13 @@ impl SsaConstructor {
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
                     dest.sequence_number = new_version;
-                    defined_vars.push(CfgVariable {
+                    let cfg_var = CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
-                    });
+                    };
+                    defined_vars.push(cfg_var.clone());
+                    track_push(&cfg_var);
                 }
                 SsaInstruction::StringAssign { dest, value } => {
                     let version_stack = self.var_versions.get_mut(&CfgVariable {
@@ -719,11 +727,13 @@ impl SsaConstructor {
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
                     dest.sequence_number = new_version;
-                    defined_vars.push(CfgVariable {
+                    let cfg_var = CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
-                    });
+                    };
+                    defined_vars.push(cfg_var.clone());
+                    track_push(&cfg_var);
                 }
                 SsaInstruction::ArrayWrite { arr, index, value } => {
                     // Array version stays unchanged - arrays don't get versioned
@@ -787,11 +797,13 @@ impl SsaConstructor {
                         let new_version = version_stack.current();
                         version_stack.push(method_name.clone());
                         dest.sequence_number = new_version;
-                        defined_vars.push(CfgVariable {
+                        let cfg_var = CfgVariable {
                             origin: dest.origin.clone(),
                             id: dest.id,
                             var_type: dest.var_type.clone(),
-                        });
+                        };
+                        defined_vars.push(cfg_var.clone());
+                        track_push(&cfg_var);
                     }
                 }
                 SsaInstruction::Cast { dest, source } => {
@@ -814,11 +826,13 @@ impl SsaConstructor {
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
                     dest.sequence_number = new_version;
-                    defined_vars.push(CfgVariable {
+                    let cfg_var = CfgVariable {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
-                    });
+                    };
+                    defined_vars.push(cfg_var.clone());
+                    track_push(&cfg_var);
                 }
                 SsaInstruction::Phi { .. } => {
                     // Phi nodes are already handled in the first loop
@@ -876,7 +890,8 @@ impl SsaConstructor {
         for var in defined_vars {
             if let Some(version_stack) = self.var_versions.get_mut(&var) {
                 // Pop exactly as many times as we pushed in this block
-                for _ in 0..version_stack.pushes_in_block {
+                let pushes = pushes_in_block.get(&var).copied().unwrap_or(0);
+                for _ in 0..pushes {
                     version_stack.pop();
                 }
             }
