@@ -136,6 +136,7 @@ impl std::fmt::Display for SsaVariable {
             CfgVarOrigin::Canonical(name) => write!(f, "{}_{}.{}", name, self.id, self.sequence_number),
             CfgVarOrigin::Temp => write!(f, "temp{}.{}", self.id, self.sequence_number),
             CfgVarOrigin::String => write!(f, "format_str_{}.{}", self.id, self.sequence_number),
+            CfgVarOrigin::FalloffErrorMessage(msg_id) => write!(f, "{}", msg_id),
         }
     }
 }

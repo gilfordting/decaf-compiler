@@ -121,7 +121,8 @@ impl Compiler {
     }
 
     fn cfg1_to_cfg2(&self, cfg1: CfgBuilder) -> ControlFlowGraph {
-        let cfg = cfg1.to_petgraph();
+        let mut cfg = cfg1.to_petgraph();
+        cfg.split_critical_edges();
         let _ = cfg.to_graphviz("cfg2.dot");
         cfg
     }
@@ -221,9 +222,13 @@ impl Compiler {
 
     // takes input, turns it into assembly program (output 1) and err messages (output 2) to be written to standard error
     // TODO: make this return the assembly program
-    pub fn assemble(&self) -> Result<SsaProgram, String> {
+    pub fn assemble(&self) -> Result<String, String> {
         match self.make_ssa() {
-            Ok(ssa) => Ok(ssa),
+            Ok(ssa) => {
+                let mut ssa = ssa;
+                let mut program = ssa.to_program();
+                Ok(program.to_x86())
+            }
             Err(err_string) => Err(err_string),
         }
     }

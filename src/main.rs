@@ -64,7 +64,7 @@ fn main() {
         }
         utils::cli::CompilerAction::Assembly => match compiler.assemble() {
             Ok(x86_program) => {
-                // writeln!(writer, "{}", x86_program).unwrap();
+                writeln!(writer, "{}", x86_program).unwrap();
             }
             Err(err_string) => {
                 eprintln!("{}", err_string);

@@ -200,7 +200,9 @@ impl AsmLookupTable {
     // Call this only for non-String values
     pub fn get_num_var_location(&self, var: SsaVariable) -> Location {
         // Never call this function for a string
-        assert!(!self.is_string(var.clone()));
+        if self.is_string(var.clone()) {
+            panic!("Called get_num_var_location on a string variable: {}", var);
+        }
         // First, check if this is a global constant
         if self.constant_vals.contains(&var.to_string()) {
             return Location::make_global_constant(var.to_string());

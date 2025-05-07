@@ -4,7 +4,7 @@ use petgraph::graph::NodeIndex;
 use petgraph::visit::EdgeRef;
 
 use crate::cfg_v2::types::{CfgEdgeType, CfgVarOrigin, CfgVarType};
-use crate::ssa::types::{SsaBasicBlock, SsaInstruction, SsaProgram, SsaVariable};
+use crate::ssa::types::{SsaBasicBlock, SsaInstruction, SsaProgram, SsaVariable, SsaValue};
 use crate::codegen::traits::{Assemble, AssembleBlock, AssembleProgram, ToX86};
 use crate::codegen::types::immediates::{Immediate, ImmediateSize};
 use crate::codegen::types::instructions::{
@@ -86,6 +86,9 @@ impl Assemble for SsaInstruction {
             }
             SsaInstruction::ControlDroppedError(_) => {
                 panic!("should not call to_inst_sequence on control dropped error")
+            }
+            SsaInstruction::Phi { .. } => {
+                panic!("should not call to_inst_sequence on phi")
             }
         }
     }
@@ -223,7 +226,7 @@ impl AssembleBlock for SsaBasicBlock {
                     // Start cleanup!
                     break;
                 }
-                SsaInstruction::ArgumentDef(..)
+                SsaInstruction::ArgumentDef{..}
                 | SsaInstruction::ArrayDef { .. }
                 | SsaInstruction::VariableDef(_) => continue,
                 SsaInstruction::ControlDroppedError(method_name) => {
@@ -289,7 +292,7 @@ impl AssembleBlock for SsaBasicBlock {
             num_alloc, // TODO: sussed out
             table,
             return_found, // TODO: this is a band-aid fix for return statements going to non-exit block
-            control_drop_method.cloned(),
+            control_drop_method.clone(),
         )
     }
 }
@@ -490,7 +493,47 @@ impl AssembleProgram for SsaProgram {
         (CodeSection { blocks }, dropped_methods)
     }
 
-    fn to_program(&self) -> AssemblyProgram {
+    fn de_ssa(&mut self) {
+        // First collect all phi nodes and their sources
+        let mut phi_nodes = Vec::new();
+        for (block_idx, block) in self.graph.node_indices().map(|idx| (idx.index(), &self.graph[idx])) {
+            for (inst_idx, inst) in block.instructions.iter().enumerate() {
+                if let SsaInstruction::Phi { dest, sources } = inst {
+                    phi_nodes.push((block_idx, inst_idx, dest.clone(), sources.clone()));
+                }
+            }
+        }
+
+        // First add all assignments from phi nodes
+        for (block_idx, _, dest, sources) in &phi_nodes {
+            // For each source in the phi node
+            for (pred_block_idx, source_var) in sources {
+                // Get the predecessor block
+                if let Some(pred_block) = self.graph.node_weight_mut(NodeIndex::new(*pred_block_idx)) {
+                    // Add assignment at the end of the predecessor block
+                    pred_block.instructions.push(SsaInstruction::Assign {
+                        dest: dest.clone(),
+                        source: SsaValue::Variable(source_var.clone()),
+                    });
+                }
+            }
+        }
+
+        // Now remove all phi nodes in reverse order to preserve indices
+        for (block_idx, inst_idx, _, _) in phi_nodes.iter().rev() {
+            if let Some(block) = self.graph.node_weight_mut(NodeIndex::new(*block_idx)) {
+                block.instructions.remove(*inst_idx);
+            }
+        }
+    }
+
+    fn to_program(&mut self) -> AssemblyProgram {
+        // First de-SSA the program
+        self.de_ssa();
+
+        // Generate visualization of program after de-SSA conversion
+        let _ = self.to_graphviz("de_ssa.dot");
+
         let mut table = AsmLookupTable::new();
         let data = self.gen_data_section(&mut table);
         let (code_pre_methods, dropped_methods) = self.gen_code_section(&mut table);
@@ -510,6 +553,7 @@ impl AssembleProgram for SsaProgram {
                     origin: CfgVarOrigin::FalloffErrorMessage(str_label.clone()),
                     id: 0,
                     var_type: CfgVarType::String,
+                    sequence_number: 0,
                 },
                 value: fmt_str,
             };
