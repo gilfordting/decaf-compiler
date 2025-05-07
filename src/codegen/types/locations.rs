@@ -301,6 +301,7 @@ impl AsmLookupTable {
                 "Variable {} not found in locations map - inconsistent state",
                 var
             );
+            println!("Removing variable {}", var);
             self.locations.remove(&var.to_string());
         }
 

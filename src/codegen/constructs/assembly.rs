@@ -229,15 +229,6 @@ impl AssembleBlock for CfgBasicBlock {
 
         // If we're returning from a function, there are some extra steps
         if return_found {
-            // Restore the stack pointer
-            let mut total_num_vars = 0;
-            for _ in 0..num_alloc {
-                total_num_vars += table.deallocate_latest();
-            }
-            if total_num_vars > 0 {
-                // Once all instructions have been processed, restore stack pointer
-                instructions.push(Instruction::dealloc_stack_var_space(total_num_vars));
-            }
             // void main() must store $0 in %rax, according to C convention
             // here, we also don't need to deallocate dummies because we were called by an external source; we need to deallocate the first one because of the precall ritual, but `call` was external and we did not see it
             if let Some(val) = return_val {
@@ -246,7 +237,7 @@ impl AssembleBlock for CfgBasicBlock {
                     "moving return value into %rax",
                 )));
                 instructions.push(Instruction::make_mov(
-                    val.to_inst_op_value(&mut table),
+                    val.to_inst_op_value(&table),
                     Location::make_rax(),
                 ));
             } else if let Some(name) = self.method_name.clone() {
@@ -256,6 +247,16 @@ impl AssembleBlock for CfgBasicBlock {
                     )));
                     instructions.push(Instruction::zero_rax());
                 }
+            }
+
+            // Restore the stack pointer
+            let mut total_num_vars = 0;
+            for _ in 0..num_alloc {
+                total_num_vars += table.deallocate_latest();
+            }
+            if total_num_vars > 0 {
+                // Once all instructions have been processed, restore stack pointer
+                instructions.push(Instruction::dealloc_stack_var_space(total_num_vars));
             }
             // TODO: restore caller-saved
             instructions.extend(Instruction::post_call_ritual());

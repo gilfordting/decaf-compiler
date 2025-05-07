@@ -304,7 +304,15 @@ impl CfgBuilder {
             }
 
             // other blocks we process normally!
+
+            // For some reason, we end up with these empty blocks originating from the globals block?
+            // So if method name is empty string, and this is not the entry point, we ignore it.
+            if block.method_name.is_empty() {
+                continue;
+            }
             let method_name = Some(block.method_name.clone());
+            println!("block index: {}", block.block_index);
+            println!("method name: {}", block.method_name);
             let (method_start_index, _) = self.methods.get(&block.method_name).unwrap();
             let is_method_entry_block = idx == method_start_index;
 

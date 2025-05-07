@@ -42,7 +42,7 @@ impl CfgBuilder {
                 return index == idx;
             }
         }
-        return false;
+        false
     }
 
     pub fn program_to_cfg(&mut self, program: &IrProgram) -> Result<(), String> {
@@ -126,6 +126,7 @@ impl CfgBuilder {
         // self.clean_cfg();
         self.add_jumps_to_blocks();
         self.process_blocks();
+        // self.clean_cfg();
         Ok(())
     }
 
