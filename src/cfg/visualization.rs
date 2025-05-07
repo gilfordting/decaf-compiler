@@ -25,7 +25,7 @@ impl CfgBuilder {
         dot_content.push_str("  // Blocks\n");
         for (idx, block) in &self.processed_blocks {
             // println!("block {}", idx);
-            println!("{}", &block.method_name);
+            // println!("{}", &block.method_name);
             // idx is the key in the BTreeMap<usize, CfgBlock>
             // Create label with block content
             let mut label = format!("Block {}", idx);

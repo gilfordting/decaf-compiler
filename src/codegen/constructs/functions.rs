@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use super::super::super::cfg_v2::types::{CfgValue, CfgVariable};
 use crate::codegen::types::immediates::Immediate;
 use crate::codegen::types::labels::Label;
@@ -53,10 +55,15 @@ pub fn assemble_method_call(
     table: &mut AsmLookupTable,
     dest: Option<CfgVariable>,
     method_name: String,
+    method_index: Option<usize>,
     args: Vec<CfgValue>,
 ) -> Vec<Instruction> {
     let func_label = Label {
-        name: method_name.clone(),
+        name: if let Some(idx) = method_index {
+            format!("{}_{}", method_name, idx)
+        } else {
+            method_name
+        },
     };
     let args: Vec<MethodCallArg> = args
         .iter()

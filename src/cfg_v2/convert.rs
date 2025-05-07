@@ -77,7 +77,7 @@ impl CfgIrValue {
 
 impl CfgIrAssign {
     fn convert(&self) -> CfgInstruction {
-        println!("CfgIrAssign: {:#?}", self);
+        // println!("CfgIrAssign: {:#?}", self);
         CfgInstruction::Assign {
             dest: self.dest.convert(),
             source: self.source.convert(),
@@ -225,7 +225,7 @@ impl CfgBuilder {
             //     idx, block.variable_allocations
             // );
             // println!("Block {} has args: {:#?}", idx, block.args);
-            println!("at block {}", idx);
+            // println!("at block {}", idx);
             // Make a CfgBasicBlock using this block!
             let mut instructions = Vec::new();
 
@@ -365,14 +365,14 @@ impl CfgBuilder {
                         instructions.push(cfg_ir_return.convert())
                     }
                     CfgIrInstruction::Jump(cfg_ir_jump) => {
-                        println!("jump instruction");
+                        // println!("jump instruction");
                         pending_edges.insert(
                             (block.block_index, cfg_ir_jump.target),
                             CfgEdgeType::Unconditional,
                         );
                     }
                     CfgIrInstruction::JumpConditional(cfg_ir_jump_conditional) => {
-                        println!("conditional jump instruction");
+                        // println!("conditional jump instruction");
                         pending_edges.insert(
                             (block.block_index, cfg_ir_jump_conditional.true_target),
                             CfgEdgeType::True,
@@ -408,11 +408,11 @@ impl CfgBuilder {
         for ((start_block_index, end_block_index), edge_type) in pending_edges {
             let start_node_index = *node_index_mapping.get(&start_block_index).unwrap();
             let end_node_index = *node_index_mapping.get(&end_block_index).unwrap();
-            println!(
-                "Adding edge from {} to {}",
-                start_node_index.index(),
-                end_node_index.index()
-            );
+            // println!(
+            //     "Adding edge from {} to {}",
+            //     start_node_index.index(),
+            //     end_node_index.index()
+            // );
             graph.add_edge(start_node_index, end_node_index, edge_type);
         }
 
@@ -432,7 +432,7 @@ impl CfgBuilder {
             CfgEdgeType::Unconditional,
         );
 
-        println!("mapping: {:#?}", node_index_mapping);
+        // println!("mapping: {:#?}", node_index_mapping);
 
         ControlFlowGraph {
             graph,

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::codegen::types::instructions::Instruction;
 
 use super::types::{
@@ -8,7 +10,11 @@ use super::types::{
 
 // Assemble operates on CfgIr types, turning them into useful datatypes that can be turned into x86 instructions.
 pub trait Assemble {
-    fn to_inst_sequence(&self, table: &mut AsmLookupTable) -> Vec<Instruction>;
+    fn to_inst_sequence(
+        &self,
+        table: &mut AsmLookupTable,
+        method_entries: HashMap<String, usize>,
+    ) -> Vec<Instruction>;
 }
 
 pub trait AssembleGlobal {
@@ -20,6 +26,7 @@ pub trait AssembleBlock {
         &self,
         table: &mut AsmLookupTable,
         node_index: usize,
+        method_entries: HashMap<String, usize>,
         num_alloc_cumulative: usize,
     ) -> (CodeBlock, usize, AsmLookupTable, bool);
 }

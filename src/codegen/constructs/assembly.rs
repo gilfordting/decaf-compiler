@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use petgraph::graph::NodeIndex;
 use petgraph::visit::EdgeRef;
@@ -28,7 +28,11 @@ use super::variables::{assemble_array_read, assemble_array_write, assemble_assig
 
 // Only called on
 impl Assemble for CfgInstruction {
-    fn to_inst_sequence(&self, table: &mut AsmLookupTable) -> Vec<Instruction> {
+    fn to_inst_sequence(
+        &self,
+        table: &mut AsmLookupTable,
+        method_entries: HashMap<String, usize>,
+    ) -> Vec<Instruction> {
         match self {
             CfgInstruction::Assign { dest, source } => {
                 assemble_assign(table, dest.clone(), source.clone())
@@ -64,7 +68,13 @@ impl Assemble for CfgInstruction {
                 dest,
                 method_name,
                 args,
-            } => assemble_method_call(table, dest.clone(), method_name.clone(), args.clone()),
+            } => assemble_method_call(
+                table,
+                dest.clone(),
+                method_name.clone(),
+                method_entries.get(method_name).copied(),
+                args.clone(),
+            ),
             CfgInstruction::Return(cfg_value) => {
                 panic!("should not call to_inst_sequence on return")
             }
@@ -80,6 +90,7 @@ impl AssembleBlock for CfgBasicBlock {
         &self,
         table: &mut AsmLookupTable,
         node_index: usize,
+        method_entries: HashMap<String, usize>,
         num_alloc_cumulative: usize,
     ) -> (CodeBlock, usize, AsmLookupTable, bool) {
         let mut table = table.clone();
@@ -205,7 +216,7 @@ impl AssembleBlock for CfgBasicBlock {
                 CfgInstruction::ArgumentDef { .. }
                 | CfgInstruction::ArrayDef { .. }
                 | CfgInstruction::VariableDef(_) => continue,
-                _ => instructions.extend(inst.to_inst_sequence(&mut table)),
+                _ => instructions.extend(inst.to_inst_sequence(&mut table, method_entries.clone())),
             }
         }
 
@@ -271,7 +282,7 @@ impl AssembleProgram for ControlFlowGraph {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
         let globals_block = self.graph[NodeIndex::new(self.globals_entry)].clone();
         let mut defs = Vec::new();
-        println!("{:#?}", globals_block.instructions);
+        // println!("{:#?}", globals_block.instructions);
         for instruction in globals_block.instructions {
             defs.push(match instruction {
                 CfgInstruction::StringAssign { dest, value } => {
@@ -309,6 +320,7 @@ impl AssembleProgram for ControlFlowGraph {
                     let (current_block, num_alloc_next, next_table, done) = block.to_code_block(
                         &mut table.clone(),
                         current_index,
+                        self.method_entries.clone(),
                         num_alloc_cumulative,
                     );
 
