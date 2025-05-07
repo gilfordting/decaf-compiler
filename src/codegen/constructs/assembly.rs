@@ -8,8 +8,12 @@ use crate::codegen::traits::{Assemble, AssembleBlock, AssembleProgram, ToX86};
 use crate::codegen::types::instructions::{ComparisonOp, DirectiveInst, InstOpValue, Instruction};
 use crate::codegen::types::labels::Label;
 use crate::codegen::types::locations::{AsmLookupTable, Location};
-use crate::codegen::types::program::{CodeBlock, CodeSection, DataSection, Program};
+use crate::codegen::types::program::{AssemblyProgram, CodeBlock, CodeSection, DataSection};
 use crate::codegen::types::registers::ARGUMENT_REGISTERS;
+
+use super::functions::assemble_method_call;
+use super::operations::{assemble_binop, assemble_cast};
+use super::variables::{assemble_array_read, assemble_array_write, assemble_assign};
 
 // TODO handle control dropped
 // impl Assemble for CfgIrControlDroppedError {
@@ -21,6 +25,53 @@ use crate::codegen::types::registers::ARGUMENT_REGISTERS;
 //         vec![]
 //     }
 // }
+
+// Only called on
+impl Assemble for CfgInstruction {
+    fn to_inst_sequence(&self, table: &mut AsmLookupTable) -> Vec<Instruction> {
+        match self {
+            CfgInstruction::Assign { dest, source } => {
+                assemble_assign(table, dest.clone(), source.clone())
+            }
+            CfgInstruction::ArrayRead { dest, arr, index } => {
+                assemble_array_read(table, dest.clone(), arr.clone(), index.clone())
+            }
+            CfgInstruction::ArrayWrite { arr, index, value } => {
+                assemble_array_write(table, arr.clone(), index.clone(), value.clone())
+            }
+            CfgInstruction::StringAssign { dest, value } => {
+                panic!("should not call to_inst_sequence on string assign")
+            }
+            CfgInstruction::VariableDef(cfg_variable) => {
+                panic!("should not call to_inst_sequence on variable def")
+            }
+            CfgInstruction::ArrayDef { arr, size } => {
+                panic!("should not call to_inst_sequence on array def")
+            }
+            CfgInstruction::ArgumentDef { var, arg_index } => {
+                panic!("should not call to_inst_sequence on argument def")
+            }
+            CfgInstruction::BinaryOp {
+                dest,
+                op,
+                left,
+                right,
+            } => assemble_binop(table, dest.clone(), op.clone(), left.clone(), right.clone()),
+            CfgInstruction::Cast { dest, source } => {
+                assemble_cast(table, dest.clone(), source.clone())
+            }
+            CfgInstruction::MethodCall {
+                dest,
+                method_name,
+                args,
+            } => assemble_method_call(table, dest.clone(), method_name.clone(), args.clone()),
+            CfgInstruction::Return(cfg_value) => {
+                panic!("should not call to_inst_sequence on return")
+            }
+            CfgInstruction::ControlDroppedError => todo!(),
+        }
+    }
+}
 
 // Should only be called on blocks that are not global declarations or the exit block?
 // returns a codeblock, the number of allocations in the prefix, and a new lookup table
@@ -382,10 +433,10 @@ impl AssembleProgram for ControlFlowGraph {
         CodeSection { blocks }
     }
 
-    fn to_program(&self) -> Program {
+    fn to_program(&self) -> AssemblyProgram {
         let mut table = AsmLookupTable::new();
 
-        Program {
+        AssemblyProgram {
             data: self.gen_data_section(&mut table),
             code: self.gen_code_section(&mut table),
         }

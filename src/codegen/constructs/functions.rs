@@ -1,4 +1,4 @@
-use crate::cfg_v2::types::{CfgValue, CfgVariable};
+use super::super::super::cfg_v2::types::{CfgValue, CfgVariable};
 use crate::codegen::types::immediates::Immediate;
 use crate::codegen::types::labels::Label;
 use crate::codegen::types::locations::{AsmLookupTable, Location};

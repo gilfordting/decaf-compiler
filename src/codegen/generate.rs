@@ -15,7 +15,7 @@ use super::{
 
 // Top-level: after converting CFG to Program, call `to_x86()` on it to get the full assembly program in a String object.
 
-impl ToX86 for Program {
+impl ToX86 for AssemblyProgram {
     fn to_x86(&self) -> String {
         let data = self.data.to_x86();
         let code = self.code.to_x86();

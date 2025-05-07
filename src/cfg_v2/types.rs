@@ -192,6 +192,6 @@ impl CfgBasicBlock {
         if let Some(name) = self.method_name.clone() {
             return format!("{}_{}", name, node_index);
         }
-        return format!("block_{}", node_index);
+        format!("block_{}", node_index)
     }
 }

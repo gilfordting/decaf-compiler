@@ -3,7 +3,7 @@ use crate::codegen::types::instructions::Instruction;
 use super::types::{
     instructions::{DirectiveInst, InstOpSize},
     locations::AsmLookupTable,
-    program::{CodeBlock, CodeSection, DataSection, Program},
+    program::{AssemblyProgram, CodeBlock, CodeSection, DataSection},
 };
 
 // Assemble operates on CfgIr types, turning them into useful datatypes that can be turned into x86 instructions.
@@ -27,7 +27,7 @@ pub trait AssembleBlock {
 pub trait AssembleProgram {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection;
     fn gen_code_section(&self, table: &mut AsmLookupTable) -> CodeSection;
-    fn to_program(&self) -> Program;
+    fn to_program(&self) -> AssemblyProgram;
 }
 
 // ToX86 operates on our codegen types; see generate.rs

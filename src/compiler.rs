@@ -190,9 +190,9 @@ impl Compiler {
 
     // takes input, turns it into assembly program (output 1) and err messages (output 2) to be written to standard error
     pub fn assemble(&self) -> Result<String, String> {
-        match self.make_cfg1() {
-            Ok(cfg_builder) => {
-                let program = cfg_builder.to_program();
+        match self.make_cfg2() {
+            Ok(cfg) => {
+                let program = cfg.to_program();
                 Ok(program.to_x86())
             }
             Err(err_string) => Err(err_string),

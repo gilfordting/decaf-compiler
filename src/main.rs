@@ -1,9 +1,3 @@
-mod ast;
-mod cfg;
-mod codegen;
-mod ir;
-mod parser;
-mod scanner;
 mod utils;
 use team13_compiler::compiler::Compiler;
 
@@ -53,14 +47,14 @@ fn main() {
             if has_error {
                 std::process::exit(1);
             }
-        }
-        utils::cli::CompilerAction::Assembly => match compiler.assemble() {
-            Ok(x86_program) => {
-                writeln!(writer, "{}", x86_program).unwrap();
-            }
-            Err(err_string) => {
-                eprintln!("{}", err_string);
-            }
-        },
+        } // utils::cli::CompilerAction::Assembly => match compiler.assemble() {
+        //     Ok(x86_program) => {
+        //         writeln!(writer, "{}", x86_program).unwrap();
+        //     }
+        //     Err(err_string) => {
+        //         eprintln!("{}", err_string);
+        //     }
+        // },
+        utils::cli::CompilerAction::Assembly => {}
     }
 }
