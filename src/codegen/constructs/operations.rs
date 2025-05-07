@@ -1,5 +1,5 @@
 use crate::{
-    cfg_v2::types::{CfgValue, CfgVariable},
+    cfg_v2::types::{CfgValue, CfgVarType, CfgVariable},
     codegen::{
         traits::ToX86,
         types::{
@@ -233,11 +233,36 @@ fn compare_op_sequence(
 }
 
 // Not useful right now that everything is 64-bit
+// Long -> int cast needs to work!
 pub fn assemble_cast(
     table: &mut AsmLookupTable,
     dest: CfgVariable,
     source: CfgValue,
 ) -> Vec<Instruction> {
+    if matches!(dest.var_type, CfgVarType::Int) && matches!(source.get_type(), CfgVarType::Long) {
+        let mut instructions = Vec::new();
+        instructions.extend(Instruction::move_sequence(
+            source.to_inst_op_value(table),
+            Location::make_rax(),
+        ));
+        // movl %rax to %eax
+        instructions.push(Instruction::DataMovement {
+            suffix: InstOpSize::DoubleWord,
+            inst: DataMoveInst::Move {
+                source: InstOpValue::make_rax(),
+                dest: Location::make_eax(),
+            },
+        });
+        // movl %eax to the destination
+        instructions.push(Instruction::DataMovement {
+            suffix: InstOpSize::DoubleWord,
+            inst: DataMoveInst::Move {
+                source: InstOpValue::make_eax(),
+                dest: table.get_num_var_location(dest.clone()),
+            },
+        });
+        return instructions;
+    }
     Instruction::move_sequence(
         source.to_inst_op_value(table),
         table.get_num_var_location(dest.clone()),

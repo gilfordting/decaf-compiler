@@ -44,6 +44,10 @@ impl Location {
         Location::Register(Register::make_rax())
     }
 
+    pub fn make_eax() -> Location {
+        Location::Register(Register::make_eax())
+    }
+
     pub fn make_rbx() -> Location {
         Location::Register(Register::make_rbx())
     }

@@ -49,6 +49,10 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_rax())
     }
 
+    pub fn make_eax() -> InstOpValue {
+        InstOpValue::Writable(Location::make_eax())
+    }
+
     pub fn make_rcx() -> InstOpValue {
         InstOpValue::Writable(Location::make_rcx())
     }

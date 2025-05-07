@@ -195,3 +195,23 @@ impl CfgBasicBlock {
         format!("block_{}", node_index)
     }
 }
+
+impl CfgLiteral {
+    fn get_type(&self) -> CfgVarType {
+        match self {
+            CfgLiteral::Int(_) => CfgVarType::Int,
+            CfgLiteral::Long(_) => CfgVarType::Long,
+            CfgLiteral::Bool(_) => CfgVarType::Bool,
+            CfgLiteral::String(_) => CfgVarType::String,
+        }
+    }
+}
+
+impl CfgValue {
+    pub fn get_type(&self) -> CfgVarType {
+        match self {
+            CfgValue::Variable(cfg_variable) => cfg_variable.var_type.clone(),
+            CfgValue::Literal(cfg_literal) => cfg_literal.get_type(),
+        }
+    }
+}
