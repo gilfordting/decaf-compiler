@@ -19,7 +19,12 @@ pub enum CompilerAction {
 }
 
 #[derive(Clone, clap::ValueEnum, Debug, PartialEq, Eq, Hash)]
-pub enum Optimization {}
+pub enum Optimization {
+    Cse,
+    Cp,
+    Dce,
+    All,
+}
 
 #[derive(Parser, Debug)]
 pub struct Args {
