@@ -42,7 +42,7 @@
 
 # Codegen
 
--   [ ] runtime errors and non-zero exit codes
+-   [x] runtime errors and non-zero exit codes
 -   [ ] how are increments handled?
 -   [x] Long immediates are not directly supported; i32 in struct Immediate
 -   [ ] where does .globl main go within the program?
@@ -130,8 +130,8 @@ for all private tests, we have a custom regression capturing the same behavior, 
         -   [ ] Nesting level
     -   [ ] Unreachable breaks and continues
 -   [ ] len
--   [ ] cast
--   [ ] test stuff in error/ (runtime errors, non-zero exit codes)
+-   [x] cast
+-   [x] test stuff in error/ (runtime errors, non-zero exit codes)
 -   [ ] ignore gitkeep and .DS_Store files
 -   [ ] standardize names
 -   [ ] combine return, break, and continues
@@ -153,7 +153,7 @@ for all private tests, we have a custom regression capturing the same behavior, 
 # Command-line interface
 
 -   [x] DRY out main.rs
--   [ ] `--opt` flag
+-   [x] `--opt` flag
 -   [ ] `--debug` flag
 
 # Repo structure
