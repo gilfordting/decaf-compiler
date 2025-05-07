@@ -1,68 +1,151 @@
 use std::collections::{HashMap, HashSet};
-use crate::cfg::types::*;
-use crate::ir::types::*;
-
-#[derive(Debug, Clone)]
-pub struct SsaPhiInstruction {
-    pub dest: CfgIrVariable,
-    pub sources: HashMap<usize, CfgIrVariable>, // basically has list of predecessor blocks and variable objects w diff names
-    // so like if you have a phi node in block C with 2 predecessors, you might have the map be like {A: x_1, B: x_2}
-    // where x_1 and x_2 are the CfgIrVariable objects from blocks A and B respectively
-}
-
-#[derive(Debug, Clone)]
-pub struct SsaBlock {
-    pub instructions: Vec<SsaIrInstruction>,
-    pub predecessors: Vec<usize>,
-    pub true_successor: usize,
-    pub false_successor: Option<usize>,
-    pub idom: Option<usize>,
-    pub dom_children: Vec<usize>,
-    pub dom_frontier: HashSet<usize>,
-}
-
-impl SsaBlock {
-    pub fn new(index: usize) -> Self {
-        Self {
-            instructions: Vec::new(),
-            predecessors: Vec::new(),
-            true_successor: 0, // Default to 0, should be set properly
-            false_successor: None,
-            idom: None,
-            dom_children: Vec::new(),
-            dom_frontier: HashSet::new(),
-        }
-    }
-
-    // Helper method to get all successors
-    pub fn get_successors(&self) -> Vec<usize> {
-        let mut successors = vec![self.true_successor];
-        if let Some(false_succ) = self.false_successor {
-            successors.push(false_succ);
-        }
-        successors
-    }
-}
+use petgraph::graph::DiGraph;
+use crate::cfg_v2::types::*;
 
 #[derive(Debug, Clone)]
 pub struct SsaProgram {
-    pub blocks: HashMap<usize, SsaBlock>,
-    pub entry_block: usize,
-    pub method_name: String,
+    pub graph: DiGraph<SsaBasicBlock, CfgEdgeType>,
+    pub main_entry: usize,    // NodeIndex for `main` entry block
+    pub globals_entry: usize, // NodeIndex for global variable definitions block, linked to main entrypoint
+    pub method_entries: HashMap<String, usize>, // mapping method name to entry block's NodeIndex, for non-main methods
 }
 
-impl SsaProgram {
-    pub fn new(entry_block: usize, method_name: String) -> Self {
-        Self {
-            blocks: HashMap::new(),
-            entry_block,
-            method_name,
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct SsaBasicBlock {
+    pub method_name: Option<String>,
+    pub is_method_entry_block: bool,
+    pub instructions: Vec<SsaInstruction>,
+    pub conditional: Option<SsaVariable>,
+}
+
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct SsaVariable {
+    pub origin: CfgVarOrigin,
+    pub id: usize,  // Original id from CFG, representing scope/context
+    pub sequence_number: usize,  // New sequence number for SSA form
+    pub var_type: CfgVarType,
+}
+
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum SsaValue {
+    Variable(SsaVariable),
+    Literal(CfgLiteral),
+}
+
+// Reuse CfgLiteral directly since it doesn't need SSA-specific changes
+pub use crate::cfg_v2::types::CfgLiteral;
+
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub enum SsaInstruction {
+    // --- variables.rs ---
+    // Assemble
+    Assign {
+        dest: SsaVariable,
+        source: SsaValue,
+    },
+    ArrayRead {
+        dest: SsaVariable,
+        arr: SsaVariable,
+        index: SsaValue,
+    },
+    ArrayWrite {
+        arr: SsaVariable,
+        index: SsaValue,
+        value: SsaValue,
+    },
+    // AssembleGlobal
+    StringAssign {
+        dest: SsaVariable,
+        value: String,
+    },
+    VariableDef(SsaVariable),
+    ArrayDef {
+        arr: SsaVariable,
+        size: usize,
+    },
+    ArgumentDef {
+        var: SsaVariable,
+        arg_index: usize,
+    },
+    // --- operations.rs ---
+    BinaryOp {
+        dest: SsaVariable,
+        op: IrBinaryOperator,
+        left: SsaValue,
+        right: SsaValue,
+    },
+    Cast {
+        dest: SsaVariable,
+        source: SsaValue,
+    },
+    // --- functions.rs ---
+    MethodCall {
+        dest: Option<SsaVariable>,
+        method_name: String,
+        args: Vec<SsaValue>,
+    },
+    Return(Option<SsaValue>),
+    // --- SSA form ---
+    Phi {
+        dest: SsaVariable,
+        sources: Vec<(usize, SsaVariable)>, // Changed from HashMap to Vec of tuples
+    },
+    ControlDroppedError,
+}
+
+// Reuse IrBinaryOperator directly since it doesn't need SSA-specific changes
+pub use crate::ir::types::IrBinaryOperator;
+
+impl SsaInstruction {
+    pub fn to_defined_var(&self) -> SsaVariable {
+        match self {
+            SsaInstruction::VariableDef(ssa_variable) => ssa_variable.clone(),
+            SsaInstruction::ArrayDef { arr, .. } => arr.clone(),
+            SsaInstruction::ArgumentDef { var, .. } => var.clone(),
+            _ => panic!("to_defined_var called on an instruction that did not define a variable"),
         }
     }
 }
 
-#[derive(Debug, Clone)]
-pub enum SsaIrInstruction {
-    CfgInstruction(CfgIrInstruction),
-    Phi(SsaPhiInstruction),
+impl SsaBasicBlock {
+    pub fn filter_var_defs(
+        &self,
+    ) -> (
+        Vec<SsaVariable>,          // arg defs
+        Vec<SsaVariable>,          // var defs
+        Vec<(SsaVariable, usize)>, // array defs
+    ) {
+        let mut args = Vec::<(SsaVariable, usize)>::new();
+        let mut var_defs = Vec::<SsaVariable>::new();
+        let mut array_defs = Vec::<(SsaVariable, usize)>::new();
+        for inst in self.instructions.clone() {
+            match inst {
+                SsaInstruction::VariableDef(ssa_variable) => var_defs.push(ssa_variable),
+                SsaInstruction::ArrayDef { arr, size } => array_defs.push((arr, size)),
+                SsaInstruction::ArgumentDef { var, arg_index } => args.push((var, arg_index)),
+                _ => continue,
+            }
+        }
+
+        args.sort_by_key(|(_, idx)| *idx);
+        let arg_defs = args.into_iter().map(|(var, _)| var).collect();
+
+        (arg_defs, var_defs, array_defs)
+    }
+
+    pub fn block_label(&self, node_index: usize) -> String {
+        if let Some(name) = self.method_name.clone() {
+            return format!("{}_{}", name, node_index);
+        }
+        format!("block_{}", node_index)
+    }
+}
+
+impl SsaValue {
+    pub fn get_type(&self) -> CfgVarType {
+        match self {
+            SsaValue::Variable(ssa_variable) => ssa_variable.var_type.clone(),
+            SsaValue::Literal(cfg_literal) => cfg_literal.get_type(),
+        }
+    }
 }

@@ -3,495 +3,745 @@ use petgraph::graph::{DiGraph, NodeIndex};
 use petgraph::algo::dominators::simple_fast;
 
 use crate::cfg::builder::CfgBuilder;
-use crate::cfg::types::{CfgBlock, CfgIrInstruction, CfgIrVariable, CfgIrValue};
-use crate::ssa::types::{SsaBlock, SsaProgram, SsaVariable, SsaIrInstruction, SsaPhiInstruction, DominatorInfo};
+use crate::cfg::types::*;
+use crate::ssa::types::*;
+use crate::cfg_v2::types::*;
+
+/// Tracks the version stack for a variable during SSA conversion
+struct VersionStack {
+    /// The current version number
+    current_version: usize,
+    /// Stack of versions for this variable
+    versions: Vec<usize>,
+}
+
+impl VersionStack {
+    fn new() -> Self {
+        Self {
+            current_version: 0,
+            versions: Vec::new(),
+        }
+    }
+
+    /// Push the current version onto the stack and increment it
+    fn push(&mut self) {
+        self.versions.push(self.current_version);
+        self.current_version += 1;
+    }
+
+    /// Pop the most recent version from the stack
+    fn pop(&mut self) -> Option<usize> {
+        self.versions.pop()
+    }
+
+    /// Get the current version
+    fn current(&self) -> usize {
+        self.current_version
+    }
+}
 
 pub struct SsaConstructor {
-    cfg_blocks: BTreeMap<usize, CfgBlock>,
-    entry_block: usize,
-    method_name: String,
-    defs: HashMap<usize, HashSet<String>>,
-    variables: HashMap<String, IrVarType>,
+    cfg: ControlFlowGraph,
+    // Track variable versions during conversion
+    var_versions: HashMap<CfgVariable, VersionStack>, // Maps variable to its version stack
+    // Track which variables are defined in which blocks
+    def_blocks: HashMap<usize, HashSet<CfgVariable>>, // Maps block index to set of variables defined in it
 }
 
 impl SsaConstructor {
-    pub fn new(cfg_blocks: BTreeMap<usize, CfgBlock>, entry_block: usize, method_name: String) -> Self {
-        let mut constructor = Self {
-            cfg_blocks,
-            entry_block,
-            method_name,
-            defs: HashMap::new(),
-            variables: HashMap::new(),
-        };
-        
-        constructor.analyze_variable_definitions();
-        
-        constructor
+    pub fn new(cfg: ControlFlowGraph) -> Self {
+        Self {
+            cfg,
+            var_versions: HashMap::new(),
+            def_blocks: HashMap::new(),
+        }
+    }
+
+    pub fn to_ssa(&mut self) -> SsaProgram {
+        // Step 1: Analyze variable definitions to build def_blocks
+        self.analyze_variable_definitions();
+
+        // Step 2: Create initial SSA program structure
+        let mut ssa_program = self.create_initial_program();
+
+        // Step 3: Compute dominance information for each method
+        let dominators = self.compute_dominance_tree(&ssa_program);
+
+        // Step 4: Place phi nodes
+        self.place_phi_nodes(&mut ssa_program, &dominators);
+
+        // Step 5: Rename variables
+        self.rename_variables(&mut ssa_program, &dominators);
+
+        ssa_program
     }
 
     fn analyze_variable_definitions(&mut self) {
-        for (block_idx, block) in &self.cfg_blocks {
+        // First analyze the globals entry block
+        let globals_block = &self.cfg.graph[NodeIndex::new(self.cfg.globals_entry)];
+        let mut globals_defs = HashSet::new();
+        
+        // Analyze each instruction in globals block to find variable definitions
+        for inst in &globals_block.instructions {
+            let def_var = match inst {
+                // Direct variable definitions
+                CfgInstruction::VariableDef(var) => Some(var.clone()),
+                CfgInstruction::ArrayDef { arr, .. } => Some(arr.clone()),
+                CfgInstruction::ArgumentDef { var, .. } => Some(var.clone()),
+                
+                // Operations that define variables
+                CfgInstruction::Assign { dest, .. } => Some(dest.clone()),
+                CfgInstruction::ArrayRead { dest, .. } => Some(dest.clone()),
+                CfgInstruction::BinaryOp { dest, .. } => Some(dest.clone()),
+                CfgInstruction::Cast { dest, .. } => Some(dest.clone()),
+                CfgInstruction::MethodCall { dest, .. } => dest.clone(),
+                CfgInstruction::StringAssign { dest, .. } => Some(dest.clone()),
+                
+                // Instructions that don't define variables
+                CfgInstruction::ArrayWrite { .. } |
+                CfgInstruction::Return(_) |
+                CfgInstruction::ControlDroppedError => None,
+            };
+            
+            if let Some(var) = def_var {
+                globals_defs.insert(var.clone());
+                // Initialize version stack if not already set
+                self.var_versions.entry(var).or_insert(VersionStack::new());
+            }
+        }
+        
+        if !globals_defs.is_empty() {
+            self.def_blocks.insert(self.cfg.globals_entry, globals_defs);
+        }
+
+        // For each block in the CFG
+        for (block_idx, block) in self.cfg.graph.node_indices().map(|idx| (idx.index(), &self.cfg.graph[idx])) {
+            // Skip globals entry block as we've already processed it
+            if block_idx == self.cfg.globals_entry {
+                continue;
+            }
+            
             let mut block_defs = HashSet::new();
             
-            for instruction in &block.instructions {
-                match instruction {
-                    CfgIrInstruction::Assign(assign) => {
-                        block_defs.insert(assign.dest.name.clone());
-                        self.variables.insert(assign.dest.name.clone(), assign.dest.var_type.clone());
-                    }
-                    CfgIrInstruction::AllocVariable(alloc) => {
-                        block_defs.insert(alloc.variable.name.clone());
-                        self.variables.insert(alloc.variable.name.clone(), alloc.variable.var_type.clone());
-                    }
-                    CfgIrInstruction::AllocateArgument(alloc) => {
-                        block_defs.insert(alloc.dest.name.clone());
-                        self.variables.insert(alloc.dest.name.clone(), alloc.dest.var_type.clone());
-                    }
-                    CfgIrInstruction::ArrayRead(read) => {
-                        block_defs.insert(read.dest.name.clone());
-                        self.variables.insert(read.dest.name.clone(), read.dest.var_type.clone());
-                    }
-                    CfgIrInstruction::Call(call) => {
-                        if let Some(dest) = &call.dest {
-                            block_defs.insert(dest.name.clone());
-                            self.variables.insert(dest.name.clone(), dest.var_type.clone());
-                        }
-                    }
-                    _ => {} // other instructions don't define variables?
+            // Analyze each instruction to find variable definitions
+            for inst in &block.instructions {
+                let def_var = match inst {
+                    // Direct variable definitions
+                    CfgInstruction::VariableDef(var) => Some(var.clone()),
+                    CfgInstruction::ArrayDef { arr, .. } => Some(arr.clone()),
+                    CfgInstruction::ArgumentDef { var, .. } => Some(var.clone()),
+                    
+                    // Operations that define variables
+                    CfgInstruction::Assign { dest, .. } => Some(dest.clone()),
+                    CfgInstruction::ArrayRead { dest, .. } => Some(dest.clone()),
+                    CfgInstruction::BinaryOp { dest, .. } => Some(dest.clone()),
+                    CfgInstruction::Cast { dest, .. } => Some(dest.clone()),
+                    CfgInstruction::MethodCall { dest, .. } => dest.clone(),
+                    CfgInstruction::StringAssign { dest, .. } => Some(dest.clone()),
+                    
+                    // Instructions that don't define variables
+                    CfgInstruction::ArrayWrite { .. } |
+                    CfgInstruction::Return(_) |
+                    CfgInstruction::ControlDroppedError => None,
+                };
+                
+                if let Some(var) = def_var {
+                    block_defs.insert(var.clone());
+                    // Initialize version stack if not already set
+                    self.var_versions.entry(var).or_insert(VersionStack::new());
                 }
             }
             
             if !block_defs.is_empty() {
-                self.defs.insert(*block_idx, block_defs);
+                self.def_blocks.insert(block_idx, block_defs);
             }
         }
     }
 
-    pub fn from_cfg_builder(cfg_builder: &CfgBuilder) -> Result<HashMap<String, SsaProgram>, String> {
-        let mut ssa_programs = HashMap::new();
+    fn create_initial_program(&self) -> SsaProgram {
+        // Create a new SSA program with the same structure as the CFG
+        let mut ssa_program = SsaProgram {
+            graph: DiGraph::new(),
+            main_entry: self.cfg.main_entry,
+            globals_entry: self.cfg.globals_entry,
+            method_entries: self.cfg.method_entries.clone(),
+        };
+
+        // First, create all the blocks in the SSA program
+        let mut block_mapping = HashMap::new(); // Maps CFG block indices to SSA block indices
+        for (cfg_idx, cfg_block) in self.cfg.graph.node_indices().map(|idx| (idx.index(), &self.cfg.graph[idx])) {
+            // Convert CFG block to SSA block
+            let ssa_block = SsaBasicBlock {
+                method_name: cfg_block.method_name.clone(),
+                is_method_entry_block: cfg_block.is_method_entry_block,
+                instructions: Vec::new(), // Will be populated with converted instructions
+                conditional: cfg_block.conditional.clone().map(|var| SsaVariable {
+                    origin: var.origin,
+                    id: var.id,
+                    sequence_number: 0, // Initial version, will be updated during renaming
+                    var_type: var.var_type,
+                }),
+            };
+            
+            // Add block to SSA program and store the mapping
+            let ssa_idx = ssa_program.graph.add_node(ssa_block);
+            block_mapping.insert(cfg_idx, ssa_idx.index());
+        }
+
+        // Then, convert all instructions in each block
+        for (cfg_idx, cfg_block) in self.cfg.graph.node_indices().map(|idx| (idx.index(), &self.cfg.graph[idx])) {
+            let ssa_idx = NodeIndex::new(block_mapping[&cfg_idx]);
+            let ssa_block = &mut ssa_program.graph[ssa_idx];
+            
+            // Convert each instruction to its SSA form
+            for inst in &cfg_block.instructions {
+                let ssa_inst = match inst {
+                    CfgInstruction::Assign { dest, source } => SsaInstruction::Assign {
+                        dest: SsaVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            sequence_number: 0, // Initial version
+                            var_type: dest.var_type.clone(),
+                        },
+                        source: match source {
+                            CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                sequence_number: 0, // Initial version
+                                var_type: var.var_type.clone(),
+                            }),
+                            CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
+                        },
+                    },
+                    CfgInstruction::ArrayRead { dest, arr, index } => SsaInstruction::ArrayRead {
+                        dest: SsaVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            sequence_number: 0,
+                            var_type: dest.var_type.clone(),
+                        },
+                        arr: SsaVariable {
+                            origin: arr.origin.clone(),
+                            id: arr.id,
+                            sequence_number: 0,
+                            var_type: arr.var_type.clone(),
+                        },
+                        index: match index {
+                            CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                sequence_number: 0,
+                                var_type: var.var_type.clone(),
+                            }),
+                            CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
+                        },
+                    },
+                    CfgInstruction::ArrayWrite { arr, index, value } => SsaInstruction::ArrayWrite {
+                        arr: SsaVariable {
+                            origin: arr.origin.clone(),
+                            id: arr.id,
+                            sequence_number: 0,
+                            var_type: arr.var_type.clone(),
+                        },
+                        index: match index {
+                            CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                sequence_number: 0,
+                                var_type: var.var_type.clone(),
+                            }),
+                            CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
+                        },
+                        value: match value {
+                            CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                sequence_number: 0,
+                                var_type: var.var_type.clone(),
+                            }),
+                            CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
+                        },
+                    },
+                    CfgInstruction::StringAssign { dest, value } => SsaInstruction::StringAssign {
+                        dest: SsaVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            sequence_number: 0,
+                            var_type: dest.var_type.clone(),
+                        },
+                        value: value.clone(),
+                    },
+                    CfgInstruction::VariableDef(var) => SsaInstruction::VariableDef(SsaVariable {
+                        origin: var.origin.clone(),
+                        id: var.id,
+                        sequence_number: 0,
+                        var_type: var.var_type.clone(),
+                    }),
+                    CfgInstruction::ArrayDef { arr, size } => SsaInstruction::ArrayDef {
+                        arr: SsaVariable {
+                            origin: arr.origin.clone(),
+                            id: arr.id,
+                            sequence_number: 0,
+                            var_type: arr.var_type.clone(),
+                        },
+                        size: *size,
+                    },
+                    CfgInstruction::ArgumentDef { var, arg_index } => SsaInstruction::ArgumentDef {
+                        var: SsaVariable {
+                            origin: var.origin.clone(),
+                            id: var.id,
+                            sequence_number: 0,
+                            var_type: var.var_type.clone(),
+                        },
+                        arg_index: *arg_index,
+                    },
+                    CfgInstruction::BinaryOp { dest, op, left, right } => SsaInstruction::BinaryOp {
+                        dest: SsaVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            sequence_number: 0,
+                            var_type: dest.var_type.clone(),
+                        },
+                        op: op.clone(),
+                        left: match left {
+                            CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                sequence_number: 0,
+                                var_type: var.var_type.clone(),
+                            }),
+                            CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
+                        },
+                        right: match right {
+                            CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                sequence_number: 0,
+                                var_type: var.var_type.clone(),
+                            }),
+                            CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
+                        },
+                    },
+                    CfgInstruction::Cast { dest, source } => SsaInstruction::Cast {
+                        dest: SsaVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            sequence_number: 0,
+                            var_type: dest.var_type.clone(),
+                        },
+                        source: match source {
+                            CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                sequence_number: 0,
+                                var_type: var.var_type.clone(),
+                            }),
+                            CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
+                        },
+                    },
+                    CfgInstruction::MethodCall { dest, method_name, args } => SsaInstruction::MethodCall {
+                        dest: dest.clone().map(|var| SsaVariable {
+                            origin: var.origin,
+                            id: var.id,
+                            sequence_number: 0,
+                            var_type: var.var_type,
+                        }),
+                        method_name: method_name.clone(),
+                        args: args.iter().map(|arg| match arg {
+                            CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                sequence_number: 0,
+                                var_type: var.var_type.clone(),
+                            }),
+                            CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
+                        }).collect(),
+                    },
+                    CfgInstruction::Return(value) => SsaInstruction::Return(value.clone().map(|v| match v {
+                        CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
+                            origin: var.origin,
+                            id: var.id,
+                            sequence_number: 0,
+                            var_type: var.var_type,
+                        }),
+                        CfgValue::Literal(lit) => SsaValue::Literal(lit),
+                    })),
+                    CfgInstruction::ControlDroppedError => SsaInstruction::ControlDroppedError,
+                };
+                ssa_block.instructions.push(ssa_inst);
+            }
+        }
+
+        // Finally, copy all edges from the CFG to the SSA program
+        for edge in self.cfg.graph.edge_indices() {
+            let (source, target) = self.cfg.graph.edge_endpoints(edge).unwrap();
+            let edge_weight = self.cfg.graph[edge].clone();
+            ssa_program.graph.add_edge(
+                NodeIndex::new(block_mapping[&source.index()]),
+                NodeIndex::new(block_mapping[&target.index()]),
+                edge_weight,
+            );
+        }
+
+        ssa_program
+    }
+
+    fn compute_dominance_tree(&self, ssa_program: &SsaProgram) -> HashMap<String, petgraph::algo::dominators::Dominators<NodeIndex>> {
+        let mut method_dominators = HashMap::new();
         
-        // Group blocks by method
-        let mut method_blocks: HashMap<String, BTreeMap<usize, CfgBlock>> = HashMap::new();
-        for (index, block) in &cfg_builder.processed_blocks {
-            let method_name = block.method_name.clone();
-            method_blocks.entry(method_name.clone())
-                .or_insert_with(BTreeMap::new)
-                .insert(*index, block.clone());
-        }
-
-        // Process each method
-        for (method_name, blocks) in method_blocks {
-            // Find entry block for this method
-            let entry_block = blocks.iter()
-                .find(|(_, block)| block.method_name == method_name)
-                .map(|(index, _)| *index)
-                .ok_or_else(|| format!("no entry block in method {}", method_name))?;
-
-            // Create SSA constructor for this method
-            let constructor = SsaConstructor::new(blocks, entry_block, method_name.clone());
-            
-            // Create SSA program
-            let mut ssa_program = SsaProgram::new(entry_block, method_name.clone());
-            
-            // Step 1: Compute dominator tree
-            let (graph, dominators) = constructor.compute_dominance_tree(cfg_builder);
-            
-            // Populate SSA blocks with control flow and dominance information
-            for (block_idx, cfg_block) in &constructor.cfg_blocks {
-                let mut ssa_block = SsaBlock::new(*block_idx);
-                
-                // Copy instructions from CFG block
-                for instr in &cfg_block.instructions {
-                    ssa_block.instructions.push(SsaIrInstruction::CfgInstruction(instr.clone()));
-                }
-                
-                // Set successors from CFG block
-                ssa_block.true_successor = cfg_block.next_true_block_index;
-                ssa_block.false_successor = cfg_block.next_false_block_index;
-                
-                // Set predecessors by finding blocks that have this block as a successor
-                for (pred_idx, pred_block) in &constructor.cfg_blocks {
-                    if pred_block.next_true_block_index == *block_idx || 
-                       pred_block.next_false_block_index == Some(*block_idx) {
-                        ssa_block.predecessors.push(*pred_idx);
-                    }
-                }
-                
-                // Set immediate dominator
-                if *block_idx != entry_block {
-                    let node_idx = graph.node_indices()
-                        .find(|&i| graph[i] == *block_idx)
-                        .ok_or_else(|| format!("Node not found for block {}", block_idx))?;
-                    
-                    if let Some(idom) = dominators.immediate_dominator(node_idx) {
-                        ssa_block.idom = Some(graph[idom]);
-                    }
-                }
-                
-                // Set dominance frontier
-                let node_idx = graph.node_indices()
-                    .find(|&i| graph[i] == *block_idx)
-                    .ok_or_else(|| format!("Node not found for block {}", block_idx))?;
-                
-                let df = constructor.compute_iterated_dominance_frontier(&dominators, &graph, node_idx);
-                ssa_block.dom_frontier = df.iter().map(|&n| graph[n]).collect();
-                
-                // Add block to SSA program
-                ssa_program.blocks.insert(*block_idx, ssa_block);
+        // Compute dominators for main method
+        let main_dominators = simple_fast(&ssa_program.graph, NodeIndex::new(ssa_program.main_entry));
+        println!("Main dominators:");
+        for node in ssa_program.graph.node_indices() {
+            if let Some(doms) = main_dominators.dominators(node) {
+                println!("Node {} is dominated by: {:?}", node.index(), doms.collect::<Vec<_>>());
             }
-            
-            // Set dominator children after all blocks are created
-            for (block_idx, block) in &ssa_program.blocks {
-                if let Some(idom) = block.idom {
-                    if let Some(idom_block) = ssa_program.blocks.get_mut(&idom) {
-                        idom_block.dom_children.push(*block_idx);
-                    }
+        }
+        method_dominators.insert("main".to_string(), main_dominators);
+        
+        // Compute dominators for each other method
+        for (method_name, entry_block) in &ssa_program.method_entries {
+            let dominators = simple_fast(&ssa_program.graph, NodeIndex::new(*entry_block));
+            println!("Method {} dominators:", method_name);
+            for node in ssa_program.graph.node_indices() {
+                if let Some(doms) = dominators.dominators(node) {
+                    println!("Node {} is dominated by: {:?}", node.index(), doms.collect::<Vec<_>>());
                 }
             }
-            
-            // Step 2: Place phi nodes
-            constructor.place_phi_nodes(&mut ssa_program, &graph, &dominators)?;
-            
-            // Step 3: Rename variables
-            constructor.rename_variables(&mut ssa_program)?;
-            
-            ssa_programs.insert(method_name, ssa_program);
+            method_dominators.insert(method_name.clone(), dominators);
         }
-
-        Ok(ssa_programs)
+        
+        method_dominators
     }
 
     fn place_phi_nodes(
-        &self,
+        &mut self,
         ssa_program: &mut SsaProgram,
-        graph: &DiGraph<usize, ()>,
-        dominators: &petgraph::algo::dominators::Dominators<NodeIndex>,
-    ) -> Result<(), String> {
-        for var in self.variables.keys() {
-            let def_blocks: Vec<usize> = self.defs.iter()
-                .filter(|(_, vars)| vars.contains(var))
-                .map(|(block, _)| *block)
-                .collect();
-
-            let mut phi_blocks = HashSet::new();
-            for &def_block in &def_blocks {
-                // Use the stored dominance frontier instead of recomputing it
-                if let Some(block) = ssa_program.blocks.get(&def_block) {
-                    phi_blocks.extend(&block.dom_frontier);
-                }
-            }
-
-            for &block_idx in &phi_blocks {
-                let var_type = self.variables.get(var)
-                    .ok_or_else(|| format!("Type not found for variable {}", var))?;
-                
-                let phi = SsaPhiInstruction {
-                    dest: CfgIrVariable {
-                        name: var.clone(),
-                        var_type: var_type.clone(),
-                    },
-                    sources: HashMap::new(),
-                };
-                
-                if let Some(block) = ssa_program.blocks.get_mut(&block_idx) {
-                    block.instructions.insert(0, SsaIrInstruction::Phi(phi));
-                }
-            }
-        }
-
-        Ok(())
-    }
-
-    fn rename_variables(&self, ssa_program: &mut SsaProgram) -> Result<(), String> {
-        // TODO: Implement variable renaming (done, needs to be tested)
-        // 1. Traverse dominator tree in DFS order
-        // 2. Maintain stack for variable versions
-        // 3. Rename variables in each block
-        // 4. Populate phi node sources
-        
-        // Track current version of each variable
-        let mut var_versions: HashMap<String, usize> = HashMap::new();
-        // Stack of variable versions for each variable
-        let mut var_stacks: HashMap<String, Vec<usize>> = HashMap::new();
-        // Track versions at block entry and exit
-        let mut block_entry_versions: HashMap<usize, HashMap<String, usize>> = HashMap::new();
-        let mut block_exit_versions: HashMap<usize, HashMap<String, usize>> = HashMap::new();
-        
-        // Initialize stacks and versions only for variables that are actually defined
-        let mut defined_vars = HashSet::new();
-        for (_, vars) in &self.defs {
-            defined_vars.extend(vars);
-        }
-        
-        for var in defined_vars {
-            var_stacks.insert(var.clone(), Vec::new());
-            // Initialize version to 0 for variables defined in entry block
-            if let Some(entry_defs) = self.defs.get(&self.entry_block) {
-                if entry_defs.contains(&var) {
-                    var_versions.insert(var.clone(), 0);
-                }
-            }
-        }
-        
-        // Helper function to get next version number for a variable
-        let mut get_next_version = |var: &str| -> usize {
-            if !defined_vars.contains(var) {
-                return 0; // Return 0 for undefined variables
-            }
-            let version = var_versions.entry(var.to_string())
-                .and_modify(|v| *v += 1)
-                .or_insert(0);
-            *version
-        };
-        
-        // Helper function to rename a variable
-        let rename_var = |var: &str, version: usize| -> String {
-            format!("{}_{}", var, version)
-        };
-        
-        // Helper function to rename a value (variable or literal)
-        let rename_value = |value: &CfgIrValue, var_versions: &HashMap<String, usize>| -> CfgIrValue {
-            match value {
-                CfgIrValue::Variable(var) => {
-                    let version = var_versions.get(&var.name)
-                        .copied()
-                        .unwrap_or(0);
-                    CfgIrValue::Variable(CfgIrVariable {
-                        name: rename_var(&var.name, version),
-                        var_type: var.var_type.clone(),
-                    })
-                }
-                CfgIrValue::Literal(lit) => CfgIrValue::Literal(lit.clone()),
-            }
-        };
-        
-        // Helper function to process a block
-        let mut process_block = |block_idx: usize, block: &mut SsaBlock| -> Result<(), String> {
-            // Store current versions at block entry
-            let mut entry_versions = HashMap::new();
-            for (var, version) in &var_versions {
-                entry_versions.insert(var.clone(), *version);
-            }
-            block_entry_versions.insert(block_idx, entry_versions);
+        dominators: &HashMap<String, petgraph::algo::dominators::Dominators<NodeIndex>>,
+    ) {
+        // For each block that defines variables
+        for (def_block_idx, vars) in &self.def_blocks {
+            // Get the method name for this block
+            let method_name = self.cfg.graph[NodeIndex::new(*def_block_idx)]
+                .method_name
+                .clone()
+                .unwrap_or_else(|| "main".to_string());
             
-            // Process phi nodes first
-            for instruction in &mut block.instructions {
-                if let SsaIrInstruction::Phi(phi) = instruction {
-                    // Get next version for the destination
-                    let version = get_next_version(&phi.dest.name);
-                    let new_name = rename_var(&phi.dest.name, version);
+            if let Some(method_dominators) = dominators.get(&method_name) {
+                // Compute frontier for this block
+                let frontier = self.compute_iterated_dominance_frontier(
+                    method_dominators,
+                    &ssa_program.graph,
+                    NodeIndex::new(*def_block_idx)
+                );
+                
+                println!("\nDominance frontier for block {}:", def_block_idx);
+                println!("Variables defined in this block: {:?}", vars);
+                println!("Frontier blocks: {:?}", frontier.iter().map(|n| n.index()).collect::<Vec<_>>());
+                
+                // For each block in the frontier
+                for frontier_block in frontier {
+                    let frontier_idx = frontier_block.index();
                     
-                    // Push version onto stack
-                    var_stacks.get_mut(&phi.dest.name)
-                        .ok_or_else(|| format!("No stack found for variable {}", phi.dest.name))?
-                        .push(version);
+                    // Skip the seed block
+                    if frontier_idx == *def_block_idx {
+                        println!("Skipping seed block {} in its own frontier", frontier_idx);
+                        continue;
+                    }
                     
-                    // Update phi destination
-                    phi.dest.name = new_name;
-                }
-            }
-            
-            // Process regular instructions
-            for instruction in &mut block.instructions {
-                match instruction {
-                    SsaIrInstruction::CfgInstruction(cfg_inst) => {
-                        match cfg_inst {
-                            CfgIrInstruction::Assign(assign) => {
-                                // Rename source
-                                assign.source = rename_value(&assign.source, &var_versions);
-                                
-                                // Get next version for destination
-                                let version = get_next_version(&assign.dest.name);
-                                let new_name = rename_var(&assign.dest.name, version);
-                                
-                                // Push version onto stack
-                                var_stacks.get_mut(&assign.dest.name)
-                                    .ok_or_else(|| format!("No stack found for variable {}", assign.dest.name))?
-                                    .push(version);
-                                
-                                // Update destination
-                                assign.dest.name = new_name;
-                            }
-                            CfgIrInstruction::ArrayRead(read) => {
-                                // Rename index
-                                read.index = rename_value(&read.index, &var_versions);
-                                
-                                // Get next version for destination
-                                let version = get_next_version(&read.dest.name);
-                                let new_name = rename_var(&read.dest.name, version);
-                                
-                                // Push version onto stack
-                                var_stacks.get_mut(&read.dest.name)
-                                    .ok_or_else(|| format!("No stack found for variable {}", read.dest.name))?
-                                    .push(version);
-                                
-                                // Update destination
-                                read.dest.name = new_name;
-                            }
-                            CfgIrInstruction::ArrayWrite(write) => {
-                                // Rename index and value
-                                write.index = rename_value(&write.index, &var_versions);
-                                write.value = rename_value(&write.value, &var_versions);
-                            }
-                            CfgIrInstruction::BinaryOp(bin_op) => {
-                                // Rename operands
-                                bin_op.left = rename_value(&bin_op.left, &var_versions);
-                                bin_op.right = rename_value(&bin_op.right, &var_versions);
-                                
-                                // Get next version for destination
-                                let version = get_next_version(&bin_op.dest.name);
-                                let new_name = rename_var(&bin_op.dest.name, version);
-                                
-                                // Push version onto stack
-                                var_stacks.get_mut(&bin_op.dest.name)
-                                    .ok_or_else(|| format!("No stack found for variable {}", bin_op.dest.name))?
-                                    .push(version);
-                                
-                                // Update destination
-                                bin_op.dest.name = new_name;
-                            }
-                            CfgIrInstruction::Call(call) => {
-                                // Rename arguments
-                                for arg in &mut call.args {
-                                    *arg = rename_value(arg, &var_versions);
+                    // Get the frontier block
+                    if let Some(block) = ssa_program.graph.node_weight_mut(frontier_block) {
+                        // For each variable defined in the current block
+                        for var in vars {
+                            // Check if a phi node for this variable already exists
+                            let phi_exists = block.instructions.iter().any(|inst| {
+                                if let SsaInstruction::Phi { dest, .. } = inst {
+                                    // Compare all relevant fields to ensure proper value comparison
+                                    dest.origin == var.origin && 
+                                    dest.id == var.id && 
+                                    dest.var_type == var.var_type
+                                } else {
+                                    false
                                 }
-                                
-                                // Rename destination if it exists
-                                if let Some(dest) = &mut call.dest {
-                                    let version = get_next_version(&dest.name);
-                                    let new_name = rename_var(&dest.name, version);
-                                    
-                                    // Push version onto stack
-                                    var_stacks.get_mut(&dest.name)
-                                        .ok_or_else(|| format!("No stack found for variable {}", dest.name))?
-                                        .push(version);
-                                    
-                                    // Update destination
-                                    dest.name = new_name;
-                                }
-                            }
-                            _ => {} // Other instructions don't need renaming
-                        }
-                    }
-                    SsaIrInstruction::Phi(phi) => {
-                        // Phi nodes were already processed above
-                    }
-                }
-            }
-            
-            // Store current versions at block exit
-            let mut exit_versions = HashMap::new();
-            for (var, version) in &var_versions {
-                exit_versions.insert(var.clone(), *version);
-            }
-            block_exit_versions.insert(block_idx, exit_versions);
-            
-            Ok(())
-        };
-        
-        // Helper function to restore versions when leaving a block
-        let restore_versions = |block_idx: usize, var_stacks: &mut HashMap<String, Vec<usize>>, var_versions: &mut HashMap<String, usize>| -> Result<(), String> {
-            if let Some(block_versions) = block_entry_versions.get(&block_idx) {
-                for (var, version) in block_versions {
-                    // Pop all versions newer than the block entry version
-                    while let Some(stack_version) = var_stacks.get_mut(var).and_then(|stack| stack.last().copied()) {
-                        if stack_version > *version {
-                            var_stacks.get_mut(var).unwrap().pop();
-                        } else {
-                            break;
-                        }
-                    }
-                    // Restore the version
-                    var_versions.insert(var.clone(), *version);
-                }
-            }
-            Ok(())
-        };
-        
-        // Process blocks in DFS order of dominator tree
-        let mut visited = HashSet::new();
-        let mut stack = Vec::new();
-        stack.push((self.entry_block, false)); // (block_idx, processed)
-        
-        while let Some((block_idx, processed)) = stack.pop() {
-            if processed {
-                // We're leaving this block, but only restore versions if we're backtracking
-                // in the dominator tree (i.e., moving to a block that doesn't dominate this one)
-                if let Some(block) = ssa_program.blocks.get(&block_idx) {
-                    if let Some(idom) = block.idom {
-                        // Only restore if we're not moving to our immediate dominator
-                        if stack.last().map(|(next, _)| *next != idom).unwrap_or(true) {
-                            restore_versions(block_idx, &mut var_stacks, &mut var_versions)?;
-                        }
-                    } else {
-                        // No dominator, so we're at the root - restore versions
-                        restore_versions(block_idx, &mut var_stacks, &mut var_versions)?;
-                    }
-                }
-                continue;
-            }
-            
-            if visited.contains(&block_idx) {
-                continue;
-            }
-            visited.insert(block_idx);
-            
-            // Mark as processed and push back onto stack
-            stack.push((block_idx, true));
-            
-            // Process the block
-            if let Some(block) = ssa_program.blocks.get_mut(&block_idx) {
-                process_block(block_idx, block)?;
-                
-                // Add successors to stack in reverse order to maintain DFS
-                if let Some(false_succ) = block.false_successor {
-                    stack.push((false_succ, false));
-                }
-                stack.push((block.true_successor, false));
-            }
-        }
-        
-        // Fill in phi node sources
-        for (block_idx, block) in &mut ssa_program.blocks {
-            for instruction in &mut block.instructions {
-                if let SsaIrInstruction::Phi(phi) = instruction {
-                    // Clear existing sources
-                    phi.sources.clear();
-                    
-                    // Get base variable name (without version number)
-                    let base_var_name = phi.dest.name.split('_').next()
-                        .ok_or_else(|| format!("Invalid variable name format: {}", phi.dest.name))?;
-                    
-                    // Collect all predecessors (control flow and dominance)
-                    let mut all_predecessors = HashSet::new();
-                    all_predecessors.extend(&block.predecessors);
-                    all_predecessors.extend(&block.true_parent_blocks);
-                    all_predecessors.extend(&block.false_parent_blocks);
-                    
-                    // For each predecessor, add the version of the variable at the end of that block
-                    for &pred_idx in &all_predecessors {
-                        if let Some(pred_versions) = block_exit_versions.get(&pred_idx) {
-                            // Look up version using base variable name
-                            if let Some(version) = pred_versions.get(base_var_name) {
-                                let source_var = CfgIrVariable {
-                                    name: rename_var(base_var_name, *version),
-                                    var_type: phi.dest.var_type.clone(),
+                            });
+                            
+                            if !phi_exists {
+                                println!("Adding phi node for variable {:?} in block {}", var, frontier_idx);
+                                // Create SSA variable with initial sequence number 0
+                                let ssa_var = SsaVariable {
+                                    origin: var.origin.clone(),
+                                    id: var.id,
+                                    sequence_number: 0, // Will be updated during renaming
+                                    var_type: var.var_type.clone(),
                                 };
-                                phi.sources.insert(pred_idx, source_var);
+                                
+                                // Create phi instruction with empty sources map
+                                let phi = SsaInstruction::Phi {
+                                    dest: ssa_var,
+                                    sources: Vec::new(), // Will be populated during renaming
+                                };
+                                
+                                // Add phi node at the start of the block
+                                block.instructions.insert(0, phi);
                             }
                         }
                     }
                 }
             }
         }
-        
-        Ok(())
     }
 
+    fn process_block(
+        &mut self,
+        block_idx: NodeIndex,
+        ssa_program: &mut SsaProgram,
+        dominators: &petgraph::algo::dominators::Dominators<NodeIndex>,
+        processed_blocks: &mut HashSet<NodeIndex>,  // Add set to track processed blocks
+    ) {
+        // Skip if we've already processed this block
+        if !processed_blocks.insert(block_idx) {
+            return;
+        }
+
+        let block = &mut ssa_program.graph[block_idx];
+        let mut defined_vars = Vec::new();
+
+        // a. Process phi nodes first
+        for inst in &mut block.instructions {
+            if let SsaInstruction::Phi { dest, .. } = inst {
+                // Get current version and push new one
+                let version_stack = self.var_versions.get_mut(&CfgVariable {
+                    origin: dest.origin.clone(),
+                    id: dest.id,
+                    var_type: dest.var_type.clone(),
+                }).unwrap();
+                let new_version = version_stack.current();
+                version_stack.push();
+                
+                // Update phi node destination with new version
+                dest.sequence_number = new_version;
+                defined_vars.push(CfgVariable {
+                    origin: dest.origin.clone(),
+                    id: dest.id,
+                    var_type: dest.var_type.clone(),
+                });
+            } else {
+                break; // Stop after processing all phi nodes
+            }
+        }
+
+        // b. Process all other instructions
+        for inst in &mut block.instructions {
+            match inst {
+                // Instructions that define variables
+                SsaInstruction::Assign { dest, .. } |
+                SsaInstruction::ArrayRead { dest, .. } |
+                SsaInstruction::BinaryOp { dest, .. } |
+                SsaInstruction::Cast { dest, .. } |
+                SsaInstruction::VariableDef(dest) |
+                SsaInstruction::ArrayDef { arr: dest, .. } |
+                SsaInstruction::ArgumentDef { var: dest, .. } => {
+                    let version_stack = self.var_versions.get_mut(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }).unwrap();
+                    let new_version = version_stack.current();
+                    version_stack.push();
+                    dest.sequence_number = new_version;
+                    defined_vars.push(CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    });
+                }
+                // Instructions that use variables
+                SsaInstruction::MethodCall { dest, args, .. } => {
+                    if let Some(dest) = dest {
+                        let version_stack = self.var_versions.get_mut(&CfgVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            var_type: dest.var_type.clone(),
+                        }).unwrap();
+                        let new_version = version_stack.current();
+                        version_stack.push();
+                        dest.sequence_number = new_version;
+                        defined_vars.push(CfgVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            var_type: dest.var_type.clone(),
+                        });
+                    }
+                    // Update argument versions
+                    for arg in args {
+                        if let SsaValue::Variable(var) = arg {
+                            let version_stack = self.var_versions.get(&CfgVariable {
+                                origin: var.origin.clone(),
+                                id: var.id,
+                                var_type: var.var_type.clone(),
+                            }).unwrap();
+                            var.sequence_number = version_stack.current();
+                        }
+                    }
+                }
+                SsaInstruction::ArrayWrite { arr, index, value } => {
+                    // Update array version
+                    let version_stack = self.var_versions.get(&CfgVariable {
+                        origin: arr.origin.clone(),
+                        id: arr.id,
+                        var_type: arr.var_type.clone(),
+                    }).unwrap();
+                    arr.sequence_number = version_stack.current();
+
+                    // Update index version if it's a variable
+                    if let SsaValue::Variable(var) = index {
+                        let version_stack = self.var_versions.get(&CfgVariable {
+                            origin: var.origin.clone(),
+                            id: var.id,
+                            var_type: var.var_type.clone(),
+                        }).unwrap();
+                        var.sequence_number = version_stack.current();
+                    }
+
+                    // Update value version if it's a variable
+                    if let SsaValue::Variable(var) = value {
+                        let version_stack = self.var_versions.get(&CfgVariable {
+                            origin: var.origin.clone(),
+                            id: var.id,
+                            var_type: var.var_type.clone(),
+                        }).unwrap();
+                        var.sequence_number = version_stack.current();
+                    }
+                }
+                _ => {} // Other instructions don't need version updates
+            }
+        }
+
+        // Handle conditional variable after processing all instructions
+        if let Some(cond_var) = &mut block.conditional {
+            // Use the current version of the variable
+            let version_stack = self.var_versions.get(&CfgVariable {
+                origin: cond_var.origin.clone(),
+                id: cond_var.id,
+                var_type: cond_var.var_type.clone(),
+            }).unwrap();
+            cond_var.sequence_number = version_stack.current();
+        }
+
+        // c. Update phi nodes in successor blocks
+        // First collect all successors to avoid double borrow
+        let successors: Vec<NodeIndex> = ssa_program.graph
+            .neighbors_directed(block_idx, petgraph::Direction::Outgoing)
+            .collect();
+        
+        println!("\nProcessing successors of block {}:", block_idx.index());
+        println!("Successors: {:?}", successors.iter().map(|n| n.index()).collect::<Vec<_>>());
+
+        // Then process each successor
+        for succ in successors {
+            let succ_block = &mut ssa_program.graph[succ];
+            println!("Checking phi nodes in block {}:", succ.index());
+                        
+            for inst in &mut succ_block.instructions {
+                if let SsaInstruction::Phi { dest, sources } = inst {
+                    println!("Found phi node for variable {} in block {}", dest, succ.index());
+                    println!("Current sources: {:?}", sources);
+                    
+                    // Add current version of the variable to phi node's sources
+                    if let Some(version_stack) = self.var_versions.get(&CfgVariable {
+                        origin: dest.origin.clone(),
+                        id: dest.id,
+                        var_type: dest.var_type.clone(),
+                    }) {
+                        let current_version = version_stack.current();
+                        let ssa_var = SsaVariable {
+                            origin: dest.origin.clone(),
+                            id: dest.id,
+                            sequence_number: current_version,
+                            var_type: dest.var_type.clone(),
+                        };
+                        // Add to sources as a tuple of (block_idx, variable)
+                        sources.push((block_idx.index(), ssa_var));
+                        println!("Added source to phi node in block {}: from block {} with version {}", 
+                            succ.index(), block_idx.index(), current_version);
+                        println!("Updated sources: {:?}", sources);
+                    }
+                } else {
+                    break; // Stop after processing all phi nodes
+                }
+            }
+        }
+
+        // d. Process children in dominator tree
+        // Find all blocks that have this block as their immediate dominator
+        for child in dominators.immediately_dominated_by(block_idx) {
+            println!("Block {} is a child of {} in dominator tree", child.index(), block_idx.index());
+            self.process_block(child, ssa_program, dominators, processed_blocks);
+        }
+
+        // e. Backtrack: pop version stacks for variables defined in this block
+        for var in defined_vars {
+            if let Some(version_stack) = self.var_versions.get_mut(&var) {
+                version_stack.pop();
+            }
+        }
+    }
+
+    fn rename_variables(
+        &mut self,
+        ssa_program: &mut SsaProgram,
+        dominators: &HashMap<String, petgraph::algo::dominators::Dominators<NodeIndex>>,
+    ) {
+        let mut processed_blocks = HashSet::new();
+        
+        // Process globals entry block first
+        let main_dominators = dominators.get("main").unwrap();
+        self.process_block(
+            NodeIndex::new(ssa_program.globals_entry),
+            ssa_program,
+            main_dominators,
+            &mut processed_blocks,
+        );
+
+        // Process main method
+        self.process_block(
+            NodeIndex::new(ssa_program.main_entry),
+            ssa_program,
+            main_dominators,
+            &mut processed_blocks,
+        );
+
+        // Collect method entries first to avoid double borrow
+        let method_entries: Vec<(String, usize)> = ssa_program.method_entries
+            .iter()
+            .map(|(name, block)| (name.clone(), *block))
+            .collect();
+
+        // Process other methods
+        for (method_name, entry_block) in method_entries {
+            if let Some(method_dominators) = dominators.get(&method_name) {
+                self.process_block(
+                    NodeIndex::new(entry_block),
+                    ssa_program,
+                    method_dominators,
+                    &mut processed_blocks,
+                );
+            }
+        }
+    }
+
+    /// Computes the iterated dominance frontier for a node n.
+    /// 
+    /// The dominance frontier DF(n) of a node n is the border of the CFG region dominated by n.
+    /// (To be precise, this is the set of nodes m such that n dominates an immediate predecessor of m but not m.)
+    /// 
+    /// The iterated dominance frontier DF^+(n) is the limit of the sequence:
+    /// DF^0(n) = {n},
+    /// DF^{i+1}(n) = DF({n} ∪ DF^i(n))
     fn compute_iterated_dominance_frontier(
         &self,
         dominators: &petgraph::algo::dominators::Dominators<NodeIndex>,
-        graph: &DiGraph<usize, ()>,
+        graph: &DiGraph<SsaBasicBlock, CfgEdgeType>,
         node: NodeIndex,
     ) -> HashSet<NodeIndex> {
         // Initialize DF^0(n) = {n}
@@ -509,25 +759,32 @@ impl SsaConstructor {
             
             // For each node in the current set
             for &n in &current_df {
-                // Get all successors of n
-                for succ in graph.neighbors_directed(n, petgraph::Direction::Outgoing) {
-                    // Check if n dominates any predecessor of succ but not succ itself
+                // For each node in the graph
+                for m in graph.node_indices() {
+                    // Check if n dominates any predecessor of m but not m itself
                     let mut has_dominated_pred = false;
-                    let mut dominates_succ = false;
                     
-                    // Check all predecessors of succ
-                    for pred in graph.neighbors_directed(succ, petgraph::Direction::Incoming) {
-                        if dominators.is_dominated_by(pred, n) {
-                            has_dominated_pred = true;
+                    // Check all predecessors of m in the CFG
+                    for pred in graph.neighbors_directed(m, petgraph::Direction::Incoming) {
+                        // Check if n dominates pred by seeing if pred's dominators include n
+                        if let Some(mut pred_doms) = dominators.dominators(pred) {
+                            if pred_doms.any(|d| d == n) {
+                                has_dominated_pred = true;
+                                break;
+                            }
                         }
                     }
                     
-                    // Check if n dominates succ
-                    dominates_succ = dominators.is_dominated_by(succ, n);
+                    // Check if n does not dominate m
+                    let n_dominates_m = if let Some(mut m_doms) = dominators.dominators(m) {
+                        m_doms.any(|d| d == n)
+                    } else {
+                        false
+                    };
                     
-                    // If n dominates a predecessor but not succ itself, add to DF
-                    if has_dominated_pred && !dominates_succ {
-                        new_df.insert(succ);
+                    // If n dominates a predecessor but not m itself, add to DF
+                    if has_dominated_pred && !n_dominates_m {
+                        new_df.insert(m);
                     }
                 }
             }
@@ -543,41 +800,5 @@ impl SsaConstructor {
         }
         
         idf
-    }
-
-    fn compute_dominance_tree(
-        &self, 
-        cfg_builder: &CfgBuilder
-    ) -> (DiGraph<usize, ()>, petgraph::algo::dominators::Dominators<NodeIndex>) {
-        let mut graph = DiGraph::<usize, ()>::new();
-        let mut node_indices: HashMap<usize, NodeIndex> = HashMap::new();
-        
-        // Add all blocks as nodes
-        for &block_idx in self.cfg_blocks.keys() {
-            let node_idx = graph.add_node(block_idx);
-            node_indices.insert(block_idx, node_idx);
-        }
-        
-        // Add edges based on control flow
-        for (block_idx, block) in &self.cfg_blocks {
-            let source_idx = node_indices[block_idx];
-            
-            // Add edge for true branch
-            if let Some(target_idx) = node_indices.get(&block.next_true_block_index) {
-                graph.add_edge(source_idx, *target_idx, ());
-            }
-            
-            // Add edge for false branch if it exists
-            if let Some(false_idx) = block.next_false_block_index {
-                if let Some(target_idx) = node_indices.get(&false_idx) {
-                    graph.add_edge(source_idx, *target_idx, ());
-                }
-            }
-        }
-        
-        // Compute dominators starting from entry block
-        let dominators = simple_fast(&graph, node_indices[&self.entry_block]);
-        
-        (graph, dominators)
     }
 }
