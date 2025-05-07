@@ -99,6 +99,7 @@ impl ToX86 for Instruction {
             Instruction::Directive(inst) => inst.to_x86(),
             Instruction::Comment(s) => format!("# {}", s),
             Instruction::Label(name) => format!("{}:", name),
+            Instruction::Syscall => "syscall".to_string(),
         }
     }
 }

@@ -126,7 +126,9 @@ fn format_instruction(instruction: CfgInstruction) -> String {
             }
             "return void".to_string()
         }
-        CfgInstruction::ControlDroppedError => "control dropped error".to_string(),
+        CfgInstruction::ControlDroppedError(method_name) => {
+            format!("control dropped error in method {}", method_name)
+        }
     }
 }
 
@@ -183,6 +185,7 @@ impl std::fmt::Display for CfgVariable {
             CfgVarOrigin::Canonical(name) => write!(f, "{}_{}", name, self.id),
             CfgVarOrigin::Temp => write!(f, "temp{}", self.id),
             CfgVarOrigin::String => write!(f, "format_str_{}", self.id),
+            CfgVarOrigin::FalloffErrorMessage(msg_id) => write!(f, "{}", msg_id),
         }
     }
 }

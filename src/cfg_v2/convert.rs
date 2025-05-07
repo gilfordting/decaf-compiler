@@ -185,7 +185,7 @@ impl CfgIrAllocateArgument {
 
 impl CfgIrControlDroppedError {
     fn convert(&self) -> CfgInstruction {
-        CfgInstruction::ControlDroppedError
+        CfgInstruction::ControlDroppedError(self.method_name.clone())
     }
 }
 

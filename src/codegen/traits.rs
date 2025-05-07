@@ -28,12 +28,13 @@ pub trait AssembleBlock {
         node_index: usize,
         method_entries: HashMap<String, usize>,
         num_alloc_cumulative: usize,
-    ) -> (CodeBlock, usize, AsmLookupTable, bool);
+    ) -> (CodeBlock, usize, AsmLookupTable, bool, Option<String>);
 }
 
 pub trait AssembleProgram {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection;
-    fn gen_code_section(&self, table: &mut AsmLookupTable) -> CodeSection;
+    // returns the dropped methods
+    fn gen_code_section(&self, table: &mut AsmLookupTable) -> (CodeSection, Vec<String>);
     fn to_program(&self) -> AssemblyProgram;
 }
 
