@@ -350,7 +350,7 @@ impl AssembleProgram for ControlFlowGraph {
                                     (edges[0].target().index(), edges[1].target().index())
                                 }
                                 CfgEdgeType::False => {
-                                    assert!(matches!(edges[0].weight(), CfgEdgeType::True));
+                                    assert!(matches!(edges[1].weight(), CfgEdgeType::True));
                                     (edges[1].target().index(), edges[0].target().index())
                                 }
                                 CfgEdgeType::Unconditional => {

@@ -14,21 +14,21 @@ pub enum Location {
     Memory(MemoryLocation),
 }
 
-impl CfgVariable {
-    fn dummy() -> Self {
-        CfgVariable {
-            origin: CfgVarOrigin::Temp,
-            id: 0,
-            var_type: CfgVarType::Bool,
-        }
-    }
+// impl CfgVariable {
+//     fn dummy() -> Self {
+//         CfgVariable {
+//             origin: CfgVarOrigin::Temp,
+//             id: 0,
+//             var_type: CfgVarType::Bool,
+//         }
+//     }
 
-    fn is_dummy(&self) -> bool {
-        matches!(self.origin, CfgVarOrigin::Temp)
-            && self.id == 0
-            && matches!(self.var_type, CfgVarType::Bool)
-    }
-}
+//     fn is_dummy(&self) -> bool {
+//         matches!(self.origin, CfgVarOrigin::Temp)
+//             && self.id == 0
+//             && matches!(self.var_type, CfgVarType::Bool)
+//     }
+// }
 
 impl Location {
     // Accessing registers straightaway
@@ -85,11 +85,17 @@ impl Location {
     }
 }
 
+#[derive(Debug, Clone)]
+enum TableVar {
+    Dummy,
+    Real(CfgVariable),
+}
+
 // For the purposes of stack allocation, a "group of variables" can either be a collection of non-array variables, or a single array
 #[derive(Debug, Clone)]
 enum VarGroup {
     Array { base: CfgVariable, length: usize },
-    VarSequence { vars: Vec<CfgVariable> },
+    VarSequence { vars: Vec<TableVar> },
 }
 
 impl VarGroup {
@@ -102,7 +108,16 @@ impl VarGroup {
 
     fn collect_vars(&self) -> Vec<CfgVariable> {
         match self {
-            VarGroup::VarSequence { vars } => vars.clone(),
+            VarGroup::VarSequence { vars } => {
+                let mut cfg_vars = Vec::new();
+                for var in vars {
+                    match var {
+                        TableVar::Dummy => panic!("called collect_vars on a dummy sequence"),
+                        TableVar::Real(cfg_variable) => cfg_vars.push(cfg_variable.clone()),
+                    }
+                }
+                cfg_vars
+            }
             VarGroup::Array { base, .. } => vec![base.clone()],
         }
     }
@@ -153,12 +168,12 @@ impl AsmLookupTable {
             || self.constant_strings.contains(&var.to_string())
     }
 
-    pub fn all_vars(&self) -> Vec<CfgVariable> {
-        self.var_groups
-            .iter()
-            .flat_map(|group| group.collect_vars())
-            .collect()
-    }
+    // pub fn all_vars(&self) -> Vec<TableVar> {
+    //     self.var_groups
+    //         .iter()
+    //         .flat_map(|group| group.collect_vars())
+    //         .collect()
+    // }
 
     // Constants: global constants, strings, arrays
     pub fn save_constant_val(&mut self, var: CfgVariable) {
@@ -228,7 +243,10 @@ impl AsmLookupTable {
 
     pub fn allocate_dummy_var(&mut self) {
         // self.allocate_vars(vec![String::from("DUMMY VARIABLE")]);
-        self.allocate_vars(vec![CfgVariable::dummy()]);
+        let group = VarGroup::VarSequence {
+            vars: vec![TableVar::Dummy],
+        };
+        self.var_groups.push(group);
     }
 
     // All variable names in `names` must be *entirely new* names.
@@ -243,15 +261,14 @@ impl AsmLookupTable {
         }
 
         // Create new group and add to var_groups
-        let new_group = VarGroup::VarSequence { vars: vars.clone() };
+        let new_group = VarGroup::VarSequence {
+            vars: vars.iter().map(|v| TableVar::Real(v.clone())).collect(),
+        };
         let group_index = self.var_groups.len();
         self.var_groups.push(new_group);
 
         // Add mappings to locations HashMap
         for var in vars {
-            if var.is_dummy() {
-                continue;
-            }
             println!("Saving variable {}", var);
             self.locations.insert(var.to_string(), group_index);
         }
@@ -288,7 +305,7 @@ impl AsmLookupTable {
 
         // Special case for dummy variable
         if let VarGroup::VarSequence { vars } = &last_group {
-            if vars.len() == 1 && vars[0].is_dummy() {
+            if vars.len() == 1 && matches!(vars[0], TableVar::Dummy) {
                 return 1;
             }
         }
