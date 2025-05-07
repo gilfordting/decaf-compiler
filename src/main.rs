@@ -1,9 +1,3 @@
-mod ast;
-mod cfg;
-mod codegen;
-mod ir;
-mod parser;
-mod scanner;
 mod utils;
 use team13_compiler::compiler::Compiler;
 

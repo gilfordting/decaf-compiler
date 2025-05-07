@@ -1,0 +1,7 @@
+test 100, any
+only get here if did not enter conditional
+test 0, 100
+else branch
+only get here if took else branch
+test 0, 0
+immediate return

@@ -1,0 +1,27 @@
+import printf;
+
+void test(int a, int b) {
+    if (a < 5) {
+        if (b < 10) {
+            printf("immediate return\n");
+            return;
+        } else {
+            printf("else branch\n");
+        }
+        printf("only get here if took else branch\n");
+        return;
+    }
+    printf("only get here if did not enter conditional\n");
+}
+
+void main() {
+    int any;
+    printf("test 100, any\n");
+    test(100, any);
+
+    printf("test 0, 100\n");
+    test(0, 100);
+
+    printf("test 0, 0\n");
+    test(0, 0);
+}

@@ -1,6 +1,8 @@
+use crate::cfg_v2::types::CfgVariable;
+
 use super::immediates::{Immediate, ImmediateSize};
 use super::labels::Label;
-use super::locations::Location;
+use super::locations::{AsmLookupTable, Location};
 use super::registers::RegisterId;
 
 // Operand sizes affect instruction suffixes.
@@ -45,6 +47,10 @@ impl InstOpValue {
 
     pub fn make_rax() -> InstOpValue {
         InstOpValue::Writable(Location::make_rax())
+    }
+
+    pub fn make_eax() -> InstOpValue {
+        InstOpValue::Writable(Location::make_eax())
     }
 
     pub fn make_rcx() -> InstOpValue {
@@ -738,7 +744,35 @@ impl ProcCallInst {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum DirectiveInst {
-    StringAlloc { name: String, value: String },
-    ArrayAlloc { name: String, length: usize },
-    VarAlloc { name: String },
+    StringAlloc { var: CfgVariable, value: String },
+    ArrayAlloc { var: CfgVariable, length: usize },
+    VarAlloc { var: CfgVariable },
+}
+
+impl DirectiveInst {
+    pub fn from_variable_def(table: &mut AsmLookupTable, var: CfgVariable) -> DirectiveInst {
+        table.save_constant_val(var.clone());
+        DirectiveInst::VarAlloc { var }
+    }
+
+    pub fn from_array_def(
+        table: &mut AsmLookupTable,
+        arr: CfgVariable,
+        size: usize,
+    ) -> DirectiveInst {
+        table.save_constant_val(arr.clone());
+        DirectiveInst::ArrayAlloc {
+            var: arr,
+            length: size,
+        }
+    }
+
+    pub fn from_string_assign(
+        table: &mut AsmLookupTable,
+        var: CfgVariable,
+        value: String,
+    ) -> DirectiveInst {
+        table.save_constant_string(var.clone());
+        DirectiveInst::StringAlloc { var, value }
+    }
 }

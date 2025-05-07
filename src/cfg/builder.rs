@@ -1,15 +1,14 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::types::*;
-use crate::codegen::types::instructions;
 use crate::ir::environment::*;
 use crate::ir::types::*;
 
 pub struct CfgBuilder {
     pub blocks: BTreeMap<usize, CfgBlock>,
     pub processed_blocks: BTreeMap<usize, CfgBlockProcessed>,
-    pub methods: HashMap<String, (usize, CfgIrMethodInformation)>, // name -> index of block for beginning of method in program
-    pub method_allocations: HashMap<String, Vec<CfgIrInstruction>>, // name -> variables allocated in method
+    pub methods: BTreeMap<String, (usize, CfgIrMethodInformation)>, // name -> index of block for beginning of method in program
+    pub method_allocations: BTreeMap<String, Vec<CfgIrInstruction>>, // name -> variables allocated in method
     pub method_ordered_list: Vec<(String, usize)>, // name -> index of block for beginning of method in program
     current_block: usize,
     break_to: usize,
@@ -24,8 +23,8 @@ impl CfgBuilder {
         Self {
             blocks: BTreeMap::new(),
             processed_blocks: BTreeMap::new(),
-            methods: HashMap::new(),
-            method_allocations: HashMap::new(),
+            methods: BTreeMap::new(),
+            method_allocations: BTreeMap::new(),
             method_ordered_list: Vec::new(),
             current_block: 0,
             break_to: 0,
@@ -34,6 +33,16 @@ impl CfgBuilder {
             continue_stack: Vec::new(),
             next_temp_id: 0,
         }
+    }
+
+    // Determines if a block is the first one in its corresponding method.
+    fn is_first_block(&self, method_name: String, index: usize) -> bool {
+        for (name, idx) in self.method_ordered_list.clone() {
+            if method_name == name {
+                return index == idx;
+            }
+        }
+        false
     }
 
     pub fn program_to_cfg(&mut self, program: &IrProgram) -> Result<(), String> {
@@ -75,11 +84,17 @@ impl CfgBuilder {
                     .local_symbols
                     .lookup_symbol(param.0.as_str())
                     .unwrap();
-                let unique_name = format!("{}_{}", param.0, symbol.get_index());
+
                 args.push(CfgIrVariable {
-                    name: unique_name,
+                    origin: CfgIrVarOrigin::Canonical(param.0.clone()),
+                    id: symbol.get_index(),
                     var_type: param.1.clone(),
                 });
+                // let unique_name = format!("{}_{}", param.0, symbol.get_index());
+                // args.push(CfgIrVariable {
+                //     name: unique_name,
+                //     var_type: param.1.clone(),
+                // });
             }
             let method_info = CfgIrMethodInformation {
                 name: method.name.clone(),
@@ -106,10 +121,12 @@ impl CfgBuilder {
             }));
         self.blocks.get_mut(&1).unwrap().next_true_block_index = main_block_index; // parse the program
         self.annotate_method_blocks();
+        // self.process_blocks();
         self.collect_all_allocations_in_program()?;
         // self.clean_cfg();
         self.add_jumps_to_blocks();
         self.process_blocks();
+        // self.clean_cfg();
         Ok(())
     }
 
@@ -121,7 +138,9 @@ impl CfgBuilder {
             let mut instructions = Vec::new();
 
             // Get allocations from method_allocations if this block belongs to a method
-            if !block.method_name.is_empty() {
+            if !block.method_name.is_empty()
+                && self.is_first_block(block.method_name.clone(), index)
+            {
                 if let Some(allocations) = self.method_allocations.get(&block.method_name) {
                     for allocation in allocations {
                         match allocation {
@@ -514,9 +533,14 @@ impl CfgBuilder {
                             // For returns with values, linearize the expression and add a return instruction
                             if let Some(expr) = &return_statement.value {
                                 let temp_var = CfgIrVariable {
-                                    name: format!("t{}", self.next_temp_id),
+                                    origin: CfgIrVarOrigin::Temp,
+                                    id: self.next_temp_id,
                                     var_type: return_statement.resolved_type.to_var_type(),
                                 };
+                                // let temp_var = CfgIrVariable {
+                                //     name: format!("t{}", self.next_temp_id),
+                                //     var_type: return_statement.resolved_type.to_var_type(),
+                                // };
                                 self.next_temp_id += 1;
 
                                 let instructions = self
@@ -546,6 +570,16 @@ impl CfgBuilder {
                             }
                         }
                     }
+                    // For return statements, set the next true block to be 0 (exit block)
+                    let block = self.blocks.get_mut(&self.current_block).unwrap();
+                    block.next_true_block_index = 0; // Exit block
+
+                    // Create a new block after the return
+                    let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+                    self.blocks.insert(new_block_index, CfgBlock::new());
+
+                    // Set the new block as the current block
+                    self.current_block = new_block_index;
                 }
                 IrStatement::Break => {
                     let instruction = self.add_break();
@@ -554,6 +588,16 @@ impl CfgBuilder {
                         .unwrap()
                         .instructions
                         .push(instruction);
+                    // Set the next true block to be self.break_to
+                    let block = self.blocks.get_mut(&self.current_block).unwrap();
+                    block.next_true_block_index = self.break_to;
+
+                    // Create a new block after the break
+                    let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+                    self.blocks.insert(new_block_index, CfgBlock::new());
+
+                    // Set the new block as the current block
+                    self.current_block = new_block_index;
                 }
 
                 IrStatement::Continue => {
@@ -563,6 +607,16 @@ impl CfgBuilder {
                         .unwrap()
                         .instructions
                         .push(instruction);
+                    // Set the next true block to be self.continue_to
+                    let block = self.blocks.get_mut(&self.current_block).unwrap();
+                    block.next_true_block_index = self.continue_to;
+
+                    // Create a new block after the continue
+                    let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+                    self.blocks.insert(new_block_index, CfgBlock::new());
+
+                    // Set the new block as the current block
+                    self.current_block = new_block_index;
                 }
             }
         }
@@ -595,9 +649,14 @@ impl CfgBuilder {
                     if descriptor.is_array {
                         variables.push(CfgIrInstruction::AllocArray(CfgIrAllocArray {
                             array: CfgIrVariable {
-                                name: format!("{}_{}", name, unique_id),
+                                origin: CfgIrVarOrigin::Canonical(name.clone()),
+                                id: *unique_id,
                                 var_type: descriptor.var_type.clone(),
                             },
+                            // array: CfgIrVariable {
+                            //     name: format!("{}_{}", name, unique_id),
+                            //     var_type: descriptor.var_type.clone(),
+                            // },
                             var_type: descriptor.var_type.clone(),
                             size: descriptor.array_size.unwrap(),
                         }));
@@ -608,14 +667,20 @@ impl CfgBuilder {
                             let arg_index = method_info
                                 .args
                                 .iter()
-                                .position(|arg| arg.name == format!("{}_{}", name, unique_id));
+                                // .position(|arg| arg.name == format!("{}_{}", name, unique_id));
+                                .position(|arg| matches!(arg.origin.clone(), CfgIrVarOrigin::Canonical(canon_name) if canon_name == *name) && arg.id == unique_id.clone());
 
                             if let Some(index) = arg_index {
                                 // This is a method parameter, use AllocateArgument
                                 variables.push(CfgIrInstruction::AllocateArgument(
                                     CfgIrAllocateArgument {
+                                        // dest: CfgIrVariable {
+                                        //     name: format!("{}_{}", name, unique_id),
+                                        //     var_type: descriptor.var_type.clone(),
+                                        // },
                                         dest: CfgIrVariable {
-                                            name: format!("{}_{}", name, unique_id),
+                                            origin: CfgIrVarOrigin::Canonical(name.clone()),
+                                            id: *unique_id,
                                             var_type: descriptor.var_type.clone(),
                                         },
                                         arg_index: index,
@@ -633,8 +698,13 @@ impl CfgBuilder {
                         // If not a method parameter, use regular variable allocation
                         if !is_method_param {
                             variables.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
+                                // variable: CfgIrVariable {
+                                //     name: format!("{}_{}", name, unique_id),
+                                //     var_type: descriptor.var_type.clone(),
+                                // },
                                 variable: CfgIrVariable {
-                                    name: format!("{}_{}", name, unique_id),
+                                    origin: CfgIrVarOrigin::Canonical(name.clone()),
+                                    id: *unique_id,
                                     var_type: descriptor.var_type.clone(),
                                 },
                                 var_type: descriptor.var_type.clone(),
@@ -699,8 +769,13 @@ impl CfgBuilder {
                 resolved_type,
             } => {
                 // Create new temp variable for this subexpression
+                // let temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: resolved_type.clone(),
+                // };
                 let temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: resolved_type.clone(),
                 };
                 // println!(
@@ -724,8 +799,13 @@ impl CfgBuilder {
             IrExpression::Literal(literal) => {
                 // Check if the literal value is a string. If it is, store it in a variable declared in the top block
                 if let IrValue::String(string_value) = &literal.value {
+                    // let temp_var = CfgIrVariable {
+                    //     name: format!("t{}", self.next_temp_id),
+                    //     var_type: literal.resolved_type.clone(),
+                    // };
                     let temp_var = CfgIrVariable {
-                        name: format!("t{}", self.next_temp_id),
+                        origin: CfgIrVarOrigin::Temp,
+                        id: self.next_temp_id,
                         var_type: literal.resolved_type.clone(),
                     };
                     // println!("HERE I AM! Literal Allocating temp variable for return with index {} and value {}", self.next_temp_id, string_value);
@@ -758,22 +838,34 @@ impl CfgBuilder {
                 match location {
                     IrLocation::Variable {
                         name,
-                        unique_name,
+                        id,
+                        // unique_name,
                         descriptor,
+                        // } => Ok(CfgIrValue::Variable(CfgIrVariable {
+                        //     name: unique_name.clone(),
+                        //     var_type: descriptor.var_type.clone(),
+                        // })),
                     } => Ok(CfgIrValue::Variable(CfgIrVariable {
-                        name: unique_name.clone(),
+                        origin: CfgIrVarOrigin::Canonical(name.clone()),
+                        id: id.clone(),
                         var_type: descriptor.var_type.clone(),
                     })),
                     IrLocation::Array {
                         name,
-                        unique_name,
+                        id,
+                        // unique_name,
                         index,
                         descriptor,
                     } => {
                         let index_value = self.linearize_subexpression(index, instructions)?;
                         // Create a temporary variable for the array element
+                        // let temp_var = CfgIrVariable {
+                        //     name: format!("t{}", self.next_temp_id),
+                        //     var_type: descriptor.var_type.clone(),
+                        // };
                         let temp_var = CfgIrVariable {
-                            name: format!("t{}", self.next_temp_id),
+                            origin: CfgIrVarOrigin::Temp,
+                            id: self.next_temp_id,
                             var_type: descriptor.var_type.clone(),
                         };
                         self.next_temp_id += 1;
@@ -787,7 +879,12 @@ impl CfgBuilder {
                         // Add array access instruction
                         instructions.push(CfgIrInstruction::ArrayRead(CfgIrArrayRead {
                             dest: temp_var.clone(),
-                            array_name: unique_name.clone(),
+                            array: CfgIrVariable {
+                                origin: CfgIrVarOrigin::Canonical(name.clone()),
+                                id: id.clone(),
+                                var_type: descriptor.var_type.clone(),
+                            },
+                            // array_name: unique_name.clone(),
                             index: index_value,
                             result_type: descriptor.var_type.clone(),
                         }));
@@ -796,15 +893,20 @@ impl CfgBuilder {
                 }
             }
             IrExpression::MethodCall(method_call) => {
+                // let temp_var = CfgIrVariable {
+                //     name: format!("t_methodcall{}", self.next_temp_id),
+                //     var_type: method_call.resolved_type.clone().to_var_type(),
+                // };
                 let temp_var = CfgIrVariable {
-                    name: format!("t_methodcall{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: method_call.resolved_type.clone().to_var_type(),
                 };
                 self.next_temp_id += 1;
-                println!(
-                     "HERE I AM! Method call Allocating temp variable for return with index {}",
-                     self.next_temp_id
-                );
+                // println!(
+                //     "HERE I AM! Method call Allocating temp variable for return with index {}",
+                //     self.next_temp_id
+                // );
                 // Add allocation for the temp variable
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
                     variable: temp_var.clone(),
@@ -821,8 +923,13 @@ impl CfgBuilder {
             })),
             IrExpression::Cast { expr, to_type, .. } => {
                 // Create temp variable for cast result
+                // let temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: to_type.clone(),
+                // };
                 let temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: to_type.clone(),
                 };
                 self.next_temp_id += 1;
@@ -903,7 +1010,7 @@ impl CfgBuilder {
         match assignment {
             IrAssignment::EqualAssignment(equal_assignment) => {
                 return self.compute_linearized_equal_assignment(equal_assignment)
-            },
+            }
             IrAssignment::AugmentedAssignment(augmented_assignment) => {
                 return self.compute_linearized_augmented_assignment(augmented_assignment)
             }
@@ -918,23 +1025,31 @@ impl CfgBuilder {
         match &assignment.target {
             IrLocation::Variable {
                 name,
-                unique_name,
+                id,
+                // unique_name,
                 descriptor,
             } => {
                 // For variable assignments, create a CfgIrVariable for the target
                 let target_var = CfgIrVariable {
-                    name: unique_name.clone(),
+                    origin: CfgIrVarOrigin::Canonical(name.clone()),
+                    id: id.clone(),
+                    // name: unique_name.clone(),
                     var_type: descriptor.var_type.clone(),
                 };
 
+                // let temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: descriptor.var_type.clone(),
+                // };
                 let temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
                 };
                 self.next_temp_id += 1;
-                instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable { 
-                    variable: temp_var.clone(), 
-                    var_type: descriptor.var_type.clone() 
+                instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
+                    variable: temp_var.clone(),
+                    var_type: descriptor.var_type.clone(),
                 }));
 
                 // Compute instructions for the expression, storing result in target variable
@@ -942,25 +1057,31 @@ impl CfgBuilder {
                     self.compute_instructions_for_expression(&assignment.value, temp_var.clone())?,
                 );
 
-                let modify_instruction = CfgIrInstruction::BinaryOp(CfgIrBinaryOp { 
-                    dest: target_var.clone(), 
-                    op: assignment.operation.clone(), 
+                let modify_instruction = CfgIrInstruction::BinaryOp(CfgIrBinaryOp {
+                    dest: target_var.clone(),
+                    op: assignment.operation.clone(),
                     left: CfgIrValue::Variable(target_var.clone()),
                     right: CfgIrValue::Variable(temp_var),
-                    result_type: descriptor.var_type.clone()
+                    result_type: descriptor.var_type.clone(),
                 });
                 instructions.push(modify_instruction)
             }
             IrLocation::Array {
                 name,
-                unique_name,
+                id,
+                // unique_name,
                 index,
                 descriptor,
             } => {
                 // Create a temp variable for the index
+                // let index_temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: IrVarType::Int, // Array indices are integers
+                // };
                 let index_temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
-                    var_type: IrVarType::Int, // Array indices are integers
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
+                    var_type: IrVarType::Int,
                 };
                 self.next_temp_id += 1;
                 // println!(
@@ -978,8 +1099,13 @@ impl CfgBuilder {
                 );
 
                 // for array assignments, store the current value of the array in a temp variable
+                // let array_temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: descriptor.var_type.clone(),
+                // };
                 let array_temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
                 };
                 self.next_temp_id += 1;
@@ -990,14 +1116,24 @@ impl CfgBuilder {
 
                 instructions.push(CfgIrInstruction::ArrayRead(CfgIrArrayRead {
                     dest: array_temp_var.clone(),
-                    array_name: unique_name.clone(),
+                    // array_name: unique_name.clone(),
+                    array: CfgIrVariable {
+                        origin: CfgIrVarOrigin::Canonical(name.clone()),
+                        id: id.clone(),
+                        var_type: descriptor.var_type.clone(),
+                    },
                     index: CfgIrValue::Variable(index_temp_var.clone()),
                     result_type: descriptor.var_type.clone(),
                 }));
 
                 // For array assignments, create a temporary variable for the value
+                // let temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: descriptor.var_type.clone(),
+                // };
                 let temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
                 };
                 self.next_temp_id += 1;
@@ -1011,14 +1147,19 @@ impl CfgBuilder {
                 }));
 
                 // Compute instructions for the expression, storing result in temp variable
-                
+
                 instructions.extend(
                     self.compute_instructions_for_expression(&assignment.value, temp_var.clone())?,
                 );
 
                 // create a new temp variable for the array value op right hand value
+                // let array_value_temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: descriptor.var_type.clone(),
+                // };
                 let array_value_temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
                 };
                 self.next_temp_id += 1;
@@ -1036,7 +1177,12 @@ impl CfgBuilder {
                 }));
                 // Add array write instruction
                 instructions.push(CfgIrInstruction::ArrayWrite(CfgIrArrayWrite {
-                    array_name: unique_name.clone(),
+                    // array_name: unique_name.clone(),
+                    array: CfgIrVariable {
+                        origin: CfgIrVarOrigin::Canonical(name.clone()),
+                        id: id.clone(),
+                        var_type: descriptor.var_type.clone(),
+                    },
                     index: CfgIrValue::Variable(index_temp_var.clone()),
                     value: CfgIrValue::Variable(array_value_temp_var),
                 }));
@@ -1054,12 +1200,18 @@ impl CfgBuilder {
         match &assignment.target {
             IrLocation::Variable {
                 name,
-                unique_name,
+                id,
+                // unique_name,
                 descriptor,
             } => {
                 // For variable assignments, create a CfgIrVariable for the target
+                // let target_var = CfgIrVariable {
+                //     name: unique_name.clone(),
+                //     var_type: descriptor.var_type.clone(),
+                // };
                 let target_var = CfgIrVariable {
-                    name: unique_name.clone(),
+                    origin: CfgIrVarOrigin::Canonical(name.clone()),
+                    id: id.clone(),
                     var_type: descriptor.var_type.clone(),
                 };
 
@@ -1070,14 +1222,20 @@ impl CfgBuilder {
             }
             IrLocation::Array {
                 name,
-                unique_name,
+                id,
+                // unique_name,
                 index,
                 descriptor,
             } => {
                 // Create a temp variable for the index
+                // let index_temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: IrVarType::Int, // Array indices are integers
+                // };
                 let index_temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
-                    var_type: IrVarType::Int, // Array indices are integers
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
+                    var_type: IrVarType::Int,
                 };
                 self.next_temp_id += 1;
                 // println!(
@@ -1095,8 +1253,13 @@ impl CfgBuilder {
                 );
 
                 // For array assignments, create a temporary variable for the value
+                // let temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: descriptor.var_type.clone(),
+                // };
                 let temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
                 };
                 self.next_temp_id += 1;
@@ -1110,14 +1273,19 @@ impl CfgBuilder {
                 }));
 
                 // Compute instructions for the expression, storing result in temp variable
-                
+
                 instructions.extend(
                     self.compute_instructions_for_expression(&assignment.value, temp_var.clone())?,
                 );
-                
+
                 // Add array write instruction
                 instructions.push(CfgIrInstruction::ArrayWrite(CfgIrArrayWrite {
-                    array_name: unique_name.clone(),
+                    array: CfgIrVariable {
+                        origin: CfgIrVarOrigin::Canonical(name.clone()),
+                        id: id.clone(),
+                        var_type: descriptor.var_type.clone(),
+                    },
+                    // array_name: unique_name.clone(),
                     index: CfgIrValue::Variable(index_temp_var),
                     value: CfgIrValue::Variable(temp_var),
                 }));
@@ -1149,7 +1317,7 @@ impl CfgBuilder {
         store_location: Option<CfgIrVariable>,
     ) -> Result<Vec<CfgIrInstruction>, String> {
         let mut instructions = Vec::new();
-        
+
         let mut cfg_method_call = CfgIrMethodCall {
             dest: store_location.clone(),
             name: method_call.name.clone(),
@@ -1173,7 +1341,7 @@ impl CfgBuilder {
         // Create the method call instruction
         let call_instruction = CfgIrInstruction::Call(cfg_method_call);
         instructions.push(call_instruction);
-        
+
         return Ok(instructions);
     }
 
@@ -1204,6 +1372,7 @@ impl CfgBuilder {
         if_else: &IrIfElse,
         current_block_index: usize,
     ) -> Result<(), String> {
+        // Header is where the
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
         self.blocks.insert(header_index, CfgBlock::new());
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
@@ -1317,20 +1486,23 @@ impl CfgBuilder {
         let loop_var_info = match &for_loop.loop_var {
             IrLocation::Variable {
                 name,
-                unique_name,
+                id,
+                // unique_name,
                 descriptor,
-            } => (name.clone(), unique_name.clone(), descriptor.clone()),
+            } => (name.clone(), id.clone(), descriptor.clone()),
             IrLocation::Array {
                 name,
-                unique_name,
+                id,
+                // unique_name,
                 descriptor,
                 ..
-            } => (name.clone(), unique_name.clone(), descriptor.clone()),
+            } => (name.clone(), id.clone(), descriptor.clone()),
         };
 
         // loop_var_is_array should be false
         let loop_variable = CfgIrVariable {
-            name: loop_var_info.1.clone(),
+            origin: CfgIrVarOrigin::Canonical(loop_var_info.0.clone()),
+            id: loop_var_info.1.clone(),
             var_type: loop_var_info.2.var_type.clone(),
         };
 
@@ -1359,7 +1531,7 @@ impl CfgBuilder {
         //     self.break_to, self.continue_to
         // );
         self.build_cfg_block(&for_loop.body, update_index, None)?;
-        
+
         self.current_block = after_index;
         self.break_to = self.break_stack.pop().unwrap_or(0);
         self.continue_to = self.continue_stack.pop().unwrap_or(0);
@@ -1370,7 +1542,7 @@ impl CfgBuilder {
     fn build_short_circuit_cfg(
         &mut self,
         boolean_expression: &IrExpression,
-        header_index: usize,
+        header_index: usize, // Where
         true_index: usize,
         false_index: usize,
     ) -> Result<(), String> {
@@ -1421,8 +1593,13 @@ impl CfgBuilder {
                                 let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
 
                                 // Left expression result
+                                // let temp_var = CfgIrVariable {
+                                //     name: format!("t{}", self.next_temp_id),
+                                //     var_type: resolved_type.clone(),
+                                // };
                                 let temp_var = CfgIrVariable {
-                                    name: format!("t{}", self.next_temp_id),
+                                    origin: CfgIrVarOrigin::Temp,
+                                    id: self.next_temp_id,
                                     var_type: resolved_type.clone(),
                                 };
                                 // println!("HERE I AM! Allocating temp variable for AND return with index {}", self.next_temp_id);
@@ -1449,7 +1626,7 @@ impl CfgBuilder {
                                     .instructions
                                     .push(CfgIrInstruction::JumpConditional(
                                         CfgIrJumpConditional {
-                                            variable: temp_var.name,
+                                            variable: temp_var,
                                             true_target: right_expr_index,
                                             false_target: false_index,
                                         },
@@ -1472,8 +1649,13 @@ impl CfgBuilder {
                                 self.next_temp_id += 1;
 
                                 // Left expression result
+                                // let temp_var = CfgIrVariable {
+                                //     name: format!("t{}", self.next_temp_id),
+                                //     var_type: resolved_type.clone(),
+                                // };
                                 let temp_var = CfgIrVariable {
-                                    name: format!("t{}", self.next_temp_id),
+                                    origin: CfgIrVarOrigin::Temp,
+                                    id: self.next_temp_id,
                                     var_type: resolved_type.clone(),
                                 };
                                 self.next_temp_id += 1;
@@ -1500,7 +1682,7 @@ impl CfgBuilder {
                                     .instructions
                                     .push(CfgIrInstruction::JumpConditional(
                                         CfgIrJumpConditional {
-                                            variable: temp_var.name,
+                                            variable: temp_var,
                                             true_target: true_index,
                                             false_target: right_expr_index,
                                         },
@@ -1521,8 +1703,13 @@ impl CfgBuilder {
                     }
                     _ => {
                         // Regular binary operation - evaluate and jump based on result
+                        // let temp_var = CfgIrVariable {
+                        //     name: format!("t{}", self.next_temp_id),
+                        //     var_type: resolved_type.clone(),
+                        // };
                         let temp_var = CfgIrVariable {
-                            name: format!("t{}", self.next_temp_id),
+                            origin: CfgIrVarOrigin::Temp,
+                            id: self.next_temp_id,
                             var_type: resolved_type.clone(),
                         };
                         self.next_temp_id += 1;
@@ -1543,7 +1730,7 @@ impl CfgBuilder {
                         current_block
                             .instructions
                             .push(CfgIrInstruction::JumpConditional(CfgIrJumpConditional {
-                                variable: temp_var.name,
+                                variable: temp_var,
                                 true_target: true_index,
                                 false_target: false_index,
                             }));
@@ -1575,8 +1762,13 @@ impl CfgBuilder {
                     IrExpression::Cast { to_type, .. } => to_type.clone(),
                 };
 
+                // let temp_var = CfgIrVariable {
+                //     name: format!("t{}", self.next_temp_id),
+                //     var_type: resolved_type.clone(),
+                // };
                 let temp_var = CfgIrVariable {
-                    name: format!("t{}", self.next_temp_id),
+                    origin: CfgIrVarOrigin::Temp,
+                    id: self.next_temp_id,
                     var_type: resolved_type.clone(),
                 };
                 self.next_temp_id += 1;
@@ -1595,7 +1787,7 @@ impl CfgBuilder {
                 current_block
                     .instructions
                     .push(CfgIrInstruction::JumpConditional(CfgIrJumpConditional {
-                        variable: temp_var.name,
+                        variable: temp_var,
                         true_target: true_index,
                         false_target: false_index,
                     }));

@@ -1,10 +1,11 @@
+use std::collections::HashMap;
+
 use crate::codegen::types::instructions::Instruction;
 
 use super::types::{
     instructions::{DirectiveInst, InstOpSize},
-    labels::BlockLabelMapping,
     locations::AsmLookupTable,
-    program::{CodeBlock, CodeSection, DataSection, Program},
+    program::{AssemblyProgram, CodeBlock, CodeSection, DataSection},
 };
 
 // Assemble operates on CfgIr types, turning them into useful datatypes that can be turned into x86 instructions.
@@ -12,7 +13,7 @@ pub trait Assemble {
     fn to_inst_sequence(
         &self,
         table: &mut AsmLookupTable,
-        mapping: &BlockLabelMapping,
+        method_entries: HashMap<String, usize>,
     ) -> Vec<Instruction>;
 }
 
@@ -24,19 +25,16 @@ pub trait AssembleBlock {
     fn to_code_block(
         &self,
         table: &mut AsmLookupTable,
-        mapping: &BlockLabelMapping,
+        node_index: usize,
+        method_entries: HashMap<String, usize>,
         num_alloc_cumulative: usize,
     ) -> (CodeBlock, usize, AsmLookupTable, bool);
 }
 
 pub trait AssembleProgram {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection;
-    fn gen_code_section(
-        &self,
-        table: &mut AsmLookupTable,
-        mapping: &BlockLabelMapping,
-    ) -> CodeSection;
-    fn to_program(&self) -> Program;
+    fn gen_code_section(&self, table: &mut AsmLookupTable) -> CodeSection;
+    fn to_program(&self) -> AssemblyProgram;
 }
 
 // ToX86 operates on our codegen types; see generate.rs

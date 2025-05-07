@@ -1,5 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
+use crate::cfg_v2::types::{CfgVarOrigin, CfgVarType, CfgVariable};
+
 use super::{
     memory::MemoryLocation,
     registers::{Register, RegisterId},
@@ -11,6 +13,22 @@ pub enum Location {
     Register(Register),
     Memory(MemoryLocation),
 }
+
+// impl CfgVariable {
+//     fn dummy() -> Self {
+//         CfgVariable {
+//             origin: CfgVarOrigin::Temp,
+//             id: 0,
+//             var_type: CfgVarType::Bool,
+//         }
+//     }
+
+//     fn is_dummy(&self) -> bool {
+//         matches!(self.origin, CfgVarOrigin::Temp)
+//             && self.id == 0
+//             && matches!(self.var_type, CfgVarType::Bool)
+//     }
+// }
 
 impl Location {
     // Accessing registers straightaway
@@ -24,6 +42,10 @@ impl Location {
 
     pub fn make_rax() -> Location {
         Location::Register(Register::make_rax())
+    }
+
+    pub fn make_eax() -> Location {
+        Location::Register(Register::make_eax())
     }
 
     pub fn make_rbx() -> Location {
@@ -67,25 +89,40 @@ impl Location {
     }
 }
 
+#[derive(Debug, Clone)]
+enum TableVar {
+    Dummy,
+    Real(CfgVariable),
+}
+
 // For the purposes of stack allocation, a "group of variables" can either be a collection of non-array variables, or a single array
 #[derive(Debug, Clone)]
 enum VarGroup {
-    Array { base_name: String, length: usize },
-    VarSequence { names: Vec<String> },
+    Array { base: CfgVariable, length: usize },
+    VarSequence { vars: Vec<TableVar> },
 }
 
 impl VarGroup {
     fn num_vars(&self) -> usize {
         match self {
-            VarGroup::VarSequence { names } => names.len(),
+            VarGroup::VarSequence { vars } => vars.len(),
             VarGroup::Array { length: size, .. } => *size,
         }
     }
 
-    fn collect_names(&self) -> Vec<String> {
+    fn collect_vars(&self) -> Vec<CfgVariable> {
         match self {
-            VarGroup::VarSequence { names } => names.clone(),
-            VarGroup::Array { base_name, .. } => vec![base_name.clone()],
+            VarGroup::VarSequence { vars } => {
+                let mut cfg_vars = Vec::new();
+                for var in vars {
+                    match var {
+                        TableVar::Dummy => panic!("called collect_vars on a dummy sequence"),
+                        TableVar::Real(cfg_variable) => cfg_vars.push(cfg_variable.clone()),
+                    }
+                }
+                cfg_vars
+            }
+            VarGroup::Array { base, .. } => vec![base.clone()],
         }
     }
 }
@@ -122,35 +159,36 @@ impl AsmLookupTable {
         }
     }
 
-    pub fn has_var_binding(&self, name: String) -> bool {
-        self.locations.contains_key(&name)
+    pub fn has_var_binding(&self, var: CfgVariable) -> bool {
+        self.locations.contains_key(&var.to_string())
     }
 
-    pub fn is_string(&self, name: String) -> bool {
-        self.constant_strings.contains(&name)
+    pub fn is_string(&self, var: CfgVariable) -> bool {
+        self.constant_strings.contains(&var.to_string())
     }
 
-    pub fn is_global(&self, name: String) -> bool {
-        self.constant_vals.contains(&name) || self.constant_strings.contains(&name)
+    pub fn is_global(&self, var: CfgVariable) -> bool {
+        self.constant_vals.contains(&var.to_string())
+            || self.constant_strings.contains(&var.to_string())
     }
 
-    pub fn all_vars(&self) -> Vec<String> {
-        self.var_groups
-            .iter()
-            .flat_map(|group| group.collect_names())
-            .collect()
-    }
+    // pub fn all_vars(&self) -> Vec<TableVar> {
+    //     self.var_groups
+    //         .iter()
+    //         .flat_map(|group| group.collect_vars())
+    //         .collect()
+    // }
 
     // Constants: global constants, strings, arrays
-    pub fn save_constant_val(&mut self, name: String) {
-        if !self.constant_vals.insert(name.clone()) {
-            panic!("Constant {} already exists", name);
+    pub fn save_constant_val(&mut self, var: CfgVariable) {
+        if !self.constant_vals.insert(var.to_string()) {
+            panic!("Constant {} already exists", var);
         }
     }
 
-    pub fn save_constant_string(&mut self, name: String) {
-        if !self.constant_strings.insert(name.clone()) {
-            panic!("Constant {} already exists", name);
+    pub fn save_constant_string(&mut self, var: CfgVariable) {
+        if !self.constant_strings.insert(var.to_string()) {
+            panic!("Constant {} already exists", var);
         }
     }
 
@@ -160,19 +198,19 @@ impl AsmLookupTable {
     // Get the *stack* location of a given variable name.
     // If an array name is passed in, returns base address.
     // Call this only for non-String values
-    pub fn get_num_var_location(&self, name: String) -> Location {
+    pub fn get_num_var_location(&self, var: CfgVariable) -> Location {
         // Never call this function for a string
-        assert!(!self.is_string(name.clone()));
+        assert!(!self.is_string(var.clone()));
         // println!("Looking up location of {}", name);
         // First, check if this is a global constant
-        if self.constant_vals.contains(&name) {
-            return Location::make_global_constant(name);
+        if self.constant_vals.contains(&var.to_string()) {
+            return Location::make_global_constant(var.to_string());
         }
         // Find the index of the variable group this index is in; it might be in the past
         let group_index = *self
             .locations
-            .get(&name)
-            .unwrap_or_else(|| panic!("Variable {} not previously allocated", name));
+            .get(&var.to_string())
+            .unwrap_or_else(|| panic!("Variable {} not previously allocated", var));
         // println!("Group index: {}", group_index);
         let total_offset = {
             // Calculate the total number of variables in the next group and onwards
@@ -183,9 +221,9 @@ impl AsmLookupTable {
             // println!("Base offset: {}", base_offset);
             let var_group = &self.var_groups[group_index];
             let var_index = var_group
-                .collect_names()
+                .collect_vars()
                 .iter()
-                .position(|n| n == &name)
+                .position(|n| *n == var)
                 .expect("Variable not found in group");
             // println!("Var index: {}", var_index);
             base_offset + var_index
@@ -194,67 +232,68 @@ impl AsmLookupTable {
         Location::make_stack_variable(8 * total_offset as i32)
     }
 
-    pub fn get_string_var_location(&self, name: String) -> Location {
-        assert!(self.constant_strings.contains(&name));
-        Location::make_string(name)
+    pub fn get_string_var_location(&self, var: CfgVariable) -> Location {
+        assert!(self.constant_strings.contains(&var.to_string()));
+        Location::make_string(var.to_string())
     }
 
     // Returns location and then if it is a String location.
-    pub fn get_var_location(&self, name: String) -> (Location, bool) {
-        if self.is_string(name.clone()) {
-            return (self.get_string_var_location(name), true);
-        }
-        (self.get_num_var_location(name), false)
-    }
+    // pub fn get_var_location(&self, name: String) -> (Location, bool) {
+    //     if self.is_string(name.clone()) {
+    //         return (self.get_string_var_location(name), true);
+    //     }
+    //     (self.get_num_var_location(name), false)
+    // }
 
     pub fn allocate_dummy_var(&mut self) {
-        self.allocate_vars(vec![String::from("DUMMY VARIABLE")]);
+        // self.allocate_vars(vec![String::from("DUMMY VARIABLE")]);
+        let group = VarGroup::VarSequence {
+            vars: vec![TableVar::Dummy],
+        };
+        self.var_groups.push(group);
     }
 
     // All variable names in `names` must be *entirely new* names.
-    pub fn allocate_vars(&mut self, names: Vec<String>) {
+    pub fn allocate_vars(&mut self, vars: Vec<CfgVariable>) {
         // First, verify all names are new
-        for name in &names {
+        for var in &vars {
             assert!(
-                !self.locations.contains_key(name),
+                !self.locations.contains_key(&var.to_string()),
                 "Regular variable {} already has a location binding",
-                name
+                var
             );
         }
 
         // Create new group and add to var_groups
         let new_group = VarGroup::VarSequence {
-            names: names.clone(),
+            vars: vars.iter().map(|v| TableVar::Real(v.clone())).collect(),
         };
         let group_index = self.var_groups.len();
         self.var_groups.push(new_group);
 
         // Add mappings to locations HashMap
-        for name in names {
-            if name == "DUMMY VARIABLE" {
-                continue;
-            }
-            // println!("Saving variable {}", name);
-            self.locations.insert(name, group_index);
+        for var in vars {
+            println!("Saving variable {}", var);
+            self.locations.insert(var.to_string(), group_index);
         }
     }
 
-    pub fn allocate_array(&mut self, name: String, length: usize) {
+    pub fn allocate_array(&mut self, var: CfgVariable, length: usize) {
         assert!(
-            !self.locations.contains_key(&name),
+            !self.locations.contains_key(&var.to_string()),
             "Array variable {} already has a location binding",
-            name
+            var
         );
 
         // Create new group; add to var_groups and locations
         let new_group = VarGroup::Array {
-            base_name: name.clone(),
+            base: var.clone(),
             length,
         };
         let group_index = self.var_groups.len();
         self.var_groups.push(new_group);
         // println!("Saving array {}", name);
-        self.locations.insert(name, group_index);
+        self.locations.insert(var.to_string(), group_index);
     }
 
     // This must be called in an order consistent in the way allocate_* was called.
@@ -269,21 +308,22 @@ impl AsmLookupTable {
         let num_vars = last_group.num_vars();
 
         // Special case for dummy variable
-        if let VarGroup::VarSequence { names } = &last_group {
-            if names.len() == 1 && names[0] == "DUMMY VARIABLE" {
+        if let VarGroup::VarSequence { vars } = &last_group {
+            if vars.len() == 1 && matches!(vars[0], TableVar::Dummy) {
                 return 1;
             }
         }
 
         // Remove all mappings for those names and verify they exist
-        for name in last_group.collect_names() {
+        for var in last_group.collect_vars() {
             // println!("Deallocating {}", name);
             assert!(
-                self.locations.contains_key(&name),
+                self.locations.contains_key(&var.to_string()),
                 "Variable {} not found in locations map - inconsistent state",
-                name
+                var
             );
-            self.locations.remove(&name);
+            println!("Removing variable {}", var);
+            self.locations.remove(&var.to_string());
         }
 
         num_vars

@@ -1,27 +1,28 @@
-use crate::cfg::types::*;
+use crate::cfg_v2::types::CfgLiteral;
+use crate::cfg_v2::types::CfgValue;
 use crate::codegen::types::instructions::*;
 use crate::codegen::types::locations::*;
-use crate::ir::types::IrValue;
 
 use super::types::immediates::Immediate;
 
-impl CfgIrValue {
+impl CfgValue {
     // Turns variables into Writables, and Literals into Immediates.
     pub fn to_inst_op_value(&self, table: &AsmLookupTable) -> InstOpValue {
         match self {
-            CfgIrValue::Variable(var) => InstOpValue::Writable({
-                let str_name = var.name.clone();
-                if table.is_string(str_name.clone()) {
-                    table.get_string_var_location(str_name)
+            CfgValue::Variable(var) => InstOpValue::Writable({
+                if table.is_string(var.clone()) {
+                    table.get_string_var_location(var.clone())
                 } else {
-                    table.get_num_var_location(var.name.clone())
+                    table.get_num_var_location(var.clone())
                 }
             }),
-            CfgIrValue::Literal(literal) => InstOpValue::Constant(match literal.value {
-                IrValue::Int(val) => Immediate::make_int(val),
-                IrValue::Long(val) => Immediate::make_long(val),
-                IrValue::Bool(val) => Immediate::make_int(if val { 1 } else { 0 }),
-                IrValue::String(_) => unreachable!(),
+            CfgValue::Literal(literal) => InstOpValue::Constant(match literal {
+                CfgLiteral::Int(val) => Immediate::make_int(*val),
+                CfgLiteral::Long(val) => Immediate::make_long(*val),
+                CfgLiteral::Bool(val) => Immediate::make_int(if *val { 1 } else { 0 }),
+                CfgLiteral::String(_) => {
+                    panic!("String literals should not be part of any operation present in the CFG")
+                }
             }),
         }
     }

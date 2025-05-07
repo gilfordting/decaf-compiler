@@ -3,7 +3,7 @@ use super::{
     labels::Label,
 };
 
-pub struct Program {
+pub struct AssemblyProgram {
     // .data, if not None
     pub data: DataSection, // Strings, arrays, and global variables; might be none, in which case .data will be omitted
     // .text
@@ -31,4 +31,18 @@ pub struct CodeSection {
 pub struct CodeBlock {
     pub label: Label,
     pub body: Vec<Instruction>,
+}
+
+impl CodeBlock {
+    pub fn append_instructions(&self, rest: Vec<Instruction>) -> Self {
+        CodeBlock {
+            label: self.label.clone(),
+            body: self
+                .body
+                .iter()
+                .chain(rest.iter())
+                .cloned()
+                .collect::<Vec<Instruction>>(),
+        }
+    }
 }
