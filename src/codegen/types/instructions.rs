@@ -192,26 +192,20 @@ impl Instruction {
         label_name: String,
     ) -> Vec<Instruction> {
         // First, move source into a rax, regardless of what it is.
-        let mut instructions = Vec::new();
-        instructions.push(Instruction::move_to_rax(source));
-        // cmov{code} rax into rcx
-        instructions.push(Instruction::cond_register_transfer(
-            code,
-            RegisterId::Rax,
-            RegisterId::Rcx,
-        ));
-        // jump to skip over rcx move, if opposite
-        instructions.push(Instruction::make_cond_jump(
-            code.opposite(),
-            label_name.clone(),
-        ));
-        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()));
-        // put label name down here
-        instructions.push(Instruction::Label(label_name.clone()));
-        // // move rcx into destination only if condition flags are not equal. so do
-        // // jne skip_write
-        // // move rcx into destination
-        // // skip_write:
+        let instructions = vec![
+            Instruction::move_to_rax(source),
+            // cmov{code} rax into rcx
+            Instruction::cond_register_transfer(code, RegisterId::Rax, RegisterId::Rcx),
+            // jump to skip over rcx move, if opposite
+            Instruction::make_cond_jump(code.opposite(), label_name.clone()),
+            Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()),
+            // put label name down here
+            Instruction::Label(label_name.clone()),
+            // // move rcx into destination only if condition flags are not equal. so do
+            // // jne skip_write
+            // // move rcx into destination
+            // // skip_write:
+        ];
 
         // instructions.push(Instruction::make_mov(InstOpValue::make_rax(), dest));
 
@@ -227,21 +221,19 @@ impl Instruction {
         label_name: String,
     ) -> Vec<Instruction> {
         // First, move source into rax, regardless of what it is.
-        let mut instructions = Vec::new();
-        instructions.push(Instruction::move_to_rax(source));
-        // cmovz rax into rcx
-        instructions.push(Instruction::cond_zero_register_transfer(
-            RegisterId::Rax,
-            RegisterId::Rcx,
-        ));
-        // move rcx into destination only if condition flags are not equal. so do
-        // je skip_write
-        // move rcx into destination
-        // skip_write:
-        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()));
-        instructions.push(Instruction::make_je(label_name.clone()));
-        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest));
-        instructions.push(Instruction::Label(label_name.clone()));
+        let instructions = vec![
+            Instruction::move_to_rax(source),
+            // cmovz rax into rcx
+            Instruction::cond_zero_register_transfer(RegisterId::Rax, RegisterId::Rcx),
+            // move rcx into destination only if condition flags are not equal. so do
+            // je skip_write
+            // move rcx into destination
+            // skip_write:
+            Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()),
+            Instruction::make_je(label_name.clone()),
+            Instruction::make_mov(InstOpValue::make_rcx(), dest),
+            Instruction::Label(label_name.clone()),
+        ];
 
         instructions
     }
@@ -252,21 +244,19 @@ impl Instruction {
         label_name: String,
     ) -> Vec<Instruction> {
         // First, move source into rax, regardless of what it is.
-        let mut instructions = Vec::new();
-        instructions.push(Instruction::move_to_rax(source));
-        // cmovnz rax into rcx
-        instructions.push(Instruction::cond_not_zero_register_transfer(
-            RegisterId::Rax,
-            RegisterId::Rcx,
-        ));
-        // move rcx into destination only if condition flags are not equal. so do
-        // je skip_write
-        // move rcx into destination
-        // skip_write:
-        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()));
-        instructions.push(Instruction::make_je(label_name.clone()));
-        instructions.push(Instruction::make_mov(InstOpValue::make_rcx(), dest));
-        instructions.push(Instruction::Label(label_name.clone()));
+        let instructions = vec![
+            Instruction::move_to_rax(source),
+            // cmovnz rax into rcx
+            Instruction::cond_not_zero_register_transfer(RegisterId::Rax, RegisterId::Rcx),
+            // move rcx into destination only if condition flags are not equal. so do
+            // je skip_write
+            // move rcx into destination
+            // skip_write:
+            Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()),
+            Instruction::make_je(label_name.clone()),
+            Instruction::make_mov(InstOpValue::make_rcx(), dest),
+            Instruction::Label(label_name.clone()),
+        ];
 
         instructions
     }

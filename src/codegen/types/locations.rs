@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::cfg_v2::types::{CfgVarOrigin, CfgVarType, CfgVariable};
+use crate::cfg_v2::types::CfgVariable;
 
 use super::{
     memory::MemoryLocation,

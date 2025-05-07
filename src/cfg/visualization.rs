@@ -15,11 +15,11 @@ impl CfgBuilder {
 
         // Add method entry points
         dot_content.push_str("  // Method entry points\n");
-        for (name, (block_idx, method_info)) in &self.methods {
+        for (name, (block_idx, _method_info)) in &self.methods {
             dot_content.push_str(&format!("  \"method_{}\" [shape=ellipse, style=filled, fillcolor=lightblue, label=\"{}\"];\n", block_idx, name));
             dot_content.push_str(&format!("  \"method_{}\" -> {};\n", block_idx, block_idx));
         }
-        dot_content.push_str("\n");
+        dot_content.push('\n');
         // println!("node for each block");
         // Create node for each block
         dot_content.push_str("  // Blocks\n");
@@ -51,18 +51,18 @@ impl CfgBuilder {
             }
             // Add instructions
             for instruction in all_insts {
-                match instruction {
-                    CfgIrInstruction::AllocVariable(_) => {
-                        // println!("AllocVariable called here what in block {}", idx);
-                    }
-                    CfgIrInstruction::AllocArray(_) => {
-                        // println!("AllocArray called here what in block {}", idx);
-                    }
-                    CfgIrInstruction::AllocateArgument(_) => {
-                        // println!("AllocateArgument called here what in block {}", idx);
-                    }
-                    _ => {}
-                }
+                // match instruction {
+                //     CfgIrInstruction::AllocVariable(_) => {
+                //         // println!("AllocVariable called here what in block {}", idx);
+                //     }
+                //     CfgIrInstruction::AllocArray(_) => {
+                //         // println!("AllocArray called here what in block {}", idx);
+                //     }
+                //     CfgIrInstruction::AllocateArgument(_) => {
+                //         // println!("AllocateArgument called here what in block {}", idx);
+                //     }
+                //     _ => {}
+                // }
 
                 label.push_str(&format_instruction(&instruction).replace("\"", "\\\""));
                 label.push_str("\\n");
@@ -70,7 +70,7 @@ impl CfgBuilder {
 
             dot_content.push_str(&format!("  {} [label=\"{}\"];\n", idx, label));
         }
-        dot_content.push_str("\n");
+        dot_content.push('\n');
 
         // Create edges
         dot_content.push_str("  // Edges\n");
@@ -120,7 +120,7 @@ fn format_instruction(instruction: &CfgIrInstruction) -> String {
             let args_str = method_call
                 .args
                 .iter()
-                .map(|arg| format_arg_value(arg))
+                .map(format_arg_value)
                 .collect::<Vec<_>>()
                 .join(", ");
 

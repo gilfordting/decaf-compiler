@@ -98,7 +98,7 @@ impl CfgBuilder {
             }
             let method_info = CfgIrMethodInformation {
                 name: method.name.clone(),
-                args: args,
+                args,
                 result_type: method.descriptor.return_type.clone(),
             };
 
@@ -300,10 +300,10 @@ impl CfgBuilder {
         // Initialize an empty vector for this method's variables if it doesn't exist
         self.method_allocations
             .entry(method_name.to_string())
-            .or_insert_with(Vec::new);
+            .or_default();
 
         // First pass: collect all variables
-        for (_, block) in &self.blocks {
+        for block in self.blocks.values() {
             // Skip blocks that don't belong to this method
             if block.method_name != method_name {
                 continue;
@@ -312,28 +312,28 @@ impl CfgBuilder {
             // Process all instructions to collect variables
             for instruction in &block.instructions {
                 match instruction {
-                    CfgIrInstruction::AllocVariable(alloc) => {
+                    CfgIrInstruction::AllocVariable(_alloc) => {
                         // println!("{:?}", instruction);
                         // Add the variable allocation to the method's allocations list
                         self.method_allocations
                             .entry(method_name.to_string())
-                            .or_insert_with(Vec::new)
+                            .or_default()
                             .push(instruction.clone());
                     }
-                    CfgIrInstruction::AllocArray(alloc) => {
+                    CfgIrInstruction::AllocArray(_alloc) => {
                         // println!("{:?}", instruction);
                         // Add the array allocation to the method's allocations list
                         self.method_allocations
                             .entry(method_name.to_string())
-                            .or_insert_with(Vec::new)
+                            .or_default()
                             .push(instruction.clone());
                     }
-                    CfgIrInstruction::AllocateArgument(alloc) => {
+                    CfgIrInstruction::AllocateArgument(_alloc) => {
                         // println!("{:?}", instruction);
                         // Add the argument allocation to the method's allocations list
                         self.method_allocations
                             .entry(method_name.to_string())
-                            .or_insert_with(Vec::new)
+                            .or_default()
                             .push(instruction.clone());
                     }
                     _ => {} // Ignore other instruction types
@@ -352,11 +352,13 @@ impl CfgBuilder {
         for block_index in block_indices {
             if let Some(block) = self.blocks.get_mut(&block_index) {
                 // Filter out allocation instructions
-                block.instructions.retain(|instruction| match instruction {
-                    CfgIrInstruction::AllocVariable(_) => false,
-                    CfgIrInstruction::AllocArray(_) => false,
-                    CfgIrInstruction::AllocateArgument(_) => false,
-                    _ => true,
+                block.instructions.retain(|instruction| {
+                    !matches!(
+                        instruction,
+                        CfgIrInstruction::AllocVariable(_)
+                            | CfgIrInstruction::AllocArray(_)
+                            | CfgIrInstruction::AllocateArgument(_)
+                    )
                 });
             }
         }
@@ -631,7 +633,7 @@ impl CfgBuilder {
         method_info: Option<&CfgIrMethodInformation>,
     ) -> Result<Vec<CfgIrInstruction>, String> {
         let mut instructions = Vec::new();
-        let mut imports = Vec::new();
+        // let mut imports = Vec::new();
         let mut variables = Vec::new();
         for (name, symbol) in symbol_table.symbols.iter() {
             match symbol {
@@ -668,7 +670,7 @@ impl CfgBuilder {
                                 .args
                                 .iter()
                                 // .position(|arg| arg.name == format!("{}_{}", name, unique_id));
-                                .position(|arg| matches!(arg.origin.clone(), CfgIrVarOrigin::Canonical(canon_name) if canon_name == *name) && arg.id == unique_id.clone());
+                                .position(|arg| matches!(arg.origin.clone(), CfgIrVarOrigin::Canonical(canon_name) if canon_name == *name) && arg.id == *unique_id);
 
                             if let Some(index) = arg_index {
                                 // This is a method parameter, use AllocateArgument
@@ -715,7 +717,7 @@ impl CfgBuilder {
                 _ => {}
             }
         }
-        instructions.extend(imports);
+        // instructions.extend(imports);
         instructions.extend(variables);
 
         Ok(instructions)
@@ -736,10 +738,10 @@ impl CfgBuilder {
                 let mut instructions = Vec::new();
 
                 // Linearize left side
-                let left_value = self.linearize_subexpression(&left, &mut instructions)?;
+                let left_value = self.linearize_subexpression(left, &mut instructions)?;
 
                 // Linearize right side
-                let right_value = self.linearize_subexpression(&right, &mut instructions)?;
+                let right_value = self.linearize_subexpression(right, &mut instructions)?;
 
                 // Add the binary operation instruction
                 instructions.push(CfgIrInstruction::BinaryOp(CfgIrBinaryOp {
@@ -763,9 +765,9 @@ impl CfgBuilder {
     ) -> Result<CfgIrValue, String> {
         match expr {
             IrExpression::BinaryOp {
-                op,
-                left,
-                right,
+                op: _,
+                left: _,
+                right: _,
                 resolved_type,
             } => {
                 // Create new temp variable for this subexpression
@@ -847,7 +849,7 @@ impl CfgBuilder {
                         // })),
                     } => Ok(CfgIrValue::Variable(CfgIrVariable {
                         origin: CfgIrVarOrigin::Canonical(name.clone()),
-                        id: id.clone(),
+                        id: *id,
                         var_type: descriptor.var_type.clone(),
                     })),
                     IrLocation::Array {

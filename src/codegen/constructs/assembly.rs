@@ -43,16 +43,16 @@ impl Assemble for CfgInstruction {
             CfgInstruction::ArrayWrite { arr, index, value } => {
                 assemble_array_write(table, arr.clone(), index.clone(), value.clone())
             }
-            CfgInstruction::StringAssign { dest, value } => {
+            CfgInstruction::StringAssign { .. } => {
                 panic!("should not call to_inst_sequence on string assign")
             }
-            CfgInstruction::VariableDef(cfg_variable) => {
+            CfgInstruction::VariableDef(..) => {
                 panic!("should not call to_inst_sequence on variable def")
             }
-            CfgInstruction::ArrayDef { arr, size } => {
+            CfgInstruction::ArrayDef { .. } => {
                 panic!("should not call to_inst_sequence on array def")
             }
-            CfgInstruction::ArgumentDef { var, arg_index } => {
+            CfgInstruction::ArgumentDef { .. } => {
                 panic!("should not call to_inst_sequence on argument def")
             }
             CfgInstruction::BinaryOp {
@@ -75,7 +75,7 @@ impl Assemble for CfgInstruction {
                 method_entries.get(method_name).copied(),
                 args.clone(),
             ),
-            CfgInstruction::Return(cfg_value) => {
+            CfgInstruction::Return(_) => {
                 panic!("should not call to_inst_sequence on return")
             }
             CfgInstruction::ControlDroppedError => todo!(),
@@ -452,7 +452,7 @@ impl AssembleProgram for ControlFlowGraph {
         process_blocks(self.main_entry, table);
 
         // Process other method entry blocks
-        for (_, start_block_index) in &self.method_entries {
+        for start_block_index in self.method_entries.values() {
             process_blocks(*start_block_index, table);
         }
 
