@@ -1,5 +1,6 @@
 use crate::{
-    cfg_v2::types::{CfgValue, CfgVarType, CfgVariable},
+    ssa::types::{SsaValue, SsaVariable},
+    cfg_v2::types::CfgVarType,
     codegen::{
         traits::ToX86,
         types::{
@@ -17,10 +18,10 @@ static mut COND_LABEL_COUNTER: usize = 0;
 
 pub fn assemble_binop(
     table: &mut AsmLookupTable,
-    dest: CfgVariable,
+    dest: SsaVariable,
     op: IrBinaryOperator,
-    left: CfgValue,
-    right: CfgValue,
+    left: SsaValue,
+    right: SsaValue,
 ) -> Vec<Instruction> {
     let left_val = left.to_inst_op_value(table);
     let right_val = right.to_inst_op_value(table);
@@ -236,8 +237,8 @@ fn compare_op_sequence(
 // Long -> int cast needs to work!
 pub fn assemble_cast(
     table: &mut AsmLookupTable,
-    dest: CfgVariable,
-    source: CfgValue,
+    dest: SsaVariable,
+    source: SsaValue,
 ) -> Vec<Instruction> {
     if matches!(dest.var_type, CfgVarType::Int) && matches!(source.get_type(), CfgVarType::Long) {
         let mut instructions = Vec::new();

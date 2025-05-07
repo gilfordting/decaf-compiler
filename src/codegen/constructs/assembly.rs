@@ -3,10 +3,8 @@ use std::collections::{HashMap, HashSet};
 use petgraph::graph::NodeIndex;
 use petgraph::visit::EdgeRef;
 
-use crate::cfg_v2::types::{
-    CfgBasicBlock, CfgEdgeType, CfgInstruction, CfgVarOrigin, CfgVarType, CfgVariable,
-    ControlFlowGraph,
-};
+use crate::cfg_v2::types::{CfgEdgeType, CfgVarOrigin, CfgVarType};
+use crate::ssa::types::{SsaBasicBlock, SsaInstruction, SsaProgram, SsaVariable};
 use crate::codegen::traits::{Assemble, AssembleBlock, AssembleProgram, ToX86};
 use crate::codegen::types::immediates::{Immediate, ImmediateSize};
 use crate::codegen::types::instructions::{
@@ -35,44 +33,44 @@ use super::variables::{assemble_array_read, assemble_array_write, assemble_assig
 // }
 
 // Only called on
-impl Assemble for CfgInstruction {
+impl Assemble for SsaInstruction {
     fn to_inst_sequence(
         &self,
         table: &mut AsmLookupTable,
         method_entries: HashMap<String, usize>,
     ) -> Vec<Instruction> {
         match self {
-            CfgInstruction::Assign { dest, source } => {
+            SsaInstruction::Assign { dest, source } => {
                 assemble_assign(table, dest.clone(), source.clone())
             }
-            CfgInstruction::ArrayRead { dest, arr, index } => {
+            SsaInstruction::ArrayRead { dest, arr, index } => {
                 assemble_array_read(table, dest.clone(), arr.clone(), index.clone())
             }
-            CfgInstruction::ArrayWrite { arr, index, value } => {
+            SsaInstruction::ArrayWrite { arr, index, value } => {
                 assemble_array_write(table, arr.clone(), index.clone(), value.clone())
             }
-            CfgInstruction::StringAssign { .. } => {
+            SsaInstruction::StringAssign { .. } => {
                 panic!("should not call to_inst_sequence on string assign")
             }
-            CfgInstruction::VariableDef(..) => {
+            SsaInstruction::VariableDef(..) => {
                 panic!("should not call to_inst_sequence on variable def")
             }
-            CfgInstruction::ArrayDef { .. } => {
+            SsaInstruction::ArrayDef { .. } => {
                 panic!("should not call to_inst_sequence on array def")
             }
-            CfgInstruction::ArgumentDef { .. } => {
+            SsaInstruction::ArgumentDef { .. } => {
                 panic!("should not call to_inst_sequence on argument def")
             }
-            CfgInstruction::BinaryOp {
+            SsaInstruction::BinaryOp {
                 dest,
                 op,
                 left,
                 right,
             } => assemble_binop(table, dest.clone(), op.clone(), left.clone(), right.clone()),
-            CfgInstruction::Cast { dest, source } => {
+            SsaInstruction::Cast { dest, source } => {
                 assemble_cast(table, dest.clone(), source.clone())
             }
-            CfgInstruction::MethodCall {
+            SsaInstruction::MethodCall {
                 dest,
                 method_name,
                 args,
@@ -83,10 +81,10 @@ impl Assemble for CfgInstruction {
                 method_entries.get(method_name).copied(),
                 args.clone(),
             ),
-            CfgInstruction::Return(_) => {
+            SsaInstruction::Return(_) => {
                 panic!("should not call to_inst_sequence on return")
             }
-            CfgInstruction::ControlDroppedError(_) => {
+            SsaInstruction::ControlDroppedError(_) => {
                 panic!("should not call to_inst_sequence on control dropped error")
             }
         }
@@ -219,17 +217,17 @@ impl AssembleBlock for CfgBasicBlock {
         let mut control_drop_method = None;
         for inst in self.instructions.iter() {
             match inst {
-                CfgInstruction::Return(val) => {
+                SsaInstruction::Return(val) => {
                     return_found = true;
                     return_val = val.clone();
                     // Start cleanup!
                     break;
                 }
-                CfgInstruction::ArgumentDef { .. }
-                | CfgInstruction::ArrayDef { .. }
-                | CfgInstruction::VariableDef(_) => continue,
-                CfgInstruction::ControlDroppedError(method_name) => {
-                    control_drop_method = Some(method_name)
+                SsaInstruction::ArgumentDef(..)
+                | SsaInstruction::ArrayDef { .. }
+                | SsaInstruction::VariableDef(_) => continue,
+                SsaInstruction::ControlDroppedError(method_name) => {
+                    control_drop_method = Some(method_name.clone())
                 }
                 _ => instructions.extend(inst.to_inst_sequence(&mut table, method_entries.clone())),
             }
@@ -315,13 +313,13 @@ impl AssembleProgram for ControlFlowGraph {
         let mut defs = Vec::new();
         for instruction in globals_block.instructions {
             defs.push(match instruction {
-                CfgInstruction::StringAssign { dest, value } => {
+                SsaInstruction::StringAssign { dest, value } => {
                     DirectiveInst::from_string_assign(table, dest, value)
                 }
-                CfgInstruction::VariableDef(cfg_variable) => {
+                SsaInstruction::VariableDef(cfg_variable) => {
                     DirectiveInst::from_variable_def(table, cfg_variable)
                 }
-                CfgInstruction::ArrayDef { arr, size } => DirectiveInst::from_array_def(table, arr, size),
+                SsaInstruction::ArrayDef { arr, size } => DirectiveInst::from_array_def(table, arr, size),
                 _ => panic!("Globals block had an instruction that was not string assignment, variable definition, or array definition"),
             })
         }

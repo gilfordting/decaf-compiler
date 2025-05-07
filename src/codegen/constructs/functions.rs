@@ -1,4 +1,4 @@
-use super::super::super::cfg_v2::types::{CfgValue, CfgVariable};
+use super::super::super::ssa::types::{SsaValue, SsaVariable};
 use crate::codegen::types::immediates::Immediate;
 use crate::codegen::types::labels::Label;
 use crate::codegen::types::locations::{AsmLookupTable, Location};
@@ -45,16 +45,16 @@ use super::super::types::registers::{RegisterId, ARGUMENT_REGISTERS};
 
 #[derive(Debug, Clone)]
 enum MethodCallArg {
-    Variable(CfgVariable),
+    Variable(SsaVariable),
     Literal(Immediate),
 }
 
 pub fn assemble_method_call(
     table: &mut AsmLookupTable,
-    dest: Option<CfgVariable>,
+    dest: Option<SsaVariable>,
     method_name: String,
     method_index: Option<usize>,
-    args: Vec<CfgValue>,
+    args: Vec<SsaValue>,
 ) -> Vec<Instruction> {
     let func_label = Label {
         name: if let Some(idx) = method_index {
@@ -66,8 +66,8 @@ pub fn assemble_method_call(
     let args: Vec<MethodCallArg> = args
         .iter()
         .map(|arg| match arg {
-            CfgValue::Variable(var) => MethodCallArg::Variable(var.clone()),
-            CfgValue::Literal(lit) => MethodCallArg::Literal(lit.to_immediate()),
+            SsaValue::Variable(var) => MethodCallArg::Variable(var.clone()),
+            SsaValue::Literal(lit) => MethodCallArg::Literal(lit.to_immediate()),
         })
         .collect();
     let dest_location = dest.map(|var| table.get_num_var_location(var.clone()));

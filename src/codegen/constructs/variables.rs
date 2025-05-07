@@ -1,5 +1,5 @@
 use crate::{
-    cfg_v2::types::{CfgValue, CfgVariable},
+    ssa::types::{SsaValue, SsaVariable},
     codegen::types::{
         instructions::{DirectiveInst, InstOpValue, Instruction},
         locations::{AsmLookupTable, Location},
@@ -10,8 +10,8 @@ use crate::{
 
 pub fn assemble_assign(
     table: &mut AsmLookupTable,
-    dest: CfgVariable,
-    source: CfgValue,
+    dest: SsaVariable,
+    source: SsaValue,
 ) -> Vec<Instruction> {
     Instruction::move_sequence(
         source.to_inst_op_value(table),
@@ -24,9 +24,9 @@ pub fn assemble_assign(
 // a[0] <- t0
 pub fn assemble_array_read(
     table: &mut AsmLookupTable,
-    dest: CfgVariable,
-    arr: CfgVariable,
-    index: CfgValue,
+    dest: SsaVariable,
+    arr: SsaVariable,
+    index: SsaValue,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
 
@@ -76,9 +76,9 @@ pub fn assemble_array_read(
 
 pub fn assemble_array_write(
     table: &mut AsmLookupTable,
-    arr: CfgVariable,
-    index: CfgValue,
-    value: CfgValue,
+    arr: SsaVariable,
+    index: SsaValue,
+    value: SsaValue,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
 
@@ -136,7 +136,7 @@ pub fn assemble_array_write(
 
 pub fn assemble_global_array_def(
     table: &mut AsmLookupTable,
-    arr: CfgVariable,
+    arr: SsaVariable,
     size: usize,
 ) -> DirectiveInst {
     table.save_constant_val(arr.clone());
@@ -146,14 +146,14 @@ pub fn assemble_global_array_def(
     }
 }
 
-pub fn assemble_global_var_def(table: &mut AsmLookupTable, var: CfgVariable) -> DirectiveInst {
+pub fn assemble_global_var_def(table: &mut AsmLookupTable, var: SsaVariable) -> DirectiveInst {
     table.save_constant_val(var.clone());
     DirectiveInst::VarAlloc { var }
 }
 
 pub fn assemble_global_str_def(
     table: &mut AsmLookupTable,
-    var: CfgVariable,
+    var: SsaVariable,
     str: String,
 ) -> DirectiveInst {
     table.save_constant_string(var.clone());
