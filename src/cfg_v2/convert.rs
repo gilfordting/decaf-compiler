@@ -77,6 +77,7 @@ impl CfgIrValue {
 
 impl CfgIrAssign {
     fn convert(&self) -> CfgInstruction {
+        println!("CfgIrAssign: {:#?}", self);
         CfgInstruction::Assign {
             dest: self.dest.convert(),
             source: self.source.convert(),
@@ -107,9 +108,9 @@ impl CfgIrArrayWrite {
 
 impl CfgIrStringAssign {
     fn convert(&self) -> CfgInstruction {
-        CfgInstruction::Assign {
+        CfgInstruction::StringAssign {
             dest: self.dest.convert(),
-            source: CfgValue::Literal(CfgLiteral::String(self.value.clone())),
+            value: self.value.clone(),
         }
     }
 }

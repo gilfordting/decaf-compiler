@@ -264,6 +264,7 @@ impl AssembleProgram for ControlFlowGraph {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection {
         let globals_block = self.graph[NodeIndex::new(self.globals_entry)].clone();
         let mut defs = Vec::new();
+        println!("{:#?}", globals_block.instructions);
         for instruction in globals_block.instructions {
             defs.push(match instruction {
                 CfgInstruction::StringAssign { dest, value } => {
