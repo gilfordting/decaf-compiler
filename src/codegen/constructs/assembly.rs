@@ -246,12 +246,19 @@ impl AssembleBlock for CfgBasicBlock {
             instructions.push(Instruction::func_return());
         }
 
+        let name = if self.is_method_entry_block
+            && self.method_name.is_some()
+            && self.method_name.clone().unwrap() == "main"
+        {
+            "main".to_string()
+        } else {
+            self.block_label(node_index)
+        };
+
         (
             CodeBlock {
                 // label: mapping.get_label(self.method_index),
-                label: Label {
-                    name: self.block_label(node_index),
-                },
+                label: Label { name },
                 body: instructions,
             },
             num_alloc, // TODO: sussed out

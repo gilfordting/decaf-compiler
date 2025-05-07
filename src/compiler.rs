@@ -97,7 +97,7 @@ impl Compiler {
         let mut cfg_builder = CfgBuilder::new();
         match cfg_builder.program_to_cfg(&ir) {
             Ok(_) => {
-                let _ = cfg_builder.to_graphviz("cfg.dot");
+                let _ = cfg_builder.to_graphviz("cfg1.dot");
                 Ok(cfg_builder)
             }
             Err(errors) => Err(errors),
@@ -119,7 +119,9 @@ impl Compiler {
     }
 
     fn cfg1_to_cfg2(&self, cfg1: CfgBuilder) -> ControlFlowGraph {
-        cfg1.to_petgraph()
+        let cfg = cfg1.to_petgraph();
+        let _ = cfg.to_graphviz("cfg2.dot");
+        cfg
     }
 
     fn make_cfg2(&self) -> Result<ControlFlowGraph, String> {
