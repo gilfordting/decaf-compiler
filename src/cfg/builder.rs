@@ -1079,7 +1079,7 @@ impl CfgBuilder {
                 // };
                 let index_temp_var = CfgIrVariable {
                     origin: CfgIrVarOrigin::Temp,
-                    id: id.clone(),
+                    id: self.next_temp_id,
                     var_type: IrVarType::Int,
                 };
                 self.next_temp_id += 1;
@@ -1104,7 +1104,7 @@ impl CfgBuilder {
                 // };
                 let array_temp_var = CfgIrVariable {
                     origin: CfgIrVarOrigin::Temp,
-                    id: id.clone(),
+                    id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
                 };
                 self.next_temp_id += 1;

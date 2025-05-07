@@ -252,7 +252,7 @@ impl AsmLookupTable {
             if var.is_dummy() {
                 continue;
             }
-            // println!("Saving variable {}", name);
+            println!("Saving variable {}", var);
             self.locations.insert(var.to_string(), group_index);
         }
     }

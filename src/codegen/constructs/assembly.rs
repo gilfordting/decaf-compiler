@@ -96,6 +96,7 @@ impl AssembleBlock for CfgBasicBlock {
         let mut table = table.clone();
         let mut instructions = Vec::new();
         let mut num_alloc = num_alloc_cumulative; // Keep track of number of times allocate_* was called on the table -- we free the memory at the very end of the method
+        println!("num_alloc starts as {}", num_alloc);
         if self.is_method_entry_block {
             // First, perform the pre-call ritual
             instructions.extend(Instruction::pre_call_ritual());
@@ -106,6 +107,10 @@ impl AssembleBlock for CfgBasicBlock {
         // Filter out the variable defs: arguments, regular variables, arrays
         let (args, vars, arrays) = self.filter_var_defs();
         let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
+
+        println!("args: {:#?}", args);
+        println!("vars: {:#?}", vars);
+        println!("arrays: {:#?}", arrays);
 
         // Number of variables = #args, #local vars, #sum(array lengths)
         let mut num_vars = args.len() + vars.len() + total_array_vars;
