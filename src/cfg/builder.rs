@@ -16,6 +16,7 @@ pub struct CfgBuilder {
     break_stack: Vec<usize>,
     continue_stack: Vec<usize>,
     next_temp_id: usize,
+    next_fmt_str_id: usize,
 }
 
 impl CfgBuilder {
@@ -32,7 +33,14 @@ impl CfgBuilder {
             break_stack: Vec::new(),
             continue_stack: Vec::new(),
             next_temp_id: 0,
+            next_fmt_str_id: 0,
         }
+    }
+
+    fn get_next_fmt_str_id(&mut self) -> usize {
+        let id = self.next_fmt_str_id;
+        self.next_fmt_str_id += 1;
+        id
     }
 
     // Determines if a block is the first one in its corresponding method.
@@ -805,16 +813,16 @@ impl CfgBuilder {
                     //     name: format!("t{}", self.next_temp_id),
                     //     var_type: literal.resolved_type.clone(),
                     // };
-                    let temp_var = CfgIrVariable {
-                        origin: CfgIrVarOrigin::Temp,
-                        id: self.next_temp_id,
+                    let str_var = CfgIrVariable {
+                        origin: CfgIrVarOrigin::String,
+                        id: self.get_next_fmt_str_id(),
                         var_type: literal.resolved_type.clone(),
                     };
                     // println!("HERE I AM! Literal Allocating temp variable for return with index {} and value {}", self.next_temp_id, string_value);
-                    self.next_temp_id += 1;
+                    // self.next_temp_id += 1;
                     // First, create the instruction
                     let string_assign = CfgIrInstruction::StringAssign(CfgIrStringAssign {
-                        dest: temp_var.clone(),
+                        dest: str_var.clone(),
                         value: string_value.clone(),
                     });
                     // Then push to block 1
@@ -824,7 +832,7 @@ impl CfgBuilder {
                         .instructions
                         .push(string_assign);
 
-                    return Ok(CfgIrValue::Variable(temp_var));
+                    return Ok(CfgIrValue::Variable(str_var));
                 }
                 // println!(
                 //     "variable was a literal with type {:?}",

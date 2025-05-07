@@ -86,6 +86,7 @@ pub struct CfgIrArrayWrite {
 pub enum CfgIrVarOrigin {
     Canonical(String),
     Temp,
+    String,
 }
 
 // done, impl
@@ -101,6 +102,7 @@ impl std::fmt::Display for CfgIrVariable {
         match &self.origin {
             CfgIrVarOrigin::Canonical(name) => write!(f, "{}_{}", name, self.id),
             CfgIrVarOrigin::Temp => write!(f, "temp{}", self.id),
+            CfgIrVarOrigin::String => write!(f, "format_str_{}", self.id),
         }
     }
 }

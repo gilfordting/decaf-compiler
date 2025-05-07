@@ -36,6 +36,7 @@ impl CfgIrVarOrigin {
         match self {
             CfgIrVarOrigin::Canonical(string) => CfgVarOrigin::Canonical(string.clone()),
             CfgIrVarOrigin::Temp => CfgVarOrigin::Temp,
+            CfgIrVarOrigin::String => CfgVarOrigin::String,
         }
     }
 }
