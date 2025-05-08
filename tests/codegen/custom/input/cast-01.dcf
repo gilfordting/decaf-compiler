@@ -35,7 +35,7 @@ void main() {
     printf("int->long cast 5: got %ld but expected 2147483647\n", result);
 
     // INT_MIN should stay as INT_MIN
-    x_i = −2147483648;
+    x_i = -2147483648;
     result = long(x_i);
     printf("int->long cast 6: got %ld but expected -2147483648\n", result);
 }

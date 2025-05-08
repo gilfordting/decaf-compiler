@@ -33,7 +33,7 @@ void main() {
     printf("int->int cast 5: got %d but expected 2147483647\n", result);
 
     // INT_MIN should stay as INT_MIN
-    x_i = −2147483648;
+    x_i = -2147483648;
     result = int(x_i);
     printf("int->int cast 6: got %d but expected -2147483648\n", result);
 }

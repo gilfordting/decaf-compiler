@@ -33,7 +33,7 @@ void main() {
     printf("long->long cast 5: got %ld but expected 2147483647\n", result);
 
     // INT_MIN should stay as INT_MIN
-    x_l = −2147483648L;
+    x_l = -2147483648L;
     result = long(x_l);
     printf("long->long cast 6: got %ld but expected -2147483648\n", result);
 
@@ -53,9 +53,9 @@ void main() {
     printf("long->long cast 9: got %ld but expected 9223372036854775807\n", result);
 
     // LONG_MIN should stay as LONG_MIN
-    x_l = −9223372036854775808L;
+    x_l = -9223372036854775808L;
     result = long(x_l);
-    printf("long->long cast 10: got %ld but expected −9223372036854775808\n", result);
+    printf("long->long cast 10: got %ld but expected -9223372036854775808\n", result);
 
     // Edge case: the bottom 32 bits has top bit 1. But long cast should *not* sign extend it.
     x_l = 4026531840L; // equivalent to 0xF000_0000
