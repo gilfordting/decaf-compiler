@@ -206,6 +206,7 @@ impl SsaConstructor {
                     id: var.id,
                     sequence_number: 0, // Initial version, will be updated during renaming
                     var_type: var.var_type,
+                    is_global: var.is_global,
                 }),
             };
             
@@ -228,6 +229,7 @@ impl SsaConstructor {
                             id: dest.id,
                             sequence_number: 0, // Initial version
                             var_type: dest.var_type.clone(),
+                            is_global: dest.is_global,
                         },
                         source: match source {
                             CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
@@ -235,6 +237,7 @@ impl SsaConstructor {
                                 id: var.id,
                                 sequence_number: 0, // Initial version
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }),
                             CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
                         },
@@ -245,12 +248,14 @@ impl SsaConstructor {
                             id: dest.id,
                             sequence_number: 0,
                             var_type: dest.var_type.clone(),
+                            is_global: dest.is_global,
                         },
                         arr: SsaVariable {
                             origin: arr.origin.clone(),
                             id: arr.id,
                             sequence_number: 0,
                             var_type: arr.var_type.clone(),
+                            is_global: arr.is_global,
                         },
                         index: match index {
                             CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
@@ -258,6 +263,7 @@ impl SsaConstructor {
                                 id: var.id,
                                 sequence_number: 0,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }),
                             CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
                         },
@@ -268,6 +274,7 @@ impl SsaConstructor {
                             id: arr.id,
                             sequence_number: 0,
                             var_type: arr.var_type.clone(),
+                            is_global: arr.is_global,
                         },
                         index: match index {
                             CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
@@ -275,6 +282,7 @@ impl SsaConstructor {
                                 id: var.id,
                                 sequence_number: 0,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }),
                             CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
                         },
@@ -284,6 +292,7 @@ impl SsaConstructor {
                                 id: var.id,
                                 sequence_number: 0,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }),
                             CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
                         },
@@ -294,6 +303,7 @@ impl SsaConstructor {
                             id: dest.id,
                             sequence_number: 0,
                             var_type: dest.var_type.clone(),
+                            is_global: dest.is_global,
                         },
                         value: value.clone(),
                     },
@@ -302,6 +312,7 @@ impl SsaConstructor {
                         id: var.id,
                         sequence_number: 0,
                         var_type: var.var_type.clone(),
+                        is_global: var.is_global,
                     }),
                     CfgInstruction::ArrayDef { arr, size } => SsaInstruction::ArrayDef {
                         arr: SsaVariable {
@@ -309,6 +320,7 @@ impl SsaConstructor {
                             id: arr.id,
                             sequence_number: 0,
                             var_type: arr.var_type.clone(),
+                            is_global: arr.is_global,
                         },
                         size: *size,
                     },
@@ -318,6 +330,7 @@ impl SsaConstructor {
                             id: var.id,
                             sequence_number: 0,
                             var_type: var.var_type.clone(),
+                            is_global: var.is_global,
                         },
                         arg_index: *arg_index,
                     },
@@ -327,6 +340,7 @@ impl SsaConstructor {
                             id: dest.id,
                             sequence_number: 0,
                             var_type: dest.var_type.clone(),
+                            is_global: dest.is_global,
                         },
                         op: op.clone(),
                         left: match left {
@@ -335,6 +349,7 @@ impl SsaConstructor {
                                 id: var.id,
                                 sequence_number: 0,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }),
                             CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
                         },
@@ -344,6 +359,7 @@ impl SsaConstructor {
                                 id: var.id,
                                 sequence_number: 0,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }),
                             CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
                         },
@@ -354,6 +370,7 @@ impl SsaConstructor {
                             id: dest.id,
                             sequence_number: 0,
                             var_type: dest.var_type.clone(),
+                            is_global: dest.is_global,
                         },
                         source: match source {
                             CfgValue::Variable(var) => SsaValue::Variable(SsaVariable {
@@ -361,6 +378,7 @@ impl SsaConstructor {
                                 id: var.id,
                                 sequence_number: 0,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }),
                             CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
                         },
@@ -371,6 +389,7 @@ impl SsaConstructor {
                             id: var.id,
                             sequence_number: 0,
                             var_type: var.var_type,
+                            is_global: var.is_global,
                         }),
                         method_name: method_name.clone(),
                         args: args.iter().map(|arg| match arg {
@@ -379,6 +398,7 @@ impl SsaConstructor {
                                 id: var.id,
                                 sequence_number: 0,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }),
                             CfgValue::Literal(lit) => SsaValue::Literal(lit.clone()),
                         }).collect(),
@@ -389,6 +409,7 @@ impl SsaConstructor {
                             id: var.id,
                             sequence_number: 0,
                             var_type: var.var_type,
+                            is_global: var.is_global,
                         }),
                         CfgValue::Literal(lit) => SsaValue::Literal(lit),
                     })),
@@ -499,6 +520,7 @@ impl SsaConstructor {
                                     id: var.id,
                                     sequence_number: 0, // Will be updated during renaming
                                     var_type: var.var_type.clone(),
+                                    is_global: var.is_global,
                                 };
                                 
                                 // Create phi instruction with empty sources map
@@ -554,6 +576,7 @@ impl SsaConstructor {
                     origin: dest.origin.clone(),
                     id: dest.id,
                     var_type: dest.var_type.clone(),
+                    is_global: dest.is_global,
                 }).unwrap();
                 let new_version = version_stack.current();
                 version_stack.push(method_name.clone());
@@ -564,6 +587,7 @@ impl SsaConstructor {
                     origin: dest.origin.clone(),
                     id: dest.id,
                     var_type: dest.var_type.clone(),
+                    is_global: dest.is_global,
                 };
                 defined_vars.push(cfg_var.clone());
                 track_push(&cfg_var);
@@ -582,6 +606,7 @@ impl SsaConstructor {
                             origin: var.origin.clone(),
                             id: var.id,
                             var_type: var.var_type.clone(),
+                            is_global: var.is_global,
                         }).unwrap();
                         var.sequence_number = version_stack.top().unwrap_or(0);
                     }
@@ -591,6 +616,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }).unwrap();
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
@@ -599,6 +625,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     };
                     defined_vars.push(cfg_var.clone());
                     track_push(&cfg_var);
@@ -609,6 +636,7 @@ impl SsaConstructor {
                         origin: arr.origin.clone(),
                         id: arr.id,
                         var_type: arr.var_type.clone(),
+                        is_global: arr.is_global,
                     }).unwrap().top().unwrap_or(0);
                     arr.sequence_number = arr_version;
 
@@ -617,6 +645,7 @@ impl SsaConstructor {
                             origin: var.origin.clone(),
                             id: var.id,
                             var_type: var.var_type.clone(),
+                            is_global: var.is_global,
                         }).unwrap().top().unwrap_or(0);
                         var.sequence_number = index_version;
                     }
@@ -626,6 +655,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }).unwrap();
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
@@ -634,6 +664,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     };
                     defined_vars.push(cfg_var.clone());
                     track_push(&cfg_var);
@@ -645,6 +676,7 @@ impl SsaConstructor {
                             origin: var.origin.clone(),
                             id: var.id,
                             var_type: var.var_type.clone(),
+                            is_global: var.is_global,
                         }).unwrap().top().unwrap_or(0);
                         var.sequence_number = version;
                     }
@@ -653,6 +685,7 @@ impl SsaConstructor {
                             origin: var.origin.clone(),
                             id: var.id,
                             var_type: var.var_type.clone(),
+                            is_global: var.is_global,
                         }).unwrap().top().unwrap_or(0);
                         var.sequence_number = version;
                     }
@@ -662,6 +695,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }).unwrap();
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
@@ -670,6 +704,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     };
                     defined_vars.push(cfg_var.clone());
                     track_push(&cfg_var);
@@ -679,6 +714,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }).unwrap();
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
@@ -687,6 +723,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     };
                     defined_vars.push(cfg_var.clone());
                     track_push(&cfg_var);
@@ -696,6 +733,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }).unwrap();
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
@@ -704,6 +742,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     };
                     defined_vars.push(cfg_var.clone());
                     track_push(&cfg_var);
@@ -713,6 +752,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }).unwrap();
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
@@ -721,6 +761,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     };
                     defined_vars.push(cfg_var.clone());
                     track_push(&cfg_var);
@@ -730,6 +771,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }).unwrap();
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
@@ -738,6 +780,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     };
                     defined_vars.push(cfg_var.clone());
                     track_push(&cfg_var);
@@ -752,6 +795,7 @@ impl SsaConstructor {
                             origin: var.origin.clone(),
                             id: var.id,
                             var_type: var.var_type.clone(),
+                            is_global: var.is_global,
                         }).unwrap();
                         var.sequence_number = version_stack.top().unwrap_or(0);
                     }
@@ -762,6 +806,7 @@ impl SsaConstructor {
                             origin: var.origin.clone(),
                             id: var.id,
                             var_type: var.var_type.clone(),
+                            is_global: var.is_global,
                         }).unwrap();
                         var.sequence_number = version_stack.top().unwrap_or(0);
                     }
@@ -773,6 +818,7 @@ impl SsaConstructor {
                                 origin: var.origin.clone(),
                                 id: var.id,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }).unwrap();
                             var.sequence_number = version_stack.top().unwrap_or(0);
                         }
@@ -789,6 +835,7 @@ impl SsaConstructor {
                                 origin: var.origin.clone(),
                                 id: var.id,
                                 var_type: var.var_type.clone(),
+                                is_global: var.is_global,
                             }).unwrap().top().unwrap_or(0);
                             var.sequence_number = version;
                         }
@@ -800,6 +847,7 @@ impl SsaConstructor {
                             origin: dest.origin.clone(),
                             id: dest.id,
                             var_type: dest.var_type.clone(),
+                            is_global: dest.is_global,
                         }).unwrap();
                         let new_version = version_stack.current();
                         version_stack.push(method_name.clone());
@@ -808,6 +856,7 @@ impl SsaConstructor {
                             origin: dest.origin.clone(),
                             id: dest.id,
                             var_type: dest.var_type.clone(),
+                            is_global: dest.is_global,
                         };
                         defined_vars.push(cfg_var.clone());
                         track_push(&cfg_var);
@@ -820,6 +869,7 @@ impl SsaConstructor {
                             origin: var.origin.clone(),
                             id: var.id,
                             var_type: var.var_type.clone(),
+                            is_global: var.is_global,
                         }).unwrap();
                         var.sequence_number = version_stack.top().unwrap_or(0);
                     }
@@ -829,6 +879,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }).unwrap();
                     let new_version = version_stack.current();
                     version_stack.push(method_name.clone());
@@ -837,6 +888,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     };
                     defined_vars.push(cfg_var.clone());
                     track_push(&cfg_var);
@@ -861,6 +913,7 @@ impl SsaConstructor {
                         origin: dest.origin.clone(),
                         id: dest.id,
                         var_type: dest.var_type.clone(),
+                        is_global: dest.is_global,
                     }) {
                         let current_version = version_stack.top().unwrap_or(0);
                         let ssa_var = SsaVariable {
@@ -868,6 +921,7 @@ impl SsaConstructor {
                             id: dest.id,
                             sequence_number: current_version,
                             var_type: dest.var_type.clone(),
+                            is_global: dest.is_global,
                         };
                         sources.push((block_idx.index(), ssa_var));
                     }
@@ -883,6 +937,7 @@ impl SsaConstructor {
                 origin: cond_var.origin.clone(),
                 id: cond_var.id,
                 var_type: cond_var.var_type.clone(),
+                is_global: cond_var.is_global,
             }) {
                 cond_var.sequence_number = version_stack.top().unwrap_or(0);
             }
@@ -1035,6 +1090,7 @@ impl SsaConstructor {
                             id: cfg_var.id,
                             sequence_number: version,
                             var_type: cfg_var.var_type.clone(),
+                            is_global: cfg_var.is_global,
                         };
                         
                         // Add variable definition at the start of the entry block
