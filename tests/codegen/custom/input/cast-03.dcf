@@ -5,11 +5,11 @@ import printf;
 
 void main() {
     int x_i;
-    long result;
+    int result;
 
     // Zero should stay as zero
     x_i = 0;
-    result = long(x_i);
+    result = int(x_i);
     printf("int->int cast 1: got %d but expected 0\n", result);
 
     // -1 (all ones in two's complement) should stay as -1
