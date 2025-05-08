@@ -7,8 +7,9 @@ void main() {
     for (i = 20; i < 23; i++) {
         int n;
         n = i;
+        printf("sequence for %d:\n", i);
         while (n != 1) {
-            printf("%d, ", n);
+            printf("%d\n", n);
             if (n % 2 == 0) {
                 n /= 2;
             } else {

@@ -65,66 +65,82 @@ impl std::fmt::Display for ScannerError {
                 .collect()
         }
 
+        let info = self.location();
+        let location = format!("at line {}, column {}: ", info.line, info.column);
+
         match self {
             ScannerError::UnterminatedCharLiteral(info) => {
                 write!(
                     f,
-                    "Unterminated character literal, '{}'",
+                    "{}Unterminated character literal, '{}'",
+                    location,
                     escape_string(&info.offender)
                 )
             }
             ScannerError::CharLiteralTooLong(info) => {
                 write!(
                     f,
-                    "Character literal was too long; expected ''' but got '{}'",
+                    "{}Character literal was too long; expected ''' but got '{}'",
+                    location,
                     escape_string(&info.offender)
                 )
             }
             ScannerError::InvalidEscapeSequence(info) => {
                 write!(
                     f,
-                    "Invalid escape sequence '{}'",
+                    "{}Invalid escape sequence '{}'",
+                    location,
                     escape_string(&info.offender)
                 )
             }
             ScannerError::InvalidCharacterRange(info) => {
                 write!(
                     f,
-                    "Character '{}' out of valid ASCII range",
+                    "{}Character '{}' out of valid ASCII range",
+                    location,
                     escape_string(&info.offender)
                 )
             }
             ScannerError::UnescapedCharacter(info) => {
                 write!(
                     f,
-                    "Character '{}' must be escaped",
+                    "{}Character '{}' must be escaped",
+                    location,
                     escape_string(&info.offender)
                 )
             }
             ScannerError::UnterminatedStringLiteral(info) => {
                 write!(
                     f,
-                    "Unterminated string literal '{}'",
+                    "{}Unterminated string literal '{}'",
+                    location,
                     escape_string(&info.offender)
                 )
             }
             ScannerError::InvalidHexLiteral(info) => {
-                write!(f, "Invalid hex literal '{}'", escape_string(&info.offender))
+                write!(
+                    f,
+                    "{}Invalid hex literal '{}'",
+                    location,
+                    escape_string(&info.offender)
+                )
             }
             ScannerError::IncompleteLogicalOperator(info) => {
                 write!(
                     f,
-                    "Expected '&&' or '||', but got '{}'",
+                    "{}Expected '&&' or '||', but got '{}'",
+                    location,
                     escape_string(&info.offender)
                 )
             }
-            ScannerError::EndOfFile(_info) => {
-                write!(f, "Reached end of file")
+            ScannerError::EndOfFile(info) => {
+                write!(f, "{}Reached end of file", location)
             }
             ScannerError::UnrecognizedChar(info) => {
                 write!(
                     f,
-                    "Unrecognized character '{}'",
+                    "{}Unrecognized character '{}'",
+                    location,
                     escape_string(&info.offender)
                 )
             }

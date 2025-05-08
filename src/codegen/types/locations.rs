@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::cfg_v2::types::CfgVariable;
+use crate::ssa::types::SsaVariable;
 
 use super::{
     memory::MemoryLocation,
@@ -92,13 +92,13 @@ impl Location {
 #[derive(Debug, Clone)]
 enum TableVar {
     Dummy,
-    Real(CfgVariable),
+    Real(SsaVariable),
 }
 
 // For the purposes of stack allocation, a "group of variables" can either be a collection of non-array variables, or a single array
 #[derive(Debug, Clone)]
 enum VarGroup {
-    Array { base: CfgVariable, length: usize },
+    Array { base: SsaVariable, length: usize },
     VarSequence { vars: Vec<TableVar> },
 }
 
@@ -110,7 +110,7 @@ impl VarGroup {
         }
     }
 
-    fn collect_vars(&self) -> Vec<CfgVariable> {
+    fn collect_vars(&self) -> Vec<SsaVariable> {
         match self {
             VarGroup::VarSequence { vars } => {
                 let mut cfg_vars = Vec::new();
@@ -159,15 +159,15 @@ impl AsmLookupTable {
         }
     }
 
-    pub fn has_var_binding(&self, var: CfgVariable) -> bool {
+    pub fn has_var_binding(&self, var: SsaVariable) -> bool {
         self.locations.contains_key(&var.to_string())
     }
 
-    pub fn is_string(&self, var: CfgVariable) -> bool {
+    pub fn is_string(&self, var: SsaVariable) -> bool {
         self.constant_strings.contains(&var.to_string())
     }
 
-    pub fn is_global(&self, var: CfgVariable) -> bool {
+    pub fn is_global(&self, var: SsaVariable) -> bool {
         self.constant_vals.contains(&var.to_string())
             || self.constant_strings.contains(&var.to_string())
     }
@@ -180,13 +180,13 @@ impl AsmLookupTable {
     // }
 
     // Constants: global constants, strings, arrays
-    pub fn save_constant_val(&mut self, var: CfgVariable) {
+    pub fn save_constant_val(&mut self, var: SsaVariable) {
         if !self.constant_vals.insert(var.to_string()) {
             panic!("Constant {} already exists", var);
         }
     }
 
-    pub fn save_constant_string(&mut self, var: CfgVariable) {
+    pub fn save_constant_string(&mut self, var: SsaVariable) {
         if !self.constant_strings.insert(var.to_string()) {
             panic!("Constant {} already exists", var);
         }
@@ -198,9 +198,11 @@ impl AsmLookupTable {
     // Get the *stack* location of a given variable name.
     // If an array name is passed in, returns base address.
     // Call this only for non-String values
-    pub fn get_num_var_location(&self, var: CfgVariable) -> Location {
+    pub fn get_num_var_location(&self, var: SsaVariable) -> Location {
         // Never call this function for a string
-        assert!(!self.is_string(var.clone()));
+        if self.is_string(var.clone()) {
+            panic!("Called get_num_var_location on a string variable: {}", var);
+        }
         // First, check if this is a global constant
         if self.constant_vals.contains(&var.to_string()) {
             return Location::make_global_constant(var.to_string());
@@ -227,7 +229,7 @@ impl AsmLookupTable {
         Location::make_stack_variable(8 * total_offset as i32)
     }
 
-    pub fn get_string_var_location(&self, var: CfgVariable) -> Location {
+    pub fn get_string_var_location(&self, var: SsaVariable) -> Location {
         assert!(self.constant_strings.contains(&var.to_string()));
         Location::make_string(var.to_string())
     }
@@ -249,7 +251,7 @@ impl AsmLookupTable {
     }
 
     // All variable names in `names` must be *entirely new* names.
-    pub fn allocate_vars(&mut self, vars: Vec<CfgVariable>) {
+    pub fn allocate_vars(&mut self, vars: Vec<SsaVariable>) {
         // First, verify all names are new
         for var in &vars {
             assert!(
@@ -272,7 +274,7 @@ impl AsmLookupTable {
         }
     }
 
-    pub fn allocate_array(&mut self, var: CfgVariable, length: usize) {
+    pub fn allocate_array(&mut self, var: SsaVariable, length: usize) {
         assert!(
             !self.locations.contains_key(&var.to_string()),
             "Array variable {} already has a location binding",

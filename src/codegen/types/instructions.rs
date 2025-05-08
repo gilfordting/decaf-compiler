@@ -1,4 +1,4 @@
-use crate::cfg_v2::types::CfgVariable;
+use crate::ssa::types::SsaVariable;
 
 use super::immediates::{Immediate, ImmediateSize};
 use super::labels::Label;
@@ -79,7 +79,7 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_local_array_pos(offset))
     }
 
-    // `name` is variable name referring to string literal in CFG
+    // `name` is variable name referring to string literal in SSA
     pub fn make_string(name: String) -> InstOpValue {
         InstOpValue::Writable(Location::make_string(name))
     }
@@ -735,20 +735,20 @@ impl ProcCallInst {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum DirectiveInst {
-    StringAlloc { var: CfgVariable, value: String },
-    ArrayAlloc { var: CfgVariable, length: usize },
-    VarAlloc { var: CfgVariable },
+    StringAlloc { var: SsaVariable, value: String },
+    ArrayAlloc { var: SsaVariable, length: usize },
+    VarAlloc { var: SsaVariable },
 }
 
 impl DirectiveInst {
-    pub fn from_variable_def(table: &mut AsmLookupTable, var: CfgVariable) -> DirectiveInst {
+    pub fn from_variable_def(table: &mut AsmLookupTable, var: SsaVariable) -> DirectiveInst {
         table.save_constant_val(var.clone());
         DirectiveInst::VarAlloc { var }
     }
 
     pub fn from_array_def(
         table: &mut AsmLookupTable,
-        arr: CfgVariable,
+        arr: SsaVariable,
         size: usize,
     ) -> DirectiveInst {
         table.save_constant_val(arr.clone());
@@ -760,7 +760,7 @@ impl DirectiveInst {
 
     pub fn from_string_assign(
         table: &mut AsmLookupTable,
-        var: CfgVariable,
+        var: SsaVariable,
         value: String,
     ) -> DirectiveInst {
         table.save_constant_string(var.clone());

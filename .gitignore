@@ -7,6 +7,7 @@
 **/.DS_Store
 target/
 cfg*.dot
+*ssa.dot
 /*.S
 /*.out
 /*.dcf

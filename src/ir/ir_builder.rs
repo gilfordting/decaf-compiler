@@ -104,7 +104,7 @@ impl IrBuilder {
         // Add global variables
         for field in &ast.fields {
             if let Err(error) =
-                self.add_variables_to_symbol_table(&mut global_symbols.symbols, field)
+                self.add_variables_to_symbol_table(&mut global_symbols.symbols, field, true)
             {
                 self.add_error(error);
             }
@@ -239,6 +239,7 @@ impl IrBuilder {
                 is_array: false,
                 array_size: None,
                 location: param.location.clone(),
+                is_global: false,
             };
 
             self.add_variable_to_symbol_table(
@@ -288,7 +289,7 @@ impl IrBuilder {
         // Add local variables to symbol table
         for field in &block.fields {
             if let Err(error) =
-                self.add_variables_to_symbol_table(&mut local_symbols.symbols, field)
+                self.add_variables_to_symbol_table(&mut local_symbols.symbols, field, false)
             {
                 self.add_error(error);
                 // Continue processing other fields
@@ -317,6 +318,7 @@ impl IrBuilder {
         &mut self,
         symbols: &mut HashMap<String, Symbol>,
         field: &AstFieldDecl,
+        is_global: bool,
     ) -> Result<(), IrBuilderError> {
         for var in &field.vars {
             if symbols.contains_key(&var.name) {
@@ -353,6 +355,7 @@ impl IrBuilder {
                 is_array: array_size.is_some(),
                 array_size,
                 location: var.location.clone(),
+                is_global,
             };
 
             self.add_variable_to_symbol_table(symbols, var.name.clone(), descriptor);

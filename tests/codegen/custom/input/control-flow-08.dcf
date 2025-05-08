@@ -1,0 +1,13 @@
+import printf;
+
+void main() {
+    int i;
+    i = 0;
+    while (true) {
+        printf("i = %d\n", i);
+        i++;
+        if (i >= 5) {
+            break;
+        }
+    }
+}

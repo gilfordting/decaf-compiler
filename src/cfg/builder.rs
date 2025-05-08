@@ -63,7 +63,7 @@ impl CfgBuilder {
         let imports_and_fields_block = CfgBlock::new();
         self.blocks.insert(1, imports_and_fields_block);
 
-        let instructions = self.add_field_allocation(&program.global_symbols, None)?;
+        let instructions = self.add_field_allocation(&program.global_symbols, None, true)?;
         self.blocks
             .get_mut(&1)
             .unwrap()
@@ -90,6 +90,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Canonical(param.0.clone()),
                     id: symbol.get_index(),
                     var_type: param.1.clone(),
+                    is_global: false, // method params are not global
                 });
                 // let unique_name = format!("{}_{}", param.0, symbol.get_index());
                 // args.push(CfgIrVariable {
@@ -474,7 +475,8 @@ impl CfgBuilder {
             None => return Err(format!("Block with index {} not found", self.current_block)),
         };
         */
-        let instructions = self.add_field_allocation(&ir_block.local_symbols, method_info)?;
+        let instructions =
+            self.add_field_allocation(&ir_block.local_symbols, method_info, false)?;
         self.blocks
             .get_mut(&self.current_block)
             .unwrap()
@@ -531,6 +533,7 @@ impl CfgBuilder {
                                     origin: CfgIrVarOrigin::Temp,
                                     id: self.next_temp_id,
                                     var_type: return_statement.resolved_type.to_var_type(),
+                                    is_global: false, // temp vars are not global
                                 };
                                 // let temp_var = CfgIrVariable {
                                 //     name: format!("t{}", self.next_temp_id),
@@ -620,6 +623,7 @@ impl CfgBuilder {
         &mut self,
         symbol_table: &SymbolTable,
         method_info: Option<&CfgIrMethodInformation>,
+        is_global: bool,
     ) -> Result<Vec<CfgIrInstruction>, String> {
         let mut instructions = Vec::new();
         // let mut imports = Vec::new();
@@ -643,6 +647,7 @@ impl CfgBuilder {
                                 origin: CfgIrVarOrigin::Canonical(name.clone()),
                                 id: *unique_id,
                                 var_type: descriptor.var_type.clone(),
+                                is_global,
                             },
                             // array: CfgIrVariable {
                             //     name: format!("{}_{}", name, unique_id),
@@ -673,6 +678,7 @@ impl CfgBuilder {
                                             origin: CfgIrVarOrigin::Canonical(name.clone()),
                                             id: *unique_id,
                                             var_type: descriptor.var_type.clone(),
+                                            is_global,
                                         },
                                         arg_index: index,
                                         result_type: descriptor.var_type.clone(),
@@ -697,6 +703,7 @@ impl CfgBuilder {
                                     origin: CfgIrVarOrigin::Canonical(name.clone()),
                                     id: *unique_id,
                                     var_type: descriptor.var_type.clone(),
+                                    is_global,
                                 },
                                 var_type: descriptor.var_type.clone(),
                             }));
@@ -768,6 +775,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: resolved_type.clone(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
 
@@ -794,6 +802,7 @@ impl CfgBuilder {
                         origin: CfgIrVarOrigin::String,
                         id: self.get_next_fmt_str_id(),
                         var_type: literal.resolved_type.clone(),
+                        is_global: true,
                     };
                     // self.next_temp_id += 1;
                     // First, create the instruction
@@ -831,6 +840,7 @@ impl CfgBuilder {
                         origin: CfgIrVarOrigin::Canonical(name.clone()),
                         id: *id,
                         var_type: descriptor.var_type.clone(),
+                        is_global: descriptor.is_global,
                     })),
                     IrLocation::Array {
                         name,
@@ -849,6 +859,7 @@ impl CfgBuilder {
                             origin: CfgIrVarOrigin::Temp,
                             id: self.next_temp_id,
                             var_type: descriptor.var_type.clone(),
+                            is_global: false,
                         };
                         self.next_temp_id += 1;
                         // Add allocation for the temp variable
@@ -864,6 +875,7 @@ impl CfgBuilder {
                                 origin: CfgIrVarOrigin::Canonical(name.clone()),
                                 id: id.clone(),
                                 var_type: descriptor.var_type.clone(),
+                                is_global: descriptor.is_global,
                             },
                             // array_name: unique_name.clone(),
                             index: index_value,
@@ -882,6 +894,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: method_call.resolved_type.clone().to_var_type(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 // Add allocation for the temp variable
@@ -908,6 +921,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: to_type.clone(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 // Add allocation for the temp variable
@@ -1008,6 +1022,7 @@ impl CfgBuilder {
                     id: id.clone(),
                     // name: unique_name.clone(),
                     var_type: descriptor.var_type.clone(),
+                    is_global: descriptor.is_global,
                 };
 
                 // let temp_var = CfgIrVariable {
@@ -1018,6 +1033,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1055,6 +1071,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: IrVarType::Int,
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1076,6 +1093,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1090,6 +1108,7 @@ impl CfgBuilder {
                         origin: CfgIrVarOrigin::Canonical(name.clone()),
                         id: id.clone(),
                         var_type: descriptor.var_type.clone(),
+                        is_global: descriptor.is_global,
                     },
                     index: CfgIrValue::Variable(index_temp_var.clone()),
                     result_type: descriptor.var_type.clone(),
@@ -1104,6 +1123,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1126,6 +1146,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1147,6 +1168,7 @@ impl CfgBuilder {
                         origin: CfgIrVarOrigin::Canonical(name.clone()),
                         id: id.clone(),
                         var_type: descriptor.var_type.clone(),
+                        is_global: descriptor.is_global,
                     },
                     index: CfgIrValue::Variable(index_temp_var.clone()),
                     value: CfgIrValue::Variable(array_value_temp_var),
@@ -1178,6 +1200,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Canonical(name.clone()),
                     id: id.clone(),
                     var_type: descriptor.var_type.clone(),
+                    is_global: descriptor.is_global,
                 };
 
                 // Compute instructions for the expression, storing result in target variable
@@ -1201,6 +1224,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: IrVarType::Int,
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1222,6 +1246,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: descriptor.var_type.clone(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 instructions.push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
@@ -1241,6 +1266,7 @@ impl CfgBuilder {
                         origin: CfgIrVarOrigin::Canonical(name.clone()),
                         id: id.clone(),
                         var_type: descriptor.var_type.clone(),
+                        is_global: descriptor.is_global,
                     },
                     // array_name: unique_name.clone(),
                     index: CfgIrValue::Variable(index_temp_var),
@@ -1427,6 +1453,7 @@ impl CfgBuilder {
             origin: CfgIrVarOrigin::Canonical(loop_var_info.0.clone()),
             id: loop_var_info.1.clone(),
             var_type: loop_var_info.2.var_type.clone(),
+            is_global: loop_var_info.2.is_global,
         };
 
         let instructions =
@@ -1515,6 +1542,7 @@ impl CfgBuilder {
                                     origin: CfgIrVarOrigin::Temp,
                                     id: self.next_temp_id,
                                     var_type: resolved_type.clone(),
+                                    is_global: false,
                                 };
                                 self.next_temp_id += 1;
                                 current_block
@@ -1569,6 +1597,7 @@ impl CfgBuilder {
                                     origin: CfgIrVarOrigin::Temp,
                                     id: self.next_temp_id,
                                     var_type: resolved_type.clone(),
+                                    is_global: false,
                                 };
                                 self.next_temp_id += 1;
                                 current_block
@@ -1621,6 +1650,7 @@ impl CfgBuilder {
                             origin: CfgIrVarOrigin::Temp,
                             id: self.next_temp_id,
                             var_type: resolved_type.clone(),
+                            is_global: false,
                         };
                         self.next_temp_id += 1;
                         current_block
@@ -1678,6 +1708,7 @@ impl CfgBuilder {
                     origin: CfgIrVarOrigin::Temp,
                     id: self.next_temp_id,
                     var_type: resolved_type.clone(),
+                    is_global: false,
                 };
                 self.next_temp_id += 1;
                 current_block

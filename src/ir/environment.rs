@@ -36,6 +36,7 @@ pub struct VariableDescriptor {
     pub is_array: bool,
     pub array_size: Option<usize>, // Resolved array size
     pub location: SourceLocation,
+    pub is_global: bool,
 }
 
 #[derive(Debug, Clone)]

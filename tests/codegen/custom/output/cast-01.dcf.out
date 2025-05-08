@@ -1,2 +1,6 @@
-int->long casting correct
-long->long casting correct
+int->long cast 1: got 0 but expected 0
+int->long cast 2: got -1 but expected -1
+int->long cast 3: got 123456 but expected 123456
+int->long cast 4: got -654321 but expected -654321
+int->long cast 5: got 2147483647 but expected 2147483647
+int->long cast 6: got -2147483648 but expected -2147483648

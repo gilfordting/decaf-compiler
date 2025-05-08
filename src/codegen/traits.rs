@@ -35,7 +35,8 @@ pub trait AssembleProgram {
     fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection;
     // returns the dropped methods
     fn gen_code_section(&self, table: &mut AsmLookupTable) -> (CodeSection, Vec<String>);
-    fn to_program(&self) -> AssemblyProgram;
+    fn de_ssa(&mut self);
+    fn to_program(&mut self) -> AssemblyProgram;
 }
 
 // ToX86 operates on our codegen types; see generate.rs

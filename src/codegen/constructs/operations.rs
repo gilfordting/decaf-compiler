@@ -1,5 +1,5 @@
 use crate::{
-    cfg_v2::types::{CfgValue, CfgVarType, CfgVariable},
+    cfg_v2::types::CfgVarType,
     codegen::{
         traits::ToX86,
         types::{
@@ -8,6 +8,7 @@ use crate::{
         },
     },
     ir::types::*,
+    ssa::types::{SsaValue, SsaVariable},
 };
 
 // scuffed but works
@@ -17,10 +18,10 @@ static mut COND_LABEL_COUNTER: usize = 0;
 
 pub fn assemble_binop(
     table: &mut AsmLookupTable,
-    dest: CfgVariable,
+    dest: SsaVariable,
     op: IrBinaryOperator,
-    left: CfgValue,
-    right: CfgValue,
+    left: SsaValue,
+    right: SsaValue,
 ) -> Vec<Instruction> {
     let left_val = left.to_inst_op_value(table);
     let right_val = right.to_inst_op_value(table);
@@ -236,31 +237,35 @@ fn compare_op_sequence(
 // Long -> int cast needs to work!
 pub fn assemble_cast(
     table: &mut AsmLookupTable,
-    dest: CfgVariable,
-    source: CfgValue,
+    dest: SsaVariable,
+    source: SsaValue,
 ) -> Vec<Instruction> {
     if matches!(dest.var_type, CfgVarType::Int) && matches!(source.get_type(), CfgVarType::Long) {
         let mut instructions = Vec::new();
+        // instructions.extend(Instruction::move_sequence(
+        //     source.to_inst_op_value(table),
+        //     Location::make_rax(),
+        // ));
+        // // movl %eax to %eax
+        // instructions.push(Instruction::DataMovement {
+        //     suffix: InstOpSize::DoubleWord,
+        //     inst: DataMoveInst::Move {
+        //         source: InstOpValue::make_eax(),
+        //         dest: Location::make_eax(),
+        //     },
+        // });
+        // // movl %eax to the destination
+        // instructions.push(Instruction::DataMovement {
+        //     suffix: InstOpSize::DoubleWord,
+        //     inst: DataMoveInst::Move {
+        //         source: InstOpValue::make_eax(),
+        //         dest: table.get_num_var_location(dest.clone()),
+        //     },
+        // });
         instructions.extend(Instruction::move_sequence(
             source.to_inst_op_value(table),
-            Location::make_rax(),
+            table.get_num_var_location(dest),
         ));
-        // movl %eax to %eax
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::DoubleWord,
-            inst: DataMoveInst::Move {
-                source: InstOpValue::make_eax(),
-                dest: Location::make_eax(),
-            },
-        });
-        // movl %eax to the destination
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::DoubleWord,
-            inst: DataMoveInst::Move {
-                source: InstOpValue::make_eax(),
-                dest: table.get_num_var_location(dest.clone()),
-            },
-        });
         return instructions;
     }
     Instruction::move_sequence(

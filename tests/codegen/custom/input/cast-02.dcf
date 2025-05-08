@@ -1,24 +1,64 @@
 import printf;
 
-// Casting to longs, with top bit as 1.
+// Casting from longs to longs.
+// Under the hood, this should do *nothing*.
 
 void main() {
-    int x_i;
     long x_l;
     long result;
 
-    // 0xf7200010 is a 32-bit value with the top bit as 1, so it should be sign-extended if int->long.
-    // In decimal, this is -147849200.
-    x_i = -147849200;
-    x_l = 0xf7200010L;
-
-    result = long(x_i); // casting an int to a long
-    // Sign extension means that the value stays the same.
-    if (result == -147849200L) {
-        printf("int->long casting correct\n");
-    }
+    // Zero should stay as zero
+    x_l = 0L;
     result = long(x_l);
-    if (result == 0xf7200010L) {
-        printf("long->long casting correct\n");
-    }
+    printf("long->long cast 1: got %ld but expected 0\n", result);
+
+    // -1 (all ones in two's complement) should stay as -1
+    x_l = -1L;
+    result = long(x_l);
+    printf("long->long cast 2: got %ld but expected -1\n", result);
+
+    // Positive values under INT_MAX should stay the same
+    x_l = 123456L;
+    result = long(x_l);
+    printf("long->long cast 3: got %ld but expected 123456\n", result);
+
+    // Negative values above INT_MIN should stay the same
+    x_l = -654321L;
+    result = long(x_l);
+    printf("long->long cast 4: got %ld but expected -654321\n", result);
+
+    // INT_MAX should stay as INT_MAX
+    x_l = 2147483647L;
+    result = long(x_l);
+    printf("long->long cast 5: got %ld but expected 2147483647\n", result);
+
+    // INT_MIN should stay as INT_MIN
+    x_l = -2147483648L;
+    result = long(x_l);
+    printf("long->long cast 6: got %ld but expected -2147483648\n", result);
+
+    // Positive values above INT_MAX should stay the same
+    x_l = 21474836472345L;
+    result = long(x_l);
+    printf("long->long cast 7: got %ld but expected 21474836472345\n", result);
+
+    // Negative values below INT_MIN should stay the same
+    x_l = -21474836472345L;
+    result = long(x_l);
+    printf("long->long cast 8: got %ld but expected -21474836472345\n", result);
+
+    // LONG_MAX should stay as LONG_MAX
+    x_l = 9223372036854775807L;
+    result = long(x_l);
+    printf("long->long cast 9: got %ld but expected 9223372036854775807\n", result);
+
+    // LONG_MIN should stay as LONG_MIN
+    x_l = -9223372036854775808L;
+    result = long(x_l);
+    printf("long->long cast 10: got %ld but expected -9223372036854775808\n", result);
+
+    // Edge case: the bottom 32 bits has top bit 1. But long cast should *not* sign extend it.
+    x_l = 4026531840L; // equivalent to 0xF000_0000
+    result = long(x_l);
+    printf("long->long cast 11: got %ld but expected 4026531840\n", result);
 }

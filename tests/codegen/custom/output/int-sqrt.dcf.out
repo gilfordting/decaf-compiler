@@ -1,0 +1,15 @@
+Result of int sqrt of 0: 0
+Result of int sqrt of 1: 1
+Result of int sqrt of 2: 1
+Result of int sqrt of 4: 2
+Result of int sqrt of 9: 3
+Result of int sqrt of 15: 3
+Result of int sqrt of 16: 4
+Result of int sqrt of 24: 4
+Result of int sqrt of 25: 5
+Result of int sqrt of 99: 9
+Result of int sqrt of 100: 10
+Result of int sqrt of 101: 10
+Result of int sqrt of 1000: 31
+Result of int sqrt of 65535: 255
+Result of int sqrt of 2147395600: 46340
