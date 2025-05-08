@@ -1,5 +1,4 @@
 use crate::{
-    ssa::types::{SsaValue, SsaVariable},
     cfg_v2::types::CfgVarType,
     codegen::{
         traits::ToX86,
@@ -9,6 +8,7 @@ use crate::{
         },
     },
     ir::types::*,
+    ssa::types::{SsaValue, SsaVariable},
 };
 
 // scuffed but works
@@ -242,26 +242,30 @@ pub fn assemble_cast(
 ) -> Vec<Instruction> {
     if matches!(dest.var_type, CfgVarType::Int) && matches!(source.get_type(), CfgVarType::Long) {
         let mut instructions = Vec::new();
+        // instructions.extend(Instruction::move_sequence(
+        //     source.to_inst_op_value(table),
+        //     Location::make_rax(),
+        // ));
+        // // movl %eax to %eax
+        // instructions.push(Instruction::DataMovement {
+        //     suffix: InstOpSize::DoubleWord,
+        //     inst: DataMoveInst::Move {
+        //         source: InstOpValue::make_eax(),
+        //         dest: Location::make_eax(),
+        //     },
+        // });
+        // // movl %eax to the destination
+        // instructions.push(Instruction::DataMovement {
+        //     suffix: InstOpSize::DoubleWord,
+        //     inst: DataMoveInst::Move {
+        //         source: InstOpValue::make_eax(),
+        //         dest: table.get_num_var_location(dest.clone()),
+        //     },
+        // });
         instructions.extend(Instruction::move_sequence(
             source.to_inst_op_value(table),
-            Location::make_rax(),
+            table.get_num_var_location(dest),
         ));
-        // movl %eax to %eax
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::DoubleWord,
-            inst: DataMoveInst::Move {
-                source: InstOpValue::make_eax(),
-                dest: Location::make_eax(),
-            },
-        });
-        // movl %eax to the destination
-        instructions.push(Instruction::DataMovement {
-            suffix: InstOpSize::DoubleWord,
-            inst: DataMoveInst::Move {
-                source: InstOpValue::make_eax(),
-                dest: table.get_num_var_location(dest.clone()),
-            },
-        });
         return instructions;
     }
     Instruction::move_sequence(

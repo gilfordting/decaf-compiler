@@ -1,7 +1,8 @@
 use crate::cfg_v2::types::CfgLiteral;
-use crate::ssa::types::SsaValue;
 use crate::codegen::types::instructions::*;
 use crate::codegen::types::locations::*;
+use crate::ssa::types::SsaValue;
+use crate::ssa::types::SsaVariable;
 
 use super::types::immediates::Immediate;
 

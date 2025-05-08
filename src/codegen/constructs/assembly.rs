@@ -4,7 +4,6 @@ use petgraph::graph::NodeIndex;
 use petgraph::visit::EdgeRef;
 
 use crate::cfg_v2::types::{CfgEdgeType, CfgVarOrigin, CfgVarType};
-use crate::ssa::types::{SsaBasicBlock, SsaInstruction, SsaProgram, SsaVariable, SsaValue};
 use crate::codegen::traits::{Assemble, AssembleBlock, AssembleProgram, ToX86};
 use crate::codegen::types::immediates::{Immediate, ImmediateSize};
 use crate::codegen::types::instructions::{
@@ -16,6 +15,7 @@ use crate::codegen::types::locations::{AsmLookupTable, Location};
 use crate::codegen::types::memory::MemoryLocation;
 use crate::codegen::types::program::{AssemblyProgram, CodeBlock, CodeSection, DataSection};
 use crate::codegen::types::registers::ARGUMENT_REGISTERS;
+use crate::ssa::types::{SsaBasicBlock, SsaInstruction, SsaProgram, SsaValue, SsaVariable};
 
 use super::functions::assemble_method_call;
 use super::operations::{assemble_binop, assemble_cast};
@@ -226,7 +226,7 @@ impl AssembleBlock for SsaBasicBlock {
                     // Start cleanup!
                     break;
                 }
-                SsaInstruction::ArgumentDef{..}
+                SsaInstruction::ArgumentDef { .. }
                 | SsaInstruction::ArrayDef { .. }
                 | SsaInstruction::VariableDef(_) => continue,
                 SsaInstruction::ControlDroppedError(method_name) => {
@@ -496,7 +496,11 @@ impl AssembleProgram for SsaProgram {
     fn de_ssa(&mut self) {
         // First collect all phi nodes and their sources
         let mut phi_nodes = Vec::new();
-        for (block_idx, block) in self.graph.node_indices().map(|idx| (idx.index(), &self.graph[idx])) {
+        for (block_idx, block) in self
+            .graph
+            .node_indices()
+            .map(|idx| (idx.index(), &self.graph[idx]))
+        {
             for (inst_idx, inst) in block.instructions.iter().enumerate() {
                 if let SsaInstruction::Phi { dest, sources } = inst {
                     phi_nodes.push((block_idx, inst_idx, dest.clone(), sources.clone()));
@@ -509,7 +513,9 @@ impl AssembleProgram for SsaProgram {
             // For each source in the phi node
             for (pred_block_idx, source_var) in sources {
                 // Get the predecessor block
-                if let Some(pred_block) = self.graph.node_weight_mut(NodeIndex::new(*pred_block_idx)) {
+                if let Some(pred_block) =
+                    self.graph.node_weight_mut(NodeIndex::new(*pred_block_idx))
+                {
                     // Add assignment at the end of the predecessor block
                     pred_block.instructions.push(SsaInstruction::Assign {
                         dest: dest.clone(),
