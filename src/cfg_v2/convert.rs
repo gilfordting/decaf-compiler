@@ -52,6 +52,7 @@ impl CfgIrVariable {
             } else {
                 self.var_type.to_cfg_type()
             },
+            is_global: self.is_global,
         }
     }
 }

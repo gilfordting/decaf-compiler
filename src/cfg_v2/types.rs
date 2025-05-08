@@ -58,6 +58,7 @@ pub struct CfgVariable {
     pub origin: CfgVarOrigin,
     pub id: usize, // for Canonical variables, this tells us the scope it's in
     pub var_type: CfgVarType,
+    pub is_global: bool,
 }
 
 // #[derive(Debug, Clone, Hash, PartialEq, Eq)]

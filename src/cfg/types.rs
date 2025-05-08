@@ -95,6 +95,7 @@ pub struct CfgIrVariable {
     pub origin: CfgIrVarOrigin,
     pub id: usize,
     pub var_type: IrVarType,
+    pub is_global: bool,
 }
 
 impl std::fmt::Display for CfgIrVariable {
