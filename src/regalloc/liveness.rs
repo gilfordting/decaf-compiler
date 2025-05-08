@@ -1,0 +1,209 @@
+// Liveness analysis on the SSA CFG.
+
+use std::collections::{HashMap, HashSet, VecDeque};
+
+use petgraph::{adj::NodeIndex, Direction};
+
+use crate::{
+    cfg_v2::types::CfgVarType,
+    ssa::types::{SsaBasicBlock, SsaInstruction, SsaProgram, SsaValue, SsaVariable},
+};
+
+impl SsaVariable {
+    fn is_string(&self) -> bool {
+        matches!(self.var_type, CfgVarType::String)
+    }
+}
+
+// An SSA instruction might define a variable.
+// It might also use some other variables.
+impl SsaInstruction {
+    // If a local variable is defined (assigned) in this instruction, we return it as a Some.
+    pub fn get_def(&self) -> Option<SsaVariable> {
+        match self {
+            SsaInstruction::Phi { .. } => {
+                panic!("Phi instructions should not be present after de-SSA")
+            }
+            SsaInstruction::Assign { dest, .. }
+            | SsaInstruction::ArrayRead { dest, .. }
+            | SsaInstruction::BinaryOp { dest, .. }
+            | SsaInstruction::Cast { dest, .. }
+            | SsaInstruction::MethodCall {
+                dest: Some(dest), ..
+            } => {
+                if dest.is_global {
+                    None
+                } else {
+                    Some(dest.clone())
+                }
+            }
+            _ => None,
+        }
+    }
+
+    // Returns a HashSet of all the *local* variables in this instruction.
+    pub fn get_uses(&self) -> HashSet<SsaVariable> {
+        let mut uses = HashSet::new();
+        // Helper function to add variable to uses if it's a non-global variable
+        // If string not possible (i.e. use is outside a method call), raises an error if we get a string variable.
+        let mut add_if_local_var = |val: &SsaValue, string_possible: bool| {
+            if let SsaValue::Variable(var) = val {
+                if !string_possible && var.is_string() {
+                    panic!("found use of string variable outside of a method call")
+                }
+                // Don't assert like before -- can have multiple uses. But only one def!
+                if !var.is_global {
+                    uses.insert(var.clone());
+                }
+            }
+        };
+        match self {
+            SsaInstruction::Phi { .. } => {
+                panic!("Phi instructions should not be present after de-SSA")
+            }
+            SsaInstruction::Assign { source, .. } | SsaInstruction::Cast { source, .. } => {
+                add_if_local_var(source, false);
+            }
+            SsaInstruction::ArrayRead {
+                // Ignore arr field
+                index,
+                ..
+            } => {
+                add_if_local_var(index, false);
+            }
+            SsaInstruction::ArrayWrite { index, value, .. } => {
+                // insert if index or value is variable
+                for val in [index, value] {
+                    add_if_local_var(val, false);
+                }
+            }
+            SsaInstruction::BinaryOp { left, right, .. } => {
+                // insert if index or value is variable
+                for val in [left, right] {
+                    add_if_local_var(val, false);
+                }
+            }
+            SsaInstruction::MethodCall { args, .. } => {
+                for val in args {
+                    add_if_local_var(val, true);
+                }
+            }
+            SsaInstruction::Return(Some(val)) => add_if_local_var(val, false),
+            _ => {}
+        }
+        uses
+    }
+}
+
+impl SsaBasicBlock {
+    // Get all the *local* variables defined in this block.
+    // Ignores arrays writes and string assignments.
+    pub fn get_defs(&self) -> HashSet<SsaVariable> {
+        let mut defs = HashSet::new();
+        for inst in &self.instructions {
+            if let Some(var) = inst.get_def() {
+                // Guaranteed to be a local variable.
+                assert!(
+                    defs.insert(var.clone()),
+                    "SSA variables should not be assigned multiple times in one block"
+                );
+            }
+        }
+        defs
+    }
+
+    // Get all the *local* variables used in this method.
+    // Exclude strings.
+    // A usage of an array is turned into an ArrayRead instruction -- we just need to ignore those.
+    // Arrays are already turned into ArrayRead/ArrayWrite, so we don't need to worry about them.
+    pub fn get_uses(&self) -> HashSet<SsaVariable> {
+        let mut uses = HashSet::new();
+
+        // Add uses from instructions
+        for inst in &self.instructions {
+            uses.extend(inst.get_uses());
+        }
+
+        // Add conditional var if local variable
+        if let Some(cond) = &self.conditional {
+            if !cond.is_global {
+                uses.insert(cond.clone());
+            }
+        }
+
+        uses
+    }
+
+    // Calculates IN and OUT for this basic block
+    // IN: variables that are live upon entering this block
+    // OUT: variables that are live upon exiting this block
+    pub fn updated_live_sets(
+        &self,
+        succ_ins: Vec<HashSet<SsaVariable>>,
+    ) -> (HashSet<SsaVariable>, HashSet<SsaVariable>) {
+        let mut live_out = HashSet::new();
+        for var_set in succ_ins {
+            live_out.extend(var_set);
+        }
+
+        // in = use U (out - def)
+        let mut live_in = self.get_uses().clone();
+        live_in.extend(live_out.difference(&self.get_defs()).cloned());
+
+        (live_in, live_out)
+    }
+}
+
+impl SsaProgram {
+    pub fn analyze_liveness(&self) -> HashMap<usize, (HashSet<SsaVariable>, HashSet<SsaVariable>)> {
+        // Mapping of block index to live variables at enter and exit
+        let mut live_ins = HashMap::new();
+        let mut live_outs = HashMap::new();
+        // Worklist for updating until stable state reached
+        let mut worklist = VecDeque::new();
+        for block_idx in self.graph.node_indices() {
+            let idx = block_idx.index();
+            // Initialize live_in and live_out to empty sets
+            live_ins.insert(idx, HashSet::new());
+            live_outs.insert(idx, HashSet::new());
+            // All blocks are initially in the worklist
+            worklist.push_back(idx);
+        }
+
+        let mut result = HashMap::new();
+
+        while let Some(block_idx) = worklist.pop_front() {
+            let node_idx = NodeIndex::from(block_idx as u32);
+            let block = self.graph.node_weight(node_idx).unwrap();
+            // Get successors, and their live in sets.
+            let successors: Vec<usize> = self
+                .graph
+                .neighbors_directed(node_idx, Direction::Outgoing)
+                .map(|n| n.index())
+                .collect();
+            let succ_ins = successors
+                .iter()
+                .map(|succ| live_ins.get(succ).unwrap().clone())
+                .collect();
+
+            // Calculate new live sets for this block
+            let (new_in, new_out) = block.updated_live_sets(succ_ins);
+
+            let old_in = live_ins.get(&block_idx).unwrap().clone();
+            let old_out = live_outs.get(&block_idx).unwrap().clone();
+            // If one of them changed, update the live sets and add successors back to worklist.
+            if new_in != old_in || new_out != old_out {
+                // Add successors back to worklist
+                for succ in successors {
+                    worklist.push_back(succ);
+                }
+                live_ins.insert(block_idx, new_in.clone());
+                live_outs.insert(block_idx, new_out.clone());
+                result.insert(block_idx, (new_in, new_out));
+            }
+            // No change? Big win
+        }
+
+        result
+    }
+}
