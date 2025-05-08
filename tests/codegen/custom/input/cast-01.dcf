@@ -1,21 +1,41 @@
 import printf;
 
-// Casting to longs, regular.
+// Casting from ints to longs.
+// Under the hood, this should do sign extension.
 
 void main() {
     int x_i;
-    long x_l;
     long result;
-    // 0x07200010 is a 32-bit value with the top bit as 0.
-    x_i = 0x07200010;
-    x_l = 0x07200010L; 
 
-    result = long(x_i); // casting an int to a long
-    if (result == 0x07200010L) {
-        printf("int->long casting correct\n");
-    }
-    result = long(x_l);
-    if (result == 0x07200010L) {
-        printf("long->long casting correct\n");
-    }
+    // Zero should stay as zero
+    x_i = 0;
+    result = long(x_i);
+    printf("int->long cast 1: got %ld but expected 0\n", result);
+
+    // -1 (all ones in two's complement) should stay as -1
+    x_i = -1;
+    result = long(x_i);
+    printf("int->long cast 2: got %ld but expected -1\n", result);
+
+    // When casting ints to longs, sign extension should always occur
+
+    // Reasonable positive values should stay the same (top bit is 0)
+    x_i = 123456;
+    result = long(x_i);
+    printf("int->long cast 3: got %ld but expected 123456\n", result);
+
+    // Reasonable negative values should stay the same (top bit is 1)
+    x_i = -654321;
+    result = long(x_i);
+    printf("int->long cast 4: got %ld but expected -654321\n", result);
+
+    // INT_MAX should stay as INT_MAX
+    x_i = 2147483647;
+    result = long(x_i);
+    printf("int->long cast 5: got %ld but expected 2147483647\n", result);
+
+    // INT_MIN should stay as INT_MIN
+    x_i = −2147483648;
+    result = long(x_i);
+    printf("int->long cast 6: got %ld but expected -2147483648\n", result);
 }

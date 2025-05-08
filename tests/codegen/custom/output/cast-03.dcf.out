@@ -1,5 +1,6 @@
-int->int cast 0: got 0, expected 0
-int->int cast 1: got 2147483647, expected 2147483647
-int->int cast 2: got -2147483648, expected -2147483648
-int->int cast 3: got 0, expected 0
-int->int cast 4: got -1, expected -1
+int->int cast 1: got 0 but expected 0
+int->int cast 2: got -1 but expected -1
+int->int cast 3: got 123456 but expected 123456
+int->int cast 4: got -654321 but expected -654321
+int->int cast 5: got 2147483647 but expected 2147483647
+int->int cast 6: got -2147483648 but expected -2147483648

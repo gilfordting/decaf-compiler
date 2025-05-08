@@ -1,35 +1,39 @@
 import printf;
 
-// Casting to ints, from a long.
+// Casting from ints to ints.
+// Under the hood, this should do *nothing*.
 
 void main() {
-    long x_l;
-    int result;
+    int x_i;
+    long result;
 
-    // Lower 32 bits are 0.
-    x_l = 0x100000000L;
-    result = int(x_l);
-    printf("int->int cast 0: got %d, expected 0\n", result);
+    // Zero should stay as zero
+    x_i = 0;
+    result = long(x_i);
+    printf("int->int cast 1: got %d but expected 0\n", result);
 
-    // Maximum positive integer.
-    x_l = 0x7FFFFFFFL;
-    result = int(x_l);
-    printf("int->int cast 1: got %d, expected 2147483647\n", result);
+    // -1 (all ones in two's complement) should stay as -1
+    x_i = -1;
+    result = int(x_i);
+    printf("int->int cast 2: got %d but expected -1\n", result);
 
-    // One past INT_MAX. Should become INT_MIN.
-    x_l = 0x80000000L;
-    result = int(x_l);
-    printf("int->int cast 2: got %d, expected -2147483648\n", result);
+    // Reasonable positive values should stay the same
+    x_i = 123456;
+    result = int(x_i);
+    printf("int->int cast 3: got %d but expected 123456\n", result);
 
-    // All the high bits are set, but they should get truncated.
-    // Value is 0xFFFFFFFF00000000L.
-    // This is the same as -4,294,967,296.
-    x_l = -4294967296L;
-    result = int(x_l);
-    printf("int->int cast 3: got %d, expected 0\n", result);
+    // Reasonable negative values should stay the same
+    x_i = -654321;
+    result = int(x_i);
+    printf("int->int cast 4: got %d but expected -654321\n", result);
 
-    // All bits set.
-    x_l = -1L;
-    result = int(x_l);
-    printf("int->int cast 4: got %d, expected -1\n", result);
+    // INT_MAX should stay as INT_MAX
+    x_i = 2147483647;
+    result = int(x_i);
+    printf("int->int cast 5: got %d but expected 2147483647\n", result);
+
+    // INT_MIN should stay as INT_MIN
+    x_i = −2147483648;
+    result = int(x_i);
+    printf("int->int cast 6: got %d but expected -2147483648\n", result);
 }

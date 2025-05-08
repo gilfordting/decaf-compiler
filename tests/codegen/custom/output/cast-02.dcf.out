@@ -1,2 +1,11 @@
-int->long casting correct
-long->long casting correct
+long->long cast 1: got 0 but expected 0
+long->long cast 2: got -1 but expected -1
+long->long cast 3: got 123456 but expected 123456
+long->long cast 4: got -654321 but expected -654321
+long->long cast 5: got 2147483647 but expected 2147483647
+long->long cast 6: got -2147483648 but expected -2147483648
+long->long cast 7: got 21474836472345 but expected 21474836472345
+long->long cast 8: got -21474836472345 but expected -21474836472345
+long->long cast 9: got 9223372036854775807 but expected 9223372036854775807
+long->long cast 10: got −9223372036854775808 but expected −9223372036854775808
+long->long cast 11: got 4026531840 but expected 4026531840
