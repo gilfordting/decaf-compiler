@@ -1,5 +1,8 @@
-mod utils;
 use team13_compiler::compiler::Compiler;
+use team13_compiler::compiler::OptimizationTypes;
+mod utils;
+
+
 
 fn get_writer(output: &Option<std::path::PathBuf>) -> Box<dyn std::io::Write> {
     match output {
@@ -21,7 +24,7 @@ fn main() {
     }
 
     // Use writeln!(writer, "template string") to write to stdout or file.
-    let compiler = Compiler::new(input);
+    let compiler =Compiler::new(input);
     let mut writer = get_writer(&args.output);
     match args.target {
         utils::cli::CompilerAction::Default => {
