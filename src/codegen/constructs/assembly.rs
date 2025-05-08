@@ -560,6 +560,7 @@ impl AssembleProgram for SsaProgram {
                     id: 0,
                     var_type: CfgVarType::String,
                     sequence_number: 0,
+                    is_global: false,
                 },
                 value: fmt_str,
             };

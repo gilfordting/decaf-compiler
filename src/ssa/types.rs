@@ -24,6 +24,7 @@ pub struct SsaVariable {
     pub id: usize,  // Original id from CFG, representing scope/context
     pub sequence_number: usize,  // New sequence number for SSA form
     pub var_type: CfgVarType,
+    pub is_global: bool,
 }
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
