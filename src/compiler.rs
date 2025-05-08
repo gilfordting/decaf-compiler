@@ -12,6 +12,16 @@ use crate::parser::types::Program;
 use crate::scanner::{errors::ScannerError, scan::Scanner, tokens::Token};
 use crate::ssa::constructor::SsaConstructor;
 use crate::ssa::types::SsaProgram;
+use crate::ssa::dataflows::DataflowOptimizer;
+use crate::utils::cli::Optimization;
+
+#[derive(Clone, clap::ValueEnum, Debug, PartialEq, Eq, Hash)]
+pub enum OptimizationTypes {
+    Cse,
+    Cp,
+    Dce,
+    All,
+}
 
 pub struct Compiler {
     input: String,
@@ -137,8 +147,11 @@ impl Compiler {
     fn cfg2_to_ssa(&self, cfg2: ControlFlowGraph) -> SsaProgram {
         let mut ssa_constructor = SsaConstructor::new(cfg2);
         let ssa = ssa_constructor.to_ssa();
-        let _ = ssa.to_graphviz("ssa.dot");
-        ssa
+        let mut dataflow_optimizer = DataflowOptimizer::new(ssa);
+        let optimized_ssa = dataflow_optimizer.optimize();
+        let _ = optimized_ssa.to_graphviz("ssa.dot");
+
+        optimized_ssa
     }
 
     fn make_ssa(&self) -> Result<SsaProgram, String> {
@@ -272,9 +285,11 @@ impl Compiler {
 
         // Convert to SSA
         let ssa = self.cfg2_to_ssa(cfg2);
+        let mut dataflow_optimizer = DataflowOptimizer::new(ssa);
+        let optimized_ssa = dataflow_optimizer.optimize();
         
         // Generate SSA visualization
-        ssa.to_graphviz("ssa.dot")
+        optimized_ssa.to_graphviz("ssa.dot")
             .map_err(|e| format!("Failed to generate SSA visualization: {}", e))?;
 
         Ok(())
