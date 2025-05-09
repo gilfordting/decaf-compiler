@@ -5,24 +5,63 @@ use petgraph::graph::NodeIndex;
 
 use crate::{codegen::types::registers::RegisterId, ssa::types::SsaVariable};
 
-use super::{registers::REGALLOC_REGS, types::SsaRegProgram};
+use super::{
+    registers::REGALLOC_REGS,
+    types::{SsaRegBasicBlock, SsaRegInstruction, SsaRegProgram},
+};
 
 // Functions for:
 // computing interference graph
 // coloring the graph
 // attempting to assign registers to colors
 // inserting spill instructions if register assignment did not work
+
+impl SsaRegInstruction {
+    fn all_vars(&self) -> HashSet<SsaVariable> {
+        let mut vars = HashSet::new();
+        if let Some(def) = self.get_def() {
+            vars.insert(def);
+        }
+        vars.extend(self.get_uses().iter().cloned());
+        vars
+    }
+}
+
+impl SsaRegBasicBlock {
+    fn all_vars(&self) -> HashSet<SsaVariable> {
+        let mut all_vars = HashSet::new();
+        for inst in &self.instructions {
+            all_vars.extend(inst.all_vars().iter().cloned());
+        }
+        all_vars
+    }
+}
+
 impl SsaRegProgram {
+    pub fn all_vars(&self) -> HashSet<SsaVariable> {
+        let mut all_vars = HashSet::new();
+        for node_idx in self.graph.node_indices() {
+            let block = self.graph.node_weight(node_idx).unwrap();
+            all_vars.extend(block.all_vars().iter().cloned());
+        }
+        all_vars
+    }
+
     fn interference_graph(&self) -> (VecVecGraph, HashMap<usize, SsaVariable>) {
         // Get liveness info for each block
         let liveness_info = self.analyze_liveness();
 
-        // Count unique variables across all live_in and live_out sets
-        let mut all_vars = HashSet::new();
-        for (_, (live_in, live_out)) in liveness_info.clone() {
-            all_vars.extend(live_in.iter().cloned());
-            all_vars.extend(live_out.iter().cloned());
-        }
+        // We need all_vars to encapsulate all variables across all blocks.
+        let all_vars = self.all_vars();
+
+        // // Count unique variables across all live_in and live_out sets
+        // let mut all_vars = HashSet::new();
+        // for (_, (live_in, live_out)) in liveness_info.clone() {
+        //     all_vars.extend(live_in.iter().cloned());
+        //     all_vars.extend(live_out.iter().cloned());
+        // }
+
+        println!("All variables: {:#?}", all_vars);
 
         // We need to be able to map variables to their graph index (0 to `num_vars`-1) and vice versa, because we are using a different library.
         let mut var_to_idx = HashMap::new();
@@ -80,6 +119,7 @@ impl SsaRegProgram {
                 // _ => {
                 // If we encounter a regular def, it must intefere with everything in `live_vars`.
                 if let Some(inst_var) = inst.get_def() {
+                    println!("{}", inst_var);
                     let inst_var_idx = var_to_idx.get(&inst_var).unwrap();
 
                     // Add the corresponding edges to our interference graph.

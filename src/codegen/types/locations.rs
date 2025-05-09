@@ -14,26 +14,22 @@ pub enum Location {
     Memory(MemoryLocation),
 }
 
-// impl CfgVariable {
-//     fn dummy() -> Self {
-//         CfgVariable {
-//             origin: CfgVarOrigin::Temp,
-//             id: 0,
-//             var_type: CfgVarType::Bool,
-//         }
-//     }
-
-//     fn is_dummy(&self) -> bool {
-//         matches!(self.origin, CfgVarOrigin::Temp)
-//             && self.id == 0
-//             && matches!(self.var_type, CfgVarType::Bool)
-//     }
-// }
-
 impl Location {
     // Accessing registers straightaway
     pub fn make_register(id: RegisterId) -> Location {
         Location::Register(Register::make(id))
+    }
+
+    pub fn make_scratch1() -> Location {
+        Location::Register(Register::make_scratch_1())
+    }
+
+    pub fn make_scratch2() -> Location {
+        Location::Register(Register::make_scratch_2())
+    }
+
+    pub fn make_scratch3() -> Location {
+        Location::Register(Register::make_scratch_3())
     }
 
     pub fn make_rdi() -> Location {
@@ -42,6 +38,10 @@ impl Location {
 
     pub fn make_rax() -> Location {
         Location::Register(Register::make_rax())
+    }
+
+    pub fn make_rdx() -> Location {
+        Location::Register(Register::make_rdx())
     }
 
     pub fn make_eax() -> Location {
@@ -61,8 +61,8 @@ impl Location {
     }
 
     // Global constants
-    pub fn make_global_constant(name: String) -> Location {
-        Location::Memory(MemoryLocation::make_global(name))
+    pub fn make_global_constant(var: SsaVariable) -> Location {
+        Location::Memory(MemoryLocation::make_global(var))
     }
 
     // Local variables
@@ -70,18 +70,19 @@ impl Location {
         Location::Memory(MemoryLocation::make_offset_stack(offset))
     }
 
-    // Array indexing -- assumes index is stored in %rdi
-    pub fn make_const_array_pos(array_name: String) -> Location {
-        Location::Memory(MemoryLocation::make_const_array_indexed(array_name))
+    // Array indexing -- assumes index is stored in scratch2
+    pub fn make_const_array_pos(arr: SsaVariable) -> Location {
+        Location::Memory(MemoryLocation::make_const_array_indexed(arr))
     }
 
-    // Array indexing -- assumes index is stored in %rdi, and base is stored in %rbx
+    // TODO: fix this.
+    // Array indexing -- assumes index is stored in scratch2, and base is stored in scratch1
     pub fn make_local_array_pos(offset: i32) -> Location {
         Location::Memory(MemoryLocation::make_local_array_indexed(offset))
     }
 
-    pub fn make_string(name: String) -> Location {
-        Location::Memory(MemoryLocation::make_string(name))
+    pub fn make_string(var: SsaVariable) -> Location {
+        Location::Memory(MemoryLocation::make_string(var))
     }
 
     pub fn make_arg_reg(arg_num: usize) -> Self {
@@ -129,14 +130,14 @@ impl VarGroup {
 
 #[derive(Debug, Clone)]
 
-pub struct AsmLookupTable {
-    constant_vals: HashSet<String>,    // global typed constants
-    constant_strings: HashSet<String>, // global string constants
+pub struct StackManager {
+    constant_vals: HashSet<SsaVariable>,    // global typed constants
+    constant_strings: HashSet<SsaVariable>, // global string constants
     var_groups: Vec<VarGroup>, // stack grows from top down; the order of the variables here goes bottom up (so offset 0, then 8, then 16, etc)
-    locations: HashMap<String, usize>, // mapping of variable name to index of its group in var_groups
+    locations: HashMap<SsaVariable, usize>, // mapping of variable name to index of its group in var_groups
 }
 
-impl Default for AsmLookupTable {
+impl Default for StackManager {
     fn default() -> Self {
         Self::new()
     }
@@ -149,7 +150,8 @@ impl Default for AsmLookupTable {
 
 // TODO: make sure all the indexing stuff is correct. it might be off
 // TODO: be careful about empty arrays being passed in
-impl AsmLookupTable {
+// should only work with the SsaVariable type.
+impl StackManager {
     pub fn new() -> Self {
         Self {
             constant_vals: HashSet::new(),
@@ -160,16 +162,15 @@ impl AsmLookupTable {
     }
 
     pub fn has_var_binding(&self, var: SsaVariable) -> bool {
-        self.locations.contains_key(&var.to_string())
+        self.locations.contains_key(&var)
     }
 
     pub fn is_string(&self, var: SsaVariable) -> bool {
-        self.constant_strings.contains(&var.to_string())
+        self.constant_strings.contains(&var)
     }
 
     pub fn is_global(&self, var: SsaVariable) -> bool {
-        self.constant_vals.contains(&var.to_string())
-            || self.constant_strings.contains(&var.to_string())
+        self.constant_vals.contains(&var) || self.constant_strings.contains(&var)
     }
 
     // pub fn all_vars(&self) -> Vec<TableVar> {
@@ -181,13 +182,13 @@ impl AsmLookupTable {
 
     // Constants: global constants, strings, arrays
     pub fn save_constant_val(&mut self, var: SsaVariable) {
-        if !self.constant_vals.insert(var.to_string()) {
+        if !self.constant_vals.insert(var.clone()) {
             panic!("Constant {} already exists", var);
         }
     }
 
     pub fn save_constant_string(&mut self, var: SsaVariable) {
-        if !self.constant_strings.insert(var.to_string()) {
+        if !self.constant_strings.insert(var.clone()) {
             panic!("Constant {} already exists", var);
         }
     }
@@ -204,13 +205,13 @@ impl AsmLookupTable {
             panic!("Called get_num_var_location on a string variable: {}", var);
         }
         // First, check if this is a global constant
-        if self.constant_vals.contains(&var.to_string()) {
-            return Location::make_global_constant(var.to_string());
+        if self.constant_vals.contains(&var) {
+            return Location::make_global_constant(var);
         }
         // Find the index of the variable group this index is in; it might be in the past
         let group_index = *self
             .locations
-            .get(&var.to_string())
+            .get(&var)
             .unwrap_or_else(|| panic!("Variable {} not previously allocated", var));
         let total_offset = {
             // Calculate the total number of variables in the next group and onwards
@@ -230,32 +231,37 @@ impl AsmLookupTable {
     }
 
     pub fn get_string_var_location(&self, var: SsaVariable) -> Location {
-        assert!(self.constant_strings.contains(&var.to_string()));
-        Location::make_string(var.to_string())
+        assert!(self.constant_strings.contains(&var));
+        Location::make_string(var)
     }
-
-    // Returns location and then if it is a String location.
-    // pub fn get_var_location(&self, name: String) -> (Location, bool) {
-    //     if self.is_string(name.clone()) {
-    //         return (self.get_string_var_location(name), true);
-    //     }
-    //     (self.get_num_var_location(name), false)
-    // }
 
     pub fn allocate_dummy_var(&mut self) {
         // self.allocate_vars(vec![String::from("DUMMY VARIABLE")]);
+        println!("allocating {} dummy variable", 1);
         let group = VarGroup::VarSequence {
             vars: vec![TableVar::Dummy],
         };
         self.var_groups.push(group);
     }
 
+    pub fn allocate_dummy_vars(&mut self, num: usize) {
+        println!("allocating {} dummy variables", num);
+        if num == 0 {
+            return;
+        }
+        let group = VarGroup::VarSequence {
+            vars: vec![TableVar::Dummy; num],
+        };
+        self.var_groups.push(group);
+    }
+
     // All variable names in `names` must be *entirely new* names.
     pub fn allocate_vars(&mut self, vars: Vec<SsaVariable>) {
+        println!("allocating {} variables: {:#?}", vars.len(), vars);
         // First, verify all names are new
         for var in &vars {
             assert!(
-                !self.locations.contains_key(&var.to_string()),
+                !self.locations.contains_key(&var),
                 "Regular variable {} already has a location binding",
                 var
             );
@@ -270,13 +276,14 @@ impl AsmLookupTable {
 
         // Add mappings to locations HashMap
         for var in vars {
-            self.locations.insert(var.to_string(), group_index);
+            self.locations.insert(var, group_index);
         }
     }
 
     pub fn allocate_array(&mut self, var: SsaVariable, length: usize) {
+        println!("allocating array {} of length {}", var, length);
         assert!(
-            !self.locations.contains_key(&var.to_string()),
+            !self.locations.contains_key(&var),
             "Array variable {} already has a location binding",
             var
         );
@@ -288,7 +295,7 @@ impl AsmLookupTable {
         };
         let group_index = self.var_groups.len();
         self.var_groups.push(new_group);
-        self.locations.insert(var.to_string(), group_index);
+        self.locations.insert(var, group_index);
     }
 
     // This must be called in an order consistent in the way allocate_* was called.
@@ -312,11 +319,11 @@ impl AsmLookupTable {
         // Remove all mappings for those names and verify they exist
         for var in last_group.collect_vars() {
             assert!(
-                self.locations.contains_key(&var.to_string()),
+                self.locations.contains_key(&var),
                 "Variable {} not found in locations map - inconsistent state",
                 var
             );
-            self.locations.remove(&var.to_string());
+            self.locations.remove(&var);
         }
 
         num_vars

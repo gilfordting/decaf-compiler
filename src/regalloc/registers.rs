@@ -11,19 +11,22 @@ use crate::codegen::types::registers::RegisterId;
 // - callee, caller-saved registers
 // - function calls
 
-pub static SCRATCH_REGS: [RegisterId; 2] = [RegisterId::R8, RegisterId::R9];
+pub static SCRATCH_REGS: [RegisterId; 3] = [
+    RegisterId::R10, // Not an argument register
+    RegisterId::R11, // Not callee-saved
+    RegisterId::R12, // Not caller-saved
+];
 
-pub static REGALLOC_REGS: [RegisterId; 12] = [
+pub static REGALLOC_REGS: [RegisterId; 11] = [
     RegisterId::Rax,
     RegisterId::Rcx,
     RegisterId::Rdx,
     RegisterId::Rbx,
     RegisterId::Rsi,
     RegisterId::Rdi,
+    RegisterId::R8,
+    RegisterId::R9,
     RegisterId::R10,
     RegisterId::R11,
     RegisterId::R12,
-    RegisterId::R13,
-    RegisterId::R14,
-    RegisterId::R15,
 ];

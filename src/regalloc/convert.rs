@@ -184,3 +184,23 @@ impl SsaProgram {
         }
     }
 }
+
+impl SsaRegProgram {
+    pub fn remove_unused_vars(&mut self) {
+        let all_vars = self.all_vars();
+        for node_idx in self.graph.node_indices() {
+            let block = self.graph.node_weight_mut(node_idx).unwrap();
+            block.instructions.retain(|inst| {
+                match inst {
+                    SsaRegInstruction::VariableDef(var) => all_vars.contains(&var.to_no_reg_form()),
+                    SsaRegInstruction::ArrayDef { arr, .. } => all_vars.contains(arr),
+                    _ => true,
+                }
+                // Keep instruction if it either:
+                // 1. Has no definition
+                // 2. Has a definition that is used somewhere
+                // inst.get_def().map_or(true, |def| all_vars.contains(&def))
+            });
+        }
+    }
+}

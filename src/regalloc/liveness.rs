@@ -54,6 +54,8 @@ impl SsaRegInstruction {
             // Reloads count as a def for block-level liveness analysis.
             | SsaRegInstruction::Reload(SsaRegVariable { ssa_var, .. }) => {
                 if ssa_var.can_go_in_register() {
+                    // println!("instruction: {}", self);
+                    // println!("can go in register: {}", ssa_var);
                     Some(ssa_var.clone())
                 } else {
                    None

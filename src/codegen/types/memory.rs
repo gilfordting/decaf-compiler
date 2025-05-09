@@ -1,4 +1,6 @@
-use super::{labels::Label, registers::Register};
+use crate::ssa::types::SsaVariable;
+
+use super::registers::Register;
 
 // uses the displacement(base, index, scale) syntax
 #[derive(Debug, Clone, PartialEq)]
@@ -11,7 +13,7 @@ pub struct MemoryLocation {
 
 impl MemoryLocation {
     // strings, global vars, array base addresses
-    pub fn make_global(name: String) -> MemoryLocation {
+    pub fn make_global(name: SsaVariable) -> MemoryLocation {
         MemoryLocation {
             offset: MemoryOffset::make_global_label(name),
             base: None,
@@ -20,22 +22,22 @@ impl MemoryLocation {
         }
     }
 
-    // Assumes that the index is stored in %rdi
-    pub fn make_const_array_indexed(arr_name: String) -> MemoryLocation {
+    // Assumes that the index is stored in scratch2
+    pub fn make_const_array_indexed(arr: SsaVariable) -> MemoryLocation {
         MemoryLocation {
-            offset: MemoryOffset::make_global_label(arr_name),
+            offset: MemoryOffset::make_global_label(arr),
             base: None,
-            index: Some(Register::make_rdi()),
+            index: Some(Register::make_scratch_2()),
             scale: Some(8), // TODO: fix once not all 8 bytes
         }
     }
 
-    // Assumes that the index is stored in %rdi, and the base address is stored in %rbx
+    // Assumes that the index is stored in scratch2, and the base address is stored in scratch1
     pub fn make_local_array_indexed(offset: i32) -> MemoryLocation {
         MemoryLocation {
             offset: MemoryOffset::Constant(offset), // TODO: adjust?
-            base: Some(Register::make_rbx()),
-            index: Some(Register::make_rdi()),
+            base: Some(Register::make_scratch_1()),
+            index: Some(Register::make_scratch_2()),
             scale: Some(8), // TODO: fix once not all 8 bytes
         }
     }
@@ -50,9 +52,9 @@ impl MemoryLocation {
         }
     }
 
-    pub fn make_string(name: String) -> MemoryLocation {
+    pub fn make_string(var: SsaVariable) -> MemoryLocation {
         MemoryLocation {
-            offset: MemoryOffset::GlobalLabel(Label { name }),
+            offset: MemoryOffset::make_global_label(var),
             base: Some(Register::make_rip()),
             index: None,
             scale: None,
@@ -62,8 +64,8 @@ impl MemoryLocation {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum MemoryOffset {
-    Constant(i32),      // like -4(%rsp)
-    GlobalLabel(Label), // global arrays, strings, constants
+    Constant(i32),            // like -4(%rsp)
+    GlobalLabel(SsaVariable), // global arrays, strings, constants
 }
 
 impl MemoryOffset {
@@ -71,7 +73,7 @@ impl MemoryOffset {
         MemoryOffset::Constant(val)
     }
 
-    pub fn make_global_label(label_str: String) -> MemoryOffset {
-        MemoryOffset::GlobalLabel(Label { name: label_str })
+    pub fn make_global_label(var: SsaVariable) -> MemoryOffset {
+        MemoryOffset::GlobalLabel(var)
     }
 }

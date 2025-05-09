@@ -165,7 +165,12 @@ impl Compiler {
     }
 
     fn unoptimized_ssa_to_regalloc_ir(&self, ssa: SsaProgram) -> SsaRegProgram {
-        let regalloc_ir = ssa.to_reg_form().optimize();
+        let mut ssa = ssa.clone();
+        ssa.de_ssa();
+        let _ = ssa.to_graphviz("de_ssa.dot");
+        let mut de_ssa = ssa.to_reg_form();
+        de_ssa.remove_unused_vars();
+        let regalloc_ir = de_ssa.optimize();
         let _ = regalloc_ir.to_graphviz("regalloc_ir.dot");
         regalloc_ir
     }
@@ -230,7 +235,7 @@ impl Compiler {
     // takes input, turns it into assembly program (output 1) and err messages (output 2) to be written to standard error
     // TODO: make this return the assembly program
     pub fn assemble(&self) -> Result<String, String> {
-        match self.make_unoptimized_ssa() {
+        match self.make_regalloc_ir() {
             Ok(ssa) => {
                 let mut ssa = ssa;
                 let program = ssa.to_program();

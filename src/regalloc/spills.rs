@@ -116,6 +116,7 @@ impl SsaRegBasicBlock {
                 spill_in.remove_var(var);
             }
             let used_vars = inst.get_uses();
+            // println!("Used variables: {:#?}", used_vars);
             // Increment all variables
             spill_in.increment_all();
             // But update the used vars to be 0
@@ -141,6 +142,7 @@ impl SsaRegProgram {
 
         let mut worklist = VecDeque::new();
         for block_idx in self.graph.node_indices() {
+            // println!("initializing for block {:#?}", block_idx);
             let idx = block_idx.index();
             // Iinitialize our information to empty spill maps.
             costs_in.insert(idx, SpillCostMap::new());
@@ -164,8 +166,9 @@ impl SsaRegProgram {
                 .iter()
                 .map(|succ| costs_in.get(succ).unwrap().clone())
                 .collect();
-
+            // println!("Calculating updated spill costs for block {}", block_idx);
             let (new_in, new_out) = block.updated_spill_costs(succ_ins);
+            // println!("Got {:#?} and {:#?}", new_in, new_out);
 
             let old_in = costs_in.get(&block_idx).unwrap().clone();
             let old_out = costs_out.get(&block_idx).unwrap().clone();
@@ -281,7 +284,7 @@ impl SsaRegProgram {
         &self,
     ) -> Option<(SsaVariable, InstInsertLocation, Vec<InstInsertLocation>)> {
         let block_spill_costs = self.analyze_spill_costs();
-
+        println!("block spill costs: {:#?}", block_spill_costs);
         let mut best_cost = 0.0;
         // variable and location
         let mut best_info = None;
@@ -292,7 +295,13 @@ impl SsaRegProgram {
         for node_idx in self.graph.node_indices() {
             let block_idx = node_idx.index();
             let block = self.graph.node_weight(node_idx).unwrap();
-            let (_, spill_out) = block_spill_costs.get(&block_idx).unwrap();
+            // println!("getting {} from block_spill_costs", block_idx);
+            // Not all the blocks have block spill costs, because they're weird and never got past empty sets. If that's the case, we just ignore them.
+            let spill_info = block_spill_costs.get(&block_idx);
+            if spill_info.is_none() {
+                continue;
+            }
+            let (_, spill_out) = spill_info.unwrap();
             let mut spill_costs = spill_out.clone();
             for (inst_idx, inst) in block.instructions.iter().enumerate().rev() {
                 // Update spill costs based on this instruction.

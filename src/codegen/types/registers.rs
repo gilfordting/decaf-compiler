@@ -1,3 +1,5 @@
+use crate::regalloc::registers::REGALLOC_REGS;
+
 // Static array of argument registers in the order they are used for function arguments
 pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
     RegisterId::Rdi, // First argument, index for memory addressing
@@ -92,8 +94,24 @@ impl Register {
         }
     }
 
+    pub fn make_scratch_1() -> Self {
+        Register::make(REGALLOC_REGS[0])
+    }
+
+    pub fn make_scratch_2() -> Self {
+        Register::make(REGALLOC_REGS[1])
+    }
+
+    pub fn make_scratch_3() -> Self {
+        Register::make(REGALLOC_REGS[2])
+    }
+
     pub fn make_rax() -> Self {
         Register::make(RegisterId::Rax)
+    }
+
+    pub fn make_rdx() -> Self {
+        Register::make(RegisterId::Rdx)
     }
 
     pub fn make_eax() -> Self {
