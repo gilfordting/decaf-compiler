@@ -133,9 +133,27 @@ fn format_instruction(instruction: SsaInstruction) -> String {
 impl std::fmt::Display for SsaVariable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self.origin {
-            CfgVarOrigin::Canonical(name) => write!(f, "{}_{}.{}", name, self.id, self.sequence_number),
-            CfgVarOrigin::Temp => write!(f, "temp{}.{}", self.id, self.sequence_number),
-            CfgVarOrigin::String => write!(f, "format_str_{}.{}", self.id, self.sequence_number),
+            CfgVarOrigin::Canonical(name) => {
+                if self.sequence_number == usize::MAX {
+                    write!(f, "{}_{}_temp", name, self.id)
+                } else {
+                    write!(f, "{}_{}.{}", name, self.id, self.sequence_number)
+                }
+            },
+            CfgVarOrigin::Temp => {
+                if self.sequence_number == usize::MAX {
+                    write!(f, "temp{}_temp", self.id)
+                } else {
+                    write!(f, "temp{}.{}", self.id, self.sequence_number)
+                }
+            },
+            CfgVarOrigin::String => {
+                if self.sequence_number == usize::MAX {
+                    write!(f, "format_str_{}_temp", self.id)
+                } else {
+                    write!(f, "format_str_{}.{}", self.id, self.sequence_number)
+                }
+            },
             CfgVarOrigin::FalloffErrorMessage(msg_id) => write!(f, "{}", msg_id),
         }
     }
