@@ -17,9 +17,9 @@ impl DataflowOptimizer {
             println!("running global copy propagation");
             // self.run_global_copy_propagation();
             println!("running common subexpression elimination");   
-            // self.run_common_subexpression_elimination();
+            self.run_common_subexpression_elimination();
             println!("running dead code elimination");
-            // self.run_dead_code_elimination();
+            self.run_dead_code_elimination();
         }
         self.ssa_program.clone()
     }
@@ -136,6 +136,8 @@ impl DataflowOptimizer {
                 i += 1;
             }
         }
+
+        println!("variable_origin: {:?}", variable_origin);
 
         // Apply variable origin substitutions to all instructions
         for block in self.ssa_program.graph.node_weights_mut() {
@@ -383,7 +385,39 @@ impl DataflowOptimizer {
         let mut visited: HashSet<usize> = HashSet::new();
         let mut worklist: Vec<usize> = Vec::new();
 
-        let mut expression_table: HashMap<String, SsaVariable> = HashMap::new(); // stringified expression -> assign location
+        // Compute dominators first
+        // Compute dominators using petgraph's built-in functionality
+        let dominators = {
+            let graph = &self.ssa_program.graph;
+            let start_nodes = vec![
+                petgraph::graph::NodeIndex::new(self.ssa_program.globals_entry),
+                petgraph::graph::NodeIndex::new(self.ssa_program.main_entry),
+            ];
+            
+            // Use petgraph's dominators algorithm
+            let dom = petgraph::algo::dominators::simple_fast(&*graph, start_nodes[1]);
+            
+            // Convert to our expected format: HashMap<usize, HashSet<usize>>
+            let mut dom_map: HashMap<usize, HashSet<usize>> = HashMap::new();
+            
+            for node_idx in graph.node_indices() {
+                let idx = node_idx.index();
+                let mut dominators = HashSet::new();
+                
+                // Add all dominators for this node
+                let mut current = Some(node_idx);
+                while let Some(dom_node) = current {
+                    dominators.insert(dom_node.index());
+                    current = dom.immediate_dominator(dom_node);
+                }
+                
+                dom_map.insert(idx, dominators);
+            }
+            
+            dom_map
+        };
+        
+        let mut expression_table: HashMap<String, (SsaVariable, usize)> = HashMap::new(); // stringified expression -> (variable, block_idx)
         // Initialize worklist with the entry points
         worklist.push(self.ssa_program.globals_entry);
         worklist.push(self.ssa_program.main_entry);
@@ -409,6 +443,7 @@ impl DataflowOptimizer {
             for (i, inst) in instructions.iter().enumerate() {
                 if let SsaInstruction::BinaryOp {dest,  op, left, right, .. } = inst {
                     if dest.is_global {
+                        new_instructions.push(inst.clone());
                         continue;
                     }
                     // Skip if left operand is a global variable
@@ -427,17 +462,20 @@ impl DataflowOptimizer {
                         }
                     }
                     let expr_str = Self::binary_expression_to_string(&inst);
-                    if let Some(existing_expr) = expression_table.get(&expr_str) {
-                        // can replace dest = expr with dest = existing_expr
-                        new_instructions.push(SsaInstruction::Assign {
-                            dest: dest.clone(),
-                            source: SsaValue::Variable(existing_expr.clone()),
-                        });
-                        continue;
-                    } else {
-                        new_instructions.push(inst.clone());
-                        expression_table.insert(expr_str, dest.clone());    
+                    if let Some((existing_expr, def_block_idx)) = expression_table.get(&expr_str) {
+                        // Only replace if the definition dominates the current use
+                        if dominators[&block_idx].contains(def_block_idx) {
+                            // can replace dest = expr with dest = existing_expr
+                            new_instructions.push(SsaInstruction::Assign {
+                                dest: dest.clone(),
+                                source: SsaValue::Variable(existing_expr.clone()),
+                            });
+                            continue;
+                        }
                     }
+                    // Add this expression to the table
+                    new_instructions.push(inst.clone());
+                    expression_table.insert(expr_str, (dest.clone(), block_idx));    
                 } else {
                     new_instructions.push(inst.clone());
                 }
@@ -491,6 +529,69 @@ impl DataflowOptimizer {
             SsaInstruction::MethodCall { .. } => true,
             SsaInstruction::Return(_) => true,
             SsaInstruction::ControlDroppedError(_) => true,
+            SsaInstruction::Assign { dest, .. } => {
+                if dest.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
+            SsaInstruction::StringAssign { dest, .. } => {
+                if dest.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
+            SsaInstruction::ArrayRead { dest, .. } => {
+                if dest.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
+            SsaInstruction::VariableDef(var) => {
+                if var.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
+            SsaInstruction::ArrayDef { arr, .. } => {
+                if arr.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
+            SsaInstruction::ArgumentDef { var, .. } => {
+                if var.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
+            SsaInstruction::Phi { dest, .. } => {
+                if dest.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
+            SsaInstruction::BinaryOp { dest, .. } => {
+                if dest.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
+            SsaInstruction::Cast { dest, .. } => {
+                if dest.is_global {
+                    true
+                } else {
+                    false
+                }
+            },
             _ => false,
         }
     }
