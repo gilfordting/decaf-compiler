@@ -1,6 +1,5 @@
 use crate::{ir::types::*, ssa::types::*};
 use std::collections::{HashMap, HashSet};
-use crate::compiler::OptimizationTypes;
 
 
 pub struct DataflowOptimizer {
@@ -15,13 +14,184 @@ impl DataflowOptimizer {
     pub fn optimize(&mut self) -> SsaProgram {
         for _ in 0..1 {
             println!("running global copy propagation");
-            // self.run_global_copy_propagation();
+            self.run_global_copy_propagation();
             println!("running common subexpression elimination");   
             self.run_common_subexpression_elimination();
             println!("running dead code elimination");
             self.run_dead_code_elimination();
+            println!("running global constant folding");
+            self.run_global_constant_folding();
         }
         self.ssa_program.clone()
+    }
+
+    pub fn run_global_constant_folding(&mut self) {
+        println!("inside global constant folding");
+        // Initialize a worklist with all blocks in the program
+        let mut worklist: Vec<usize> = (0..self.ssa_program.graph.node_count()).collect();
+        let mut constant_table: HashMap<String, SsaValue> = HashMap::new();
+        let mut changed = true;
+        
+        for _ in 0..10 {
+            changed = false;
+            println!("worklist: {:?}", worklist);
+
+            let mut i  = 0;
+            while i < worklist.len() {
+                let block_idx = worklist[i];
+                let node_idx = petgraph::graph::NodeIndex::new(block_idx);
+                let block = &mut self.ssa_program.graph[node_idx];
+
+                for (i, instruction) in &mut block.instructions.iter_mut().enumerate() {
+                    match instruction {
+                        SsaInstruction::Assign { dest, source } => {
+                            if dest.is_global {
+                                continue;
+                            }
+                            let dest_str = dest.to_string();
+                            match source {
+                                SsaValue::Literal(literal) => {
+                                    constant_table.insert(dest_str, SsaValue::Literal(literal.clone()));
+                                }
+                                SsaValue::Variable(variable) => {
+                                    let var_str = variable.to_string();
+                                    if let Some(literal) = constant_table.get(&var_str).cloned() {
+                                        constant_table.insert(dest_str, literal.clone());
+                                        *instruction = SsaInstruction::Assign { dest: dest.clone(), source: literal };
+                                    }
+                                }
+                            }
+                        },
+                        SsaInstruction::BinaryOp { dest, left, right, op } => {
+                            if dest.is_global {
+                                continue;
+                            }
+                            let dest_str = dest.to_string(); 
+                            // Get literal values for left and right if they exist
+                            let left_literal = match left {
+                                SsaValue::Literal(lit) => Some(lit.clone()),
+                                SsaValue::Variable(var) => {
+                                    let var_str = var.to_string();
+                                    if let Some(SsaValue::Literal(lit)) = constant_table.get(&var_str) {
+                                        Some(lit.clone())
+                                    } else {
+                                        None
+                                    }
+                                }
+                            };
+                            
+                            let right_literal = match right {
+                                SsaValue::Literal(lit) => Some(lit.clone()),
+                                SsaValue::Variable(var) => {
+                                    let var_str = var.to_string();
+                                    if let Some(SsaValue::Literal(lit)) = constant_table.get(&var_str) {
+                                        Some(lit.clone())
+                                    } else {
+                                        None
+                                    }
+                                }
+                            };
+                            
+                            // If both operands are literals, evaluate the expression
+                            if let (Some(left_lit), Some(right_lit)) = (left_literal, right_literal) {
+                                // Evaluate binary operations at compile time when both operands are constants                                
+                                if let Some(result) = Self::evaluate_binary_op(op, &left_lit, &right_lit) {
+                                    constant_table.insert(dest_str, SsaValue::Literal(result.clone()));
+                                    *instruction = SsaInstruction::Assign { dest: dest.clone(), source: SsaValue::Literal(result) };
+                                    changed = true;
+                                }
+                            }
+                        },
+                        _ => {}
+                    }
+                }
+                i += 1;
+            }
+        }
+    }
+
+    pub fn evaluate_binary_op(op: &IrBinaryOperator, left: &CfgLiteral, right: &CfgLiteral) -> Option<CfgLiteral> {
+        match op {
+            IrBinaryOperator::Arithmetic(arith_op) => match arith_op {
+                IrArithmeticOp::Add => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Int(l + r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Long(l + r)),
+                    _ => None,
+                },
+                IrArithmeticOp::Subtract => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Int(l - r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Long(l - r)),
+                    _ => None,
+                },
+                IrArithmeticOp::Multiply => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Int(l * r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Long(l * r)),
+                    _ => None,
+                },
+                IrArithmeticOp::Divide => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => {
+                        if *r == 0 { None } else { Some(CfgLiteral::Int(l / r)) }
+                    },
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => {
+                        if *r == 0 { None } else { Some(CfgLiteral::Long(l / r)) }
+                    },
+                    _ => None,
+                },
+                IrArithmeticOp::Modulo => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => {
+                        if *r == 0 { None } else { Some(CfgLiteral::Int(l % r)) }
+                    },
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => {
+                        if *r == 0 { None } else { Some(CfgLiteral::Long(l % r)) }
+                    },
+                    _ => None,
+                },
+            },
+            IrBinaryOperator::Comparison(comp_op) => match comp_op {
+                IrComparisonOp::LessThan => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Bool(l < r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Bool(l < r)),
+                    _ => None,
+                },
+                IrComparisonOp::LessThanEqual => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Bool(l <= r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Bool(l <= r)),
+                    _ => None,
+                },
+                IrComparisonOp::GreaterThan => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Bool(l > r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Bool(l > r)),
+                    _ => None,
+                },
+                IrComparisonOp::GreaterThanEqual => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Bool(l >= r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Bool(l >= r)),
+                    _ => None,
+                },
+                IrComparisonOp::Equal => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Bool(l == r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Bool(l == r)),
+                    (CfgLiteral::Bool(l), CfgLiteral::Bool(r)) => Some(CfgLiteral::Bool(l == r)),
+                    _ => None,
+                },
+                IrComparisonOp::NotEqual => match (left, right) {
+                    (CfgLiteral::Int(l), CfgLiteral::Int(r)) => Some(CfgLiteral::Bool(l != r)),
+                    (CfgLiteral::Long(l), CfgLiteral::Long(r)) => Some(CfgLiteral::Bool(l != r)),
+                    (CfgLiteral::Bool(l), CfgLiteral::Bool(r)) => Some(CfgLiteral::Bool(l != r)),
+                    _ => None,
+                },
+            },
+            IrBinaryOperator::Logical(logic_op) => match logic_op {
+                IrLogicalOp::And => match (left, right) {
+                    (CfgLiteral::Bool(l), CfgLiteral::Bool(r)) => Some(CfgLiteral::Bool(*l && *r)),
+                    _ => None,
+                },
+                IrLogicalOp::Or => match (left, right) {
+                    (CfgLiteral::Bool(l), CfgLiteral::Bool(r)) => Some(CfgLiteral::Bool(*l || *r)),
+                    _ => None,
+                },
+            },
+        }
     }
 
     // NEED TO FIX FOR GLOBALS
