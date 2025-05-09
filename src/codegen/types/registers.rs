@@ -30,7 +30,7 @@ pub static CALLER_SAVED_REGISTERS: [RegisterId; 10] = [
     RegisterId::R11, // general purpose
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub enum RegisterId {
     Rax, // accumulator: arith ops; func return value; caller-saved
     Rcx, // counter: loop counters and shifts; func arg 4; caller-saved

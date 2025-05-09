@@ -9,11 +9,11 @@ use crate::ir::types::IrProgram;
 use crate::parser::errors::SyntaxError;
 use crate::parser::parse::Parser;
 use crate::parser::types::Program;
+use crate::regalloc::types::SsaRegProgram;
 use crate::scanner::{errors::ScannerError, scan::Scanner, tokens::Token};
 use crate::ssa::constructor::SsaConstructor;
-use crate::ssa::types::SsaProgram;
 use crate::ssa::dataflows::DataflowOptimizer;
-use crate::utils::cli::Optimization;
+use crate::ssa::types::SsaProgram;
 
 #[derive(Clone, clap::ValueEnum, Debug, PartialEq, Eq, Hash)]
 pub enum OptimizationTypes {
@@ -144,25 +144,41 @@ impl Compiler {
         }
     }
 
-    fn cfg2_to_ssa(&self, cfg2: ControlFlowGraph) -> SsaProgram {
+    fn cfg2_to_unoptimized_ssa(&self, cfg2: ControlFlowGraph) -> SsaProgram {
         let mut ssa_constructor = SsaConstructor::new(cfg2);
         let ssa = ssa_constructor.to_ssa();
-        let mut dataflow_optimizer = DataflowOptimizer::new(ssa);
-        let optimized_ssa = dataflow_optimizer.optimize();
-        let _ = optimized_ssa.to_graphviz("ssa.dot");
+        let _ = ssa.to_graphviz("ssa.dot");
 
-        optimized_ssa
+        ssa
+        // let mut dataflow_optimizer = DataflowOptimizer::new(ssa);
+        // let optimized_ssa = dataflow_optimizer.optimize();
+        // let _ = optimized_ssa.to_graphviz("ssa.dot");
+
+        // optimized_ssa
     }
 
-    fn make_ssa(&self) -> Result<SsaProgram, String> {
+    fn make_unoptimized_ssa(&self) -> Result<SsaProgram, String> {
         match self.make_cfg2() {
-            Ok(cfg2) => Ok(self.cfg2_to_ssa(cfg2)),
+            Ok(cfg2) => Ok(self.cfg2_to_unoptimized_ssa(cfg2)),
+            Err(err_str) => Err(err_str),
+        }
+    }
+
+    fn unoptimized_ssa_to_regalloc_ir(&self, ssa: SsaProgram) -> SsaRegProgram {
+        let regalloc_ir = ssa.to_reg_form().optimize();
+        let _ = regalloc_ir.to_graphviz("regalloc_ir.dot");
+        regalloc_ir
+    }
+
+    fn make_regalloc_ir(&self) -> Result<SsaRegProgram, String> {
+        match self.make_unoptimized_ssa() {
+            Ok(ssa) => Ok(self.unoptimized_ssa_to_regalloc_ir(ssa)),
             Err(err_str) => Err(err_str),
         }
     }
 
     // For use in next part. Returns all 3 IRs (AST, IR, CFG) as a String; if has_error is true, some prefix of the conversions failed and the String also has the error output.
-    pub fn make_cfg_output_str(&self) -> (String, bool) {
+    pub fn make_all_ir_output_err_str(&self) -> (String, bool) {
         let mut output = String::new();
         // Convert to AST
         let ast = match self.make_ast() {
@@ -196,39 +212,17 @@ impl Compiler {
                 return (output, true);
             }
         };
-        // Generate the CFG visualization, if possible
-        match cfg_builder.to_graphviz("cfg1.dot") {
-            Ok(_) => {
-                output.push_str("CFG visualization 1 saved to cfg1.dot\n");
-            }
-            Err(e) => {
-                output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
-            }
-        }
 
         // Convert to CFG2
         let final_cfg = self.cfg1_to_cfg2(cfg_builder);
-        // Generate CFG visual
-        match final_cfg.to_graphviz("cfg2.dot") {
-            Ok(_) => {
-                output.push_str("CFG visualization 2 saved to cfg2.dot\n");
-            }
-            Err(e) => {
-                output.push_str(&format!("Failed to generate CFG visualization: {}\n", e));
-            }
-        }
 
-        // // Convert to SSA
-        // let ssa = self.cfg2_to_ssa(final_cfg);
-        // // Generate SSA visual
-        // match ssa.to_graphviz("ssa.dot") {
-        //     Ok(_) => {
-        //         output.push_str("SSA visualization saved to ssa.dot\n");
-        //     }
-        //     Err(e) => {
-        //         output.push_str(&format!("Failed to generate SSA visualization: {}\n", e));
-        //     }
-        // }
+        // Convert to SSA
+        let ssa = self.cfg2_to_unoptimized_ssa(final_cfg);
+
+        // Convert to regalloc IR
+        let _ = self.unoptimized_ssa_to_regalloc_ir(ssa);
+
+        // We run all the above methods because they also generate visualizations as they go
 
         (output, false)
     }
@@ -236,10 +230,10 @@ impl Compiler {
     // takes input, turns it into assembly program (output 1) and err messages (output 2) to be written to standard error
     // TODO: make this return the assembly program
     pub fn assemble(&self) -> Result<String, String> {
-        match self.make_ssa() {
+        match self.make_unoptimized_ssa() {
             Ok(ssa) => {
                 let mut ssa = ssa;
-                let mut program = ssa.to_program();
+                let program = ssa.to_program();
                 Ok(program.to_x86())
             }
             Err(err_string) => Err(err_string),
@@ -273,23 +267,25 @@ impl Compiler {
         };
 
         // Generate CFG1 visualization
-        cfg_builder.to_graphviz("cfg1.dot")
+        cfg_builder
+            .to_graphviz("cfg1.dot")
             .map_err(|e| format!("Failed to generate CFG1 visualization: {}", e))?;
 
         // Convert to CFG2
         let cfg2 = self.cfg1_to_cfg2(cfg_builder);
-        
+
         // Generate CFG2 visualization
         cfg2.to_graphviz("cfg2.dot")
             .map_err(|e| format!("Failed to generate CFG2 visualization: {}", e))?;
 
         // Convert to SSA
-        let ssa = self.cfg2_to_ssa(cfg2);
+        let ssa = self.cfg2_to_unoptimized_ssa(cfg2);
         let mut dataflow_optimizer = DataflowOptimizer::new(ssa);
         let optimized_ssa = dataflow_optimizer.optimize();
-        
+
         // Generate SSA visualization
-        optimized_ssa.to_graphviz("ssa.dot")
+        optimized_ssa
+            .to_graphviz("ssa.dot")
             .map_err(|e| format!("Failed to generate SSA visualization: {}", e))?;
 
         Ok(())

@@ -2,11 +2,15 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use petgraph::{adj::NodeIndex, Direction};
+use petgraph::{graph::NodeIndex, Direction};
 
 use crate::{
     cfg_v2::types::CfgVarType,
-    ssa::types::{SsaBasicBlock, SsaInstruction, SsaProgram, SsaValue, SsaVariable},
+    ssa::types::{SsaValue, SsaVariable},
+};
+
+use super::types::{
+    SsaRegBasicBlock, SsaRegInstruction, SsaRegProgram, SsaRegValue, SsaRegVariable,
 };
 
 impl SsaVariable {
@@ -17,24 +21,42 @@ impl SsaVariable {
 
 // An SSA instruction might define a variable.
 // It might also use some other variables.
-impl SsaInstruction {
+// Remember that argument definitions count as defs from the standpoint of liveness analysis!
+// And load instructions are also defs.
+impl SsaRegInstruction {
     // If a local variable is defined (assigned) in this instruction, we return it as a Some.
     pub fn get_def(&self) -> Option<SsaVariable> {
         match self {
-            SsaInstruction::Phi { .. } => {
-                panic!("Phi instructions should not be present after de-SSA")
+            SsaRegInstruction::Assign {
+                dest: SsaRegVariable { ssa_var, .. },
+                ..
             }
-            SsaInstruction::Assign { dest, .. }
-            | SsaInstruction::ArrayRead { dest, .. }
-            | SsaInstruction::BinaryOp { dest, .. }
-            | SsaInstruction::Cast { dest, .. }
-            | SsaInstruction::MethodCall {
-                dest: Some(dest), ..
-            } => {
-                if dest.is_global {
-                    None
+            | SsaRegInstruction::ArrayRead {
+                dest: SsaRegVariable { ssa_var, .. },
+                ..
+            }
+            | SsaRegInstruction::BinaryOp {
+                dest: SsaRegVariable { ssa_var, .. },
+                ..
+            }
+            | SsaRegInstruction::Cast {
+                dest: SsaRegVariable { ssa_var, .. },
+                ..
+            }
+            | SsaRegInstruction::MethodCall {
+                dest: Some(SsaRegVariable { ssa_var, .. }),
+                ..
+            }
+            | SsaRegInstruction::ArgumentDef {
+                var: SsaRegVariable { ssa_var, .. },
+                ..
+            }
+            // Reloads count as a def for block-level liveness analysis.
+            | SsaRegInstruction::Reload(SsaRegVariable { ssa_var, .. }) => {
+                if ssa_var.can_go_in_register() {
+                    Some(ssa_var.clone())
                 } else {
-                    Some(dest.clone())
+                   None
                 }
             }
             _ => None,
@@ -46,8 +68,8 @@ impl SsaInstruction {
         let mut uses = HashSet::new();
         // Helper function to add variable to uses if it's a non-global variable
         // If string not possible (i.e. use is outside a method call), raises an error if we get a string variable.
-        let mut add_if_local_var = |val: &SsaValue, string_possible: bool| {
-            if let SsaValue::Variable(var) = val {
+        let mut add_if_local_var = |val: &SsaRegValue, string_possible: bool| {
+            if let SsaValue::Variable(var) = val.to_no_reg_form() {
                 if !string_possible && var.is_string() {
                     panic!("found use of string variable outside of a method call")
                 }
@@ -58,81 +80,91 @@ impl SsaInstruction {
             }
         };
         match self {
-            SsaInstruction::Phi { .. } => {
-                panic!("Phi instructions should not be present after de-SSA")
-            }
-            SsaInstruction::Assign { source, .. } | SsaInstruction::Cast { source, .. } => {
+            SsaRegInstruction::Assign { source, .. } | SsaRegInstruction::Cast { source, .. } => {
                 add_if_local_var(source, false);
             }
-            SsaInstruction::ArrayRead {
+            SsaRegInstruction::ArrayRead {
                 // Ignore arr field
                 index,
                 ..
             } => {
                 add_if_local_var(index, false);
             }
-            SsaInstruction::ArrayWrite { index, value, .. } => {
+            SsaRegInstruction::ArrayWrite { index, value, .. } => {
                 // insert if index or value is variable
                 for val in [index, value] {
                     add_if_local_var(val, false);
                 }
             }
-            SsaInstruction::BinaryOp { left, right, .. } => {
+            SsaRegInstruction::BinaryOp { left, right, .. } => {
                 // insert if index or value is variable
                 for val in [left, right] {
                     add_if_local_var(val, false);
                 }
             }
-            SsaInstruction::MethodCall { args, .. } => {
+            SsaRegInstruction::MethodCall { args, .. } => {
                 for val in args {
                     add_if_local_var(val, true);
                 }
             }
-            SsaInstruction::Return(Some(val)) => add_if_local_var(val, false),
+            SsaRegInstruction::Return(Some(val)) => add_if_local_var(val, false),
+            // Spills count as a use for block-level liveness analysis.
+            SsaRegInstruction::Spill(SsaRegVariable { ssa_var, .. }) => {
+                // Spills should only operate on variables that can be stored in registers.
+                assert!(ssa_var.can_go_in_register());
+                uses.insert(ssa_var.clone());
+                // if ssa_var.can_go_in_register() {
+                //     uses.insert(ssa_var.clone());
+                // }
+
+                // add_if_local_var(&ssa_var.to_reg_value(), false);
+            }
             _ => {}
         }
         uses
     }
 }
 
-impl SsaBasicBlock {
+// After we insert spills and reloads, we can't just use these on their own, because a variable might get its range split *within* the block. We compute block-level liveness and then instruction-level liveness later.
+impl SsaRegBasicBlock {
     // Get all the *local* variables defined in this block.
     // Ignores arrays writes and string assignments.
-    pub fn get_defs(&self) -> HashSet<SsaVariable> {
-        let mut defs = HashSet::new();
-        for inst in &self.instructions {
-            if let Some(var) = inst.get_def() {
-                // Guaranteed to be a local variable.
-                assert!(
-                    defs.insert(var.clone()),
-                    "SSA variables should not be assigned multiple times in one block"
-                );
-            }
-        }
-        defs
-    }
+    // pub fn get_defs(&self) -> HashSet<SsaVariable> {
+    //     let mut defs = HashSet::new();
+    //     for inst in &self.instructions {
+    //         if let Some(var) = inst.get_def() {
+    //             // Guaranteed to be a local variable.
+    //             assert!(
+    //                 defs.insert(var.clone()),
+    //                 "SSA variables should not be assigned multiple times in one block"
+    //             );
+    //         }
+    //     }
+    //     defs
+    // }
 
     // Get all the *local* variables used in this method.
     // Exclude strings.
     // A usage of an array is turned into an ArrayRead instruction -- we just need to ignore those.
     // Arrays are already turned into ArrayRead/ArrayWrite, so we don't need to worry about them.
-    pub fn get_uses(&self) -> HashSet<SsaVariable> {
-        let mut uses = HashSet::new();
+    // pub fn get_uses(&self) -> HashSet<SsaVariable> {
+    //     let mut uses = HashSet::new();
 
-        // Add uses from instructions
-        for inst in &self.instructions {
-            uses.extend(inst.get_uses());
-        }
+    //     // Add uses from instructions
+    //     for inst in &self.instructions {
+    //         uses.extend(inst.get_uses());
+    //     }
 
-        // Add conditional var if local variable
-        if let Some(cond) = &self.conditional {
-            if !cond.is_global {
-                uses.insert(cond.clone());
-            }
-        }
+    //     // Add conditional var if local variable
+    //     if let Some(cond) = &self.conditional {
+    //         let cond = cond.to_no_reg_form();
+    //         if !cond.is_global {
+    //             uses.insert(cond.clone());
+    //         }
+    //     }
 
-        uses
-    }
+    //     uses
+    // }
 
     // Calculates IN and OUT for this basic block
     // IN: variables that are live upon entering this block
@@ -146,15 +178,30 @@ impl SsaBasicBlock {
             live_out.extend(var_set);
         }
 
+        let mut live_in = live_out.clone();
+
+        // instruction-level updates
+        for inst in self.instructions.iter().rev() {
+            // if an instruction does both def and use, the def comes *after* the use.
+            // so in reverse order, it is def and then use.
+            // remove if def, add if use
+            if let Some(var) = inst.get_def() {
+                live_in.remove(&var);
+            }
+            for used_var in inst.get_uses() {
+                live_in.insert(used_var);
+            }
+        }
+
         // in = use U (out - def)
-        let mut live_in = self.get_uses().clone();
-        live_in.extend(live_out.difference(&self.get_defs()).cloned());
+        // let mut live_in = self.get_uses().clone();
+        // live_in.extend(live_out.difference(&self.get_defs()).cloned());
 
         (live_in, live_out)
     }
 }
 
-impl SsaProgram {
+impl SsaRegProgram {
     pub fn analyze_liveness(&self) -> HashMap<usize, (HashSet<SsaVariable>, HashSet<SsaVariable>)> {
         // Mapping of block index to live variables at enter and exit
         let mut live_ins = HashMap::new();
@@ -173,7 +220,7 @@ impl SsaProgram {
         let mut result = HashMap::new();
 
         while let Some(block_idx) = worklist.pop_front() {
-            let node_idx = NodeIndex::from(block_idx as u32);
+            let node_idx = NodeIndex::new(block_idx);
             let block = self.graph.node_weight(node_idx).unwrap();
             // Get successors, and their live in sets.
             let successors: Vec<usize> = self

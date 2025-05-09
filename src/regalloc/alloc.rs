@@ -3,15 +3,16 @@ use std::collections::{HashMap, HashSet};
 use heuristic_graph_coloring::{color_rlf, VecVecGraph};
 use petgraph::graph::NodeIndex;
 
-use crate::{
-    codegen::types::registers::RegisterId,
-    ssa::types::{SsaProgram, SsaVariable},
-};
+use crate::{codegen::types::registers::RegisterId, ssa::types::SsaVariable};
 
-use super::registers::REGALLOC_REGS;
+use super::{registers::REGALLOC_REGS, types::SsaRegProgram};
 
-// Take in liveness ranges, compute interference graph.
-impl SsaProgram {
+// Functions for:
+// computing interference graph
+// coloring the graph
+// attempting to assign registers to colors
+// inserting spill instructions if register assignment did not work
+impl SsaRegProgram {
     fn interference_graph(&self) -> (VecVecGraph, HashMap<usize, SsaVariable>) {
         // Get liveness info for each block
         let liveness_info = self.analyze_liveness();
@@ -63,7 +64,21 @@ impl SsaProgram {
             let mut live_vars = live_out.clone();
             // Iterate through the instructions in each block, in reverse order.
             for inst in block.instructions.iter().rev() {
-                // If we encounter a def, it must intefere with everything in `live_vars`.
+                // ok supposedly if you are doing ssa then u can just treat spills and reloads as uses and defs, respectively
+                // match inst {
+                // SsaRegInstruction::Spill(ssa_reg_variable) => todo!(),
+                // SsaRegInstruction::Reload(ssa_reg_variable) => {
+                //     // If we encounter a reload instruction while going backwards, the variable must *already* be in our live set.
+                //     // If this is not the case, we did not split a range.
+                //     // There must be some def-use chain that then gets turned into def spill reload use.
+                //     let inst_var = ssa_reg_variable.to_no_reg_form();
+                //     assert!(live_vars.contains(&inst_var));
+                //     // We explicitly remove it from our live set in order to split the liveness range.
+                //     live_vars.remove(&inst_var);
+                //     // But we don't add any edges to the interference graph.
+                // }
+                // _ => {
+                // If we encounter a regular def, it must intefere with everything in `live_vars`.
                 if let Some(inst_var) = inst.get_def() {
                     let inst_var_idx = var_to_idx.get(&inst_var).unwrap();
 
@@ -77,6 +92,7 @@ impl SsaProgram {
                     live_vars.remove(&inst_var);
                     live_vars.extend(inst.get_uses());
                 }
+                // }
             }
         }
 
@@ -103,8 +119,7 @@ impl SsaProgram {
     }
 
     // If a register assignment is possible, return it as a Some.
-    // Otherwise, we complain that it's not possible by returning a None
-    // TODO: figure out what range to split
+    // Otherwise, we complain that it's not possible by returning a None.
     fn try_register_assignment(&self) -> Option<HashMap<SsaVariable, RegisterId>> {
         let (num_colors, color_map) = self.register_coloring();
 
@@ -119,4 +134,25 @@ impl SsaProgram {
 
         Some(reg_map)
     }
+
+    pub fn optimize(&self) -> SsaRegProgram {
+        let mut result = self.clone();
+        // While we have register pressure > 12, keep optimizing.
+        while let Some((ssa_var, spill_loc, reload_locs)) = result.find_best_spill_location() {
+            result = result.insert_spills_reloads(ssa_var, spill_loc, reload_locs);
+        }
+        // Now we don't have any locations with register pressure > 12.
+        let regalloc_result = result.try_register_assignment();
+        if regalloc_result.is_none() {
+            panic!("removed all locations with register pressure > num regs available, but could not color graph with less than num_regs colors")
+        }
+
+        let reg_assignment = regalloc_result.unwrap();
+        result = result.tag_with_registers(reg_assignment);
+        result
+    }
 }
+
+// So overall flow is as such:
+// try register assignment
+// if it doesn't work, split the longest chain, insert spills and reloads, and try again
