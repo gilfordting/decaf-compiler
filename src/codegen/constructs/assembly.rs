@@ -545,6 +545,7 @@ impl AssembleProgram for SsaRegProgram {
                                     Location::make_scratch1(),
                                 ))
                             } else {
+                                println!("{} does not have a register assigned?", var.ssa_var);
                                 let loc = table.get_num_var_location(var.ssa_var);
                                 cond_jmp_instructions.push(Instruction::make_mov(
                                     InstOpValue::make_location(loc),

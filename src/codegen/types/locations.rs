@@ -244,8 +244,8 @@ impl StackManager {
         self.var_groups.push(group);
     }
 
-    pub fn allocate_dummy_vars(&mut self, num: usize) {
-        println!("allocating {} dummy variables", num);
+    pub fn allocate_pushed_vars(&mut self, num: usize) {
+        // println!("allocating {} dummy variables", num);
         if num == 0 {
             return;
         }

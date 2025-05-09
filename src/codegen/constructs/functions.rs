@@ -38,6 +38,7 @@ pub fn assemble_method_call(
     let mut clobbered_vars = Vec::new();
     for id in CALLER_SAVED_REGISTERS {
         instructions.push(Instruction::stack_push_reg(id));
+        table.allocate_pushed_vars(1);
         // Also, if this id is used by any of the arguments -- like let's say variable x is in %rsi, but we have func(x) and x needs to go in %rdi.
         // Then we can just make sure that x's identifier goes in the table, and when we load in the args, we'll take the memory location from the table instead.
         for arg in args.clone() {

@@ -130,6 +130,12 @@ impl SsaRegProgram {
     pub fn tag_with_registers(&self, reg_map: HashMap<SsaVariable, RegisterId>) -> Self {
         let mut new_prog = self.clone();
         for block in new_prog.graph.node_weights_mut() {
+            // Tag the conditional if it exists
+            if let Some(cond) = &block.conditional {
+                block.conditional = Some(cond.tag_with_register(reg_map.clone()));
+            }
+
+            // Tag all instructions
             for inst in block.instructions.iter_mut() {
                 *inst = inst.tag_with_registers(reg_map.clone());
             }

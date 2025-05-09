@@ -181,6 +181,10 @@ impl SsaRegBasicBlock {
         }
 
         let mut live_in = live_out.clone();
+        // first, handle the conditional at the end -- this counts as a use
+        if let Some(var) = self.conditional.clone() {
+            live_in.insert(var.ssa_var);
+        }
 
         // instruction-level updates
         for inst in self.instructions.iter().rev() {
