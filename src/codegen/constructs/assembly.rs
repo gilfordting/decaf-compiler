@@ -508,27 +508,38 @@ impl AssembleProgram for SsaProgram {
             }
         }
 
-        // First add all assignments from phi nodes
-        for (block_idx, _, dest, sources) in &phi_nodes {
+        // First add all assignments from phi nodes using temporary variables
+        for (block_idx, inst_idx, dest, sources) in &phi_nodes {
+            // Create a temporary variable with same properties as dest but sequence number usize::MAX
+            let temp_var = SsaVariable {
+                origin: dest.origin.clone(),
+                id: dest.id,
+                sequence_number: usize::MAX,
+                var_type: dest.var_type.clone(),
+                is_global: dest.is_global,
+            };
+
             // For each source in the phi node
             for (pred_block_idx, source_var) in sources {
                 // Get the predecessor block
                 if let Some(pred_block) =
                     self.graph.node_weight_mut(NodeIndex::new(*pred_block_idx))
                 {
-                    // Add assignment at the end of the predecessor block
+                    // Add assignment to temp variable at the end of the predecessor block
                     pred_block.instructions.push(SsaInstruction::Assign {
-                        dest: dest.clone(),
+                        dest: temp_var.clone(),
                         source: SsaValue::Variable(source_var.clone()),
                     });
                 }
             }
-        }
 
-        // Now remove all phi nodes in reverse order to preserve indices
-        for (block_idx, inst_idx, _, _) in phi_nodes.iter().rev() {
+            // Replace phi node with assignment from temp to dest
             if let Some(block) = self.graph.node_weight_mut(NodeIndex::new(*block_idx)) {
-                block.instructions.remove(*inst_idx);
+                // Directly replace the phi node at inst_idx with the assignment
+                block.instructions[*inst_idx] = SsaInstruction::Assign {
+                    dest: dest.clone(),
+                    source: SsaValue::Variable(temp_var.clone()),
+                };
             }
         }
     }
