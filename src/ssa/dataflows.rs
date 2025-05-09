@@ -51,8 +51,14 @@ impl DataflowOptimizer {
                 for instruction in &mut block.instructions {
                     match instruction {
                         SsaInstruction::Assign { dest, source } => {
+                            if dest.is_global {
+                                continue;
+                            }
                             // Handle direct variable-to-variable copy
                             if let SsaValue::Variable(src_var) = source {
+                                if src_var.is_global {
+                                    continue;
+                                }
                                 let src_var_str = src_var.to_string();
                                 let dest_str = dest.to_string();
                                 
@@ -99,6 +105,9 @@ impl DataflowOptimizer {
                             // If all sources have the same origin, propagate that origin to the destination
                             if all_same_origin && common_origin.is_some() {
                                 let origin = common_origin.unwrap();
+                                if origin.is_global {
+                                    continue;
+                                }
                                 if variable_origin.get(&dest_str) != Some(&origin) {
                                     variable_origin.insert(dest_str, origin);
                                     block_changed = true;
@@ -399,6 +408,24 @@ impl DataflowOptimizer {
             let mut new_instructions = Vec::new();
             for (i, inst) in instructions.iter().enumerate() {
                 if let SsaInstruction::BinaryOp {dest,  op, left, right, .. } = inst {
+                    if dest.is_global {
+                        continue;
+                    }
+                    // Skip if left operand is a global variable
+                    if let SsaValue::Variable(left_var) = left {
+                        if left_var.is_global {
+                            new_instructions.push(inst.clone());
+                            continue;
+                        }
+                    }
+                    
+                    // Skip if right operand is a global variable
+                    if let SsaValue::Variable(right_var) = right {
+                        if right_var.is_global {
+                            new_instructions.push(inst.clone());
+                            continue;
+                        }
+                    }
                     let expr_str = Self::binary_expression_to_string(&inst);
                     if let Some(existing_expr) = expression_table.get(&expr_str) {
                         // can replace dest = expr with dest = existing_expr
