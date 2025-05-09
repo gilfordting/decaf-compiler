@@ -508,8 +508,17 @@ impl AssembleProgram for SsaProgram {
             }
         }
 
+        // Track temporary variables and their method names
+        let mut temp_vars: HashMap<String, Vec<SsaVariable>> = HashMap::new();
+
         // First add all assignments from phi nodes using temporary variables
         for (block_idx, inst_idx, dest, sources) in &phi_nodes {
+            // Get the method name for this block
+            let method_name = self.graph[NodeIndex::new(*block_idx)]
+                .method_name
+                .clone()
+                .unwrap_or_else(|| "main".to_string());
+
             // Create a temporary variable with same properties as dest but sequence number usize::MAX
             let temp_var = SsaVariable {
                 origin: dest.origin.clone(),
@@ -518,6 +527,9 @@ impl AssembleProgram for SsaProgram {
                 var_type: dest.var_type.clone(),
                 is_global: dest.is_global,
             };
+
+            // Track this temp variable for its method
+            temp_vars.entry(method_name).or_default().push(temp_var.clone());
 
             // For each source in the phi node
             for (pred_block_idx, source_var) in sources {
@@ -540,6 +552,27 @@ impl AssembleProgram for SsaProgram {
                     dest: dest.clone(),
                     source: SsaValue::Variable(temp_var.clone()),
                 };
+            }
+        }
+
+        // Add variable definitions for temporary variables to their respective method entry blocks
+        // Handle main entry block
+        if let Some(main_block) = self.graph.node_weight_mut(NodeIndex::new(self.main_entry)) {
+            if let Some(main_temps) = temp_vars.get("main") {
+                for temp in main_temps {
+                    main_block.instructions.insert(0, SsaInstruction::VariableDef(temp.clone()));
+                }
+            }
+        }
+
+        // Handle other method entry blocks
+        for (method_name, entry_block_idx) in &self.method_entries {
+            if let Some(entry_block) = self.graph.node_weight_mut(NodeIndex::new(*entry_block_idx)) {
+                if let Some(method_temps) = temp_vars.get(method_name) {
+                    for temp in method_temps {
+                        entry_block.instructions.insert(0, SsaInstruction::VariableDef(temp.clone()));
+                    }
+                }
             }
         }
     }
