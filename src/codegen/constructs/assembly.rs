@@ -114,13 +114,17 @@ impl AssembleBlock for SsaRegBasicBlock {
             instructions.extend(Instruction::pre_call_ritual());
             // This will realign the stack pointer, since `call` already made it an odd offset (by pushing return address)
             // Save callee-saved registers
+            instructions.push(Instruction::Comment(
+                "saving callee-saved registers to the stack".to_string(),
+            ));
             for id in CALLEE_SAVED_REGISTERS {
                 instructions.push(Instruction::stack_push_reg(id));
             }
-            table.allocate_dummy_vars(CALLEE_SAVED_REGISTERS.len());
+            table.allocate_pushed_vars(CALLEE_SAVED_REGISTERS.len());
             num_alloc += 1;
         }
 
+        // ------ Allocating space on the stack for variables ------
         // Filter out the variable defs: arguments, regular variables, arrays
         let (all_args, all_vars, arrays) = self.filter_var_defs();
         let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
@@ -216,6 +220,7 @@ impl AssembleBlock for SsaRegBasicBlock {
         for i in 0..num_args_in_registers {
             instructions.push(Instruction::stack_push_reg(ARGUMENT_REGISTERS[i]));
             table.allocate_dummy_var();
+            num_alloc += 1;
         }
         // Now pop them.
         for i in (0..num_args_in_registers).into_iter().rev() {
@@ -226,6 +231,7 @@ impl AssembleBlock for SsaRegBasicBlock {
                     // Found a match -- this one goes in a register.
                     instructions.push(Instruction::stack_pop_reg(id));
                     table.deallocate_latest();
+                    num_alloc -= 1;
                     register_match = true;
                     break;
                 }
@@ -238,6 +244,7 @@ impl AssembleBlock for SsaRegBasicBlock {
             let var = all_args[i].ssa_var.clone();
             instructions.push(Instruction::stack_pop_reg(REGALLOC_REGS[0])); // Pop into scratch1
             table.deallocate_latest();
+            num_alloc -= 1;
             instructions.push(Instruction::make_mov(
                 InstOpValue::make_scratch1(),
                 table.get_num_var_location(var),

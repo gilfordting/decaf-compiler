@@ -255,13 +255,17 @@ impl StackManager {
         self.var_groups.push(group);
     }
 
+    pub fn allocate_var(&mut self, var: SsaVariable) {
+        self.allocate_vars(vec![var]);
+    }
+
     // All variable names in `names` must be *entirely new* names.
     pub fn allocate_vars(&mut self, vars: Vec<SsaVariable>) {
         println!("allocating {} variables: {:#?}", vars.len(), vars);
         // First, verify all names are new
         for var in &vars {
             assert!(
-                !self.locations.contains_key(&var),
+                !self.locations.contains_key(var),
                 "Regular variable {} already has a location binding",
                 var
             );

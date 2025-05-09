@@ -62,6 +62,15 @@ impl RegisterId {
     pub fn is_callee_saved(&self) -> bool {
         CALLEE_SAVED_REGISTERS.contains(self)
     }
+
+    pub fn arg_index(&self) -> Option<usize> {
+        for (i, id) in ARGUMENT_REGISTERS.iter().enumerate() {
+            if self == id {
+                return Some(i);
+            }
+        }
+        None
+    }
 }
 
 // caller-saved:

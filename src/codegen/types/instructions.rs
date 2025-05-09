@@ -300,6 +300,10 @@ impl Instruction {
         Instruction::make_mov(source, Location::make_arg_reg(arg_num))
     }
 
+    pub fn move_to_reg(source: InstOpValue, id: RegisterId) -> Instruction {
+        Instruction::make_mov(source, Location::make_register(id))
+    }
+
     pub fn push_stack_dummy() -> Instruction {
         Instruction::stack_push(InstOpValue::make_int_immediate(0))
     }
