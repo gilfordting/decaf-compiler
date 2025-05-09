@@ -556,11 +556,18 @@ impl AssembleProgram for SsaProgram {
         }
 
         // Add variable definitions for temporary variables to their respective method entry blocks
+        // Track which variables we've already defined for each method
+        let mut defined_temps: HashMap<String, HashSet<(CfgVarOrigin, usize, CfgVarType)>> = HashMap::new();
+
         // Handle main entry block
         if let Some(main_block) = self.graph.node_weight_mut(NodeIndex::new(self.main_entry)) {
             if let Some(main_temps) = temp_vars.get("main") {
                 for temp in main_temps {
-                    main_block.instructions.insert(0, SsaInstruction::VariableDef(temp.clone()));
+                    let key = (temp.origin.clone(), temp.id, temp.var_type.clone());
+                    if !defined_temps.entry("main".to_string()).or_default().contains(&key) {
+                        main_block.instructions.insert(0, SsaInstruction::VariableDef(temp.clone()));
+                        defined_temps.entry("main".to_string()).or_default().insert(key);
+                    }
                 }
             }
         }
@@ -570,7 +577,11 @@ impl AssembleProgram for SsaProgram {
             if let Some(entry_block) = self.graph.node_weight_mut(NodeIndex::new(*entry_block_idx)) {
                 if let Some(method_temps) = temp_vars.get(method_name) {
                     for temp in method_temps {
-                        entry_block.instructions.insert(0, SsaInstruction::VariableDef(temp.clone()));
+                        let key = (temp.origin.clone(), temp.id, temp.var_type.clone());
+                        if !defined_temps.entry(method_name.clone()).or_default().contains(&key) {
+                            entry_block.instructions.insert(0, SsaInstruction::VariableDef(temp.clone()));
+                            defined_temps.entry(method_name.clone()).or_default().insert(key);
+                        }
                     }
                 }
             }
