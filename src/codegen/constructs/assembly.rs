@@ -414,6 +414,7 @@ impl AssembleProgram for SsaRegProgram {
     }
 
     fn gen_code_section(&self, table: StackManager) -> (CodeSection, Vec<String>) {
+        println!("Data section table: {:#?}", table);
         let mut blocks = Vec::new();
         let mut dropped_methods = Vec::new();
         // Print method names and traverse blocks in BFS order for each method

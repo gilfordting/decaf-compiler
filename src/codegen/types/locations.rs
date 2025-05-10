@@ -166,7 +166,9 @@ impl StackManager {
     }
 
     pub fn has_var_binding(&self, var: SsaVariable) -> bool {
-        self.locations.contains_key(&var) || self.constant_vals.contains(&var)
+        self.locations.contains_key(&var)
+            || self.constant_vals.contains(&var)
+            || self.constant_strings.contains(&var)
     }
 
     // pub fn is_string(&self, var: SsaVariable) -> bool {
@@ -192,6 +194,7 @@ impl StackManager {
     }
 
     pub fn save_constant_string(&mut self, var: SsaVariable) {
+        println!("Saving constant string {}", var);
         if !self.constant_strings.insert(var.clone()) {
             panic!("Constant {} already exists", var);
         }
