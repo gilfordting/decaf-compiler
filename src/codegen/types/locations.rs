@@ -331,8 +331,4 @@ impl StackManager {
         // println!("done deallocating latest!");
         num_vars
     }
-
-    pub fn already_allocated(&self, var: SsaVariable) -> bool {
-        self.locations.contains_key(&var)
-    }
 }

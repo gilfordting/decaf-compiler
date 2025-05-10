@@ -12,7 +12,7 @@ use crate::{
 pub fn assemble_spill(table: &mut StackManager, var: SsaRegVariable) -> Vec<Instruction> {
     let mut instructions = Vec::new();
     // We should never attempt to spill a variable twice.
-    assert!(!table.already_allocated(var.ssa_var.clone()));
+    assert!(!table.has_var_binding(var.ssa_var.clone()));
     // And we should never attempt to spill non-register variables.
     assert!(var.dest_reg.is_some());
     let id = var.dest_reg.unwrap();
@@ -36,7 +36,7 @@ pub fn assemble_reload(table: &mut StackManager, var: SsaRegVariable) -> Vec<Ins
     let mut instructions = Vec::new();
     // This variable should be put into a register, and it needs to have already been allocated.
     assert!(var.dest_reg.is_some());
-    assert!(table.already_allocated(var.ssa_var.clone()));
+    assert!(table.has_var_binding(var.ssa_var.clone()));
     // Add comment explaining the reload operation
     instructions.push(Instruction::Comment(format!(
         "reloading {} from stack to register {:?}",

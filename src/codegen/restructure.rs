@@ -8,30 +8,29 @@ use super::types::immediates::Immediate;
 
 impl SsaRegVariable {
     pub fn to_num_var_location(&self, table: &StackManager) -> Location {
+        // If this has a register, but exists in the table, we assume that there's some clobbering and we need to read from the stack instead.
+        let var = self.ssa_var.clone();
+        if table.has_var_binding(var.clone()) {
+            if table.is_string(var.clone()) {
+                return table.get_string_var_location(var.clone());
+            }
+            return table.get_num_var_location(var.clone());
+        }
         if let Some(id) = self.dest_reg {
             return Location::make_register(id);
         }
-        table.get_num_var_location(self.ssa_var.clone())
+        panic!("Variable was not assigned a register, but reached a program point where it was not saved to the stack");
+
+        // table.get_num_var_location(self.ssa_var.clone())
     }
 }
 
 impl SsaRegValue {
     // Turns variables into Writables, and Literals into Immediates.
+    // If this value has a register but
     pub fn to_inst_op_value(&self, table: &StackManager) -> InstOpValue {
         match self {
-            SsaRegValue::Variable(var) => {
-                if let Some(id) = var.dest_reg {
-                    return InstOpValue::make_register(id);
-                }
-                let var = var.ssa_var.clone();
-                InstOpValue::Writable({
-                    if table.is_string(var.clone()) {
-                        table.get_string_var_location(var.clone())
-                    } else {
-                        table.get_num_var_location(var.clone())
-                    }
-                })
-            }
+            SsaRegValue::Variable(var) => InstOpValue::Writable(var.to_num_var_location(table)),
             SsaRegValue::Literal(literal) => InstOpValue::Constant(match literal {
                 CfgLiteral::Int(val) => Immediate::make_int(*val),
                 CfgLiteral::Long(val) => Immediate::make_long(*val),
