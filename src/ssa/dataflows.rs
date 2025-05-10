@@ -1,5 +1,6 @@
-use crate::{ir::types::*, ssa::types::*};
+use crate::{ir::types::*, ssa::types::*, cfg_v2::types::CfgEdgeType};
 use std::collections::{HashMap, HashSet};
+use petgraph::visit::EdgeRef;
 
 
 pub struct DataflowOptimizer {
@@ -27,6 +28,7 @@ impl DataflowOptimizer {
 
     pub fn run_global_constant_folding(&mut self) {
         println!("inside global constant folding");
+        // also does unreachable code elimination lol
         // Initialize a worklist with all blocks in the program
         let mut worklist: Vec<usize> = (0..self.ssa_program.graph.node_count()).collect();
         let mut constant_table: HashMap<String, SsaValue> = HashMap::new();
@@ -105,6 +107,55 @@ impl DataflowOptimizer {
                         _ => {}
                     }
                 }
+                /*
+                if let Some(jump_variable) = &block.conditional {
+                    let jump_variable_str = jump_variable.to_string();
+                    if let Some(SsaValue::Literal(literal)) = constant_table.get(&jump_variable_str) {
+                        if let CfgLiteral::Bool(b) = literal {
+                            // remove the branch condition
+                            block.conditional = None;
+                            let mut edges_to_remove = Vec::new();
+                            let mut edges_to_add = Vec::new();
+                            
+                            // Collect the outgoing edges
+                            let outgoing_edges: Vec<_> = self.ssa_program.graph.edges_directed(node_idx, petgraph::Direction::Outgoing).collect();
+
+                            // Determine which edges to remove and which to add
+                            for edge in &outgoing_edges {
+                                if let CfgEdgeType::False = edge.weight() {
+                                    if *b {
+                                        // Mark the edge for removal
+                                        edges_to_remove.push(edge.id());
+                                    } else {
+                                        // Mark the edge for removal and add unconditional
+                                        edges_to_remove.push(edge.id());
+                                        edges_to_add.push((node_idx, edge.target(), CfgEdgeType::Unconditional));
+                                    }
+                                } else {
+                                    if *b {
+                                        // Mark the edge for removal and add unconditional
+                                        edges_to_remove.push(edge.id());
+                                        edges_to_add.push((node_idx, edge.target(), CfgEdgeType::Unconditional));
+                                    } else {
+                                        // Mark the edge for removal
+                                        edges_to_remove.push(edge.id());
+                                    }
+                                }
+                            }
+                            
+                            // Apply all the edge removals
+                            for edge_id in edges_to_remove {
+                                self.ssa_program.graph.remove_edge(edge_id);
+                            }
+                            
+                            // Apply all the edge additions
+                            for (source, target, edge_type) in edges_to_add {
+                                self.ssa_program.graph.add_edge(source, target, edge_type);
+                            }
+                        }
+                    }
+                }
+                */
                 i += 1;
             }
         }
@@ -880,3 +931,4 @@ impl DataflowOptimizer {
         None
     }
 }   
+
