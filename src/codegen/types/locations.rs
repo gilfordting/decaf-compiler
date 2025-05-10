@@ -71,6 +71,10 @@ impl Location {
         Location::Memory(MemoryLocation::make_offset_stack(offset))
     }
 
+    pub fn make_stack_base_variable(offset: i32) -> Location {
+        Location::Memory(MemoryLocation::make_offset_stack_base(offset))
+    }
+
     // Array indexing -- assumes index is stored in scratch2
     pub fn make_const_array_pos(arr: SsaVariable) -> Location {
         Location::Memory(MemoryLocation::make_const_array_indexed(arr))
@@ -343,11 +347,11 @@ impl StackManager {
 
 impl SsaVariable {
     pub fn is_global(&self, table: &StackManager) -> bool {
-        table.constant_vals.contains(&self) || table.constant_strings.contains(&self)
+        table.constant_vals.contains(self) || table.constant_strings.contains(self)
     }
 
     pub fn is_string(&self, table: &StackManager) -> bool {
-        table.constant_vals.contains(&self) || table.constant_strings.contains(&self)
+        table.constant_vals.contains(self) || table.constant_strings.contains(self)
     }
 }
 

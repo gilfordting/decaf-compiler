@@ -201,6 +201,7 @@ fn assemble_function_body_setup(
     // We can have arguments, regular variables, and arrays.
     // Arguments come in the argument registers, and then the rest come from the top down in the stack.
     // Arrays always get allocated on the stack.
+    // And we also need to deal with callee-saved registers.
 
     // So how do we ensure that everything gets to the right location?
     // In particular, the argument registers might be assigned to some of these variables, so like x needs to go in %rdi.
@@ -212,6 +213,7 @@ fn assemble_function_body_setup(
     // But what if some of the argument *variables* get put on the stack? like func(int a, int b), and inside the body of `func` the mapping of `a` is to a memory location.
 
     // So the order of doing things is:
+    // push all the callee-saved registers.
     // find out all the argument variables that need to put on the stack, and push those first.
     // Then push all the argument registers.
     // This means stack from top down is:
@@ -223,10 +225,30 @@ fn assemble_function_body_setup(
     // arg_stack_var_x
     // ...
     // arg_stack_var_1
+    // ----- callee-saved registers
+    // callee_saved_1
+    // callee_saved_2
+    // ...
+    // callee_saved_x
     // ----- this last section does not exist if the number of arguments used is <= 6.
     // arg_7
     // arg_8
     // ...
+
+    // First: save callee-saved registers
+    instructions.push(Instruction::Comment(
+        "saving callee-saved registers to the stack".to_string(),
+    ));
+    for id in CALLEE_SAVED_REGISTERS {
+        instructions.push(Instruction::stack_push_reg(id));
+    }
+    // Allocating space for callee-saved registers
+    table.allocate_pushed_vars(CALLEE_SAVED_REGISTERS.len());
+    // If there is an odd number of callee-saved registers, we need to push a dummy variable to maintain stack pointer alignment.
+    if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+    }
 
     // Filter down to arg values whose destination is the stack, and make space for them.
     let arg_stack_dests: Vec<SsaVariable> = all_args
@@ -262,9 +284,13 @@ fn assemble_function_body_setup(
             // Need to skip past register section and stack dest section
             let reg_section_size = ARGUMENT_REGISTERS.len() * 8;
             let stack_dest_section_size = arg_stack_dests.len() * 8;
+            let callee_saved_section_size = CALLEE_SAVED_REGISTERS.len() * 8;
             // Then the offset is the distance from arg7
             let stack_arg_offset = (arg_idx - ARGUMENT_REGISTERS.len()) * 8;
-            (reg_section_size + stack_dest_section_size + stack_arg_offset) as i32
+            (reg_section_size
+                + stack_dest_section_size
+                + callee_saved_section_size
+                + stack_arg_offset) as i32
         }
     };
 
@@ -288,23 +314,7 @@ fn assemble_function_body_setup(
         ARGUMENT_REGISTERS.len(),
     ));
 
-    // Save callee-saved registers
-    instructions.push(Instruction::Comment(
-        "saving callee-saved registers to the stack".to_string(),
-    ));
-    for id in CALLEE_SAVED_REGISTERS {
-        instructions.push(Instruction::stack_push_reg(id));
-    }
-    // Allocating space for callee-saved registers
-    table.allocate_pushed_vars(CALLEE_SAVED_REGISTERS.len());
-    // If there is an odd number of callee-saved registers, we need to push a dummy variable to maintain stack pointer alignment.
-    if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
-        instructions.push(Instruction::push_stack_dummy());
-        table.allocate_dummy_var();
-    }
-
     // Only down here do we allocate space for variables and arrays, once all our arg registers have the right values.
-
     // First, we allocate space for variables.
     // Regular variables are allocated on the stack if they don't have a destination register.
     let stack_vars: Vec<SsaVariable> = all_vars
@@ -357,6 +367,18 @@ fn assemble_function_body_cleanup(
         )));
         instructions.push(Instruction::zero_rax());
     }
+
+    // Let's set %rsp to be correct first -- should be %rbp and then offset by the number of callee-saved registers.
+    // TODO: if we want a more complicated scheme, our StackManager should keep track of this info. I think.
+    // Also, in the function prologue, we exit. And the StackManager is no longer relevant. So we don't have to update it in this last section.
+    instructions.push(Instruction::Comment(
+        "restoring stack to base + offset from callee-saved".to_string(),
+    ));
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_stack_base_variable(8 * CALLEE_SAVED_REGISTERS.len() as i32),
+        Location::make_rsp(),
+    ));
+
     // stack pointer already stored in rbp, so no need to deallocate space
     // there should be nothing after return, so we don't need to do table cleanup either?
     instructions.push(Instruction::Comment(
@@ -368,10 +390,10 @@ fn assemble_function_body_cleanup(
     }
 
     // If there is an odd number of callee-saved registers, we must have pushed a dummy variable.
-    if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
-        instructions.push(Instruction::dealloc_stack_var_space(1));
-        table.deallocate_latest();
-    }
+    // if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
+    //     instructions.push(Instruction::dealloc_stack_var_space(1));
+    //     table.deallocate_latest();
+    // }
 
     // This will restore the stack pointer for us!
     instructions.extend(Instruction::post_call_ritual());

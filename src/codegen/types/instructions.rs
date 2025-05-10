@@ -1,5 +1,5 @@
 use crate::codegen::types::registers::ARGUMENT_REGISTERS;
-use crate::regalloc::registers::{REGALLOC_REGS, SCRATCH_REGS};
+use crate::regalloc::registers::SCRATCH_REGS;
 use crate::ssa::types::SsaVariable;
 
 use super::immediates::{Immediate, ImmediateSize};
@@ -86,6 +86,10 @@ impl InstOpValue {
 
     pub fn make_stack_variable(offset: i32) -> InstOpValue {
         InstOpValue::Writable(Location::make_stack_variable(offset))
+    }
+
+    pub fn make_stack_base_variable(offset: i32) -> InstOpValue {
+        InstOpValue::Writable(Location::make_stack_base_variable(offset))
     }
 
     pub fn make_const_array_pos(arr: SsaVariable) -> InstOpValue {

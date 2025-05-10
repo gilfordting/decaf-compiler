@@ -52,6 +52,15 @@ impl MemoryLocation {
         }
     }
 
+    pub fn make_offset_stack_base(offset: i32) -> MemoryLocation {
+        MemoryLocation {
+            offset: MemoryOffset::Constant(offset),
+            base: Some(Register::make_rbp()),
+            index: None,
+            scale: None,
+        }
+    }
+
     pub fn make_string(var: SsaVariable) -> MemoryLocation {
         MemoryLocation {
             offset: MemoryOffset::make_global_label(var),

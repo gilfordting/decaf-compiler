@@ -1,4 +1,4 @@
-use crate::regalloc::registers::{REGALLOC_REGS, SCRATCH_REGS};
+use crate::regalloc::registers::SCRATCH_REGS;
 
 use super::locations::Location;
 
@@ -148,6 +148,10 @@ impl Register {
         Register::make(RegisterId::Rsp)
     }
 
+    pub fn make_rbp() -> Self {
+        Register::make(RegisterId::Rbp)
+    }
+
     pub fn make_rip() -> Self {
         Register::make(RegisterId::Rip)
     }
@@ -173,6 +177,6 @@ impl Register {
     }
 
     pub fn to_location(&self) -> Location {
-        Location::Register(self.clone())
+        Location::Register(*self)
     }
 }
