@@ -1,8 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::ssa::types::SsaVariable;
+use crate::{regalloc::types::SsaRegVariable, ssa::types::SsaVariable};
 
 use super::{
+    instructions::InstOpValue,
     memory::MemoryLocation,
     registers::{Register, RegisterId},
 };
@@ -87,6 +88,10 @@ impl Location {
     pub fn make_arg_reg(arg_num: usize) -> Self {
         Location::Register(Register::make_arg_reg(arg_num))
     }
+
+    pub fn to_inst_op_value(&self) -> InstOpValue {
+        InstOpValue::Writable(self.clone())
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -164,13 +169,13 @@ impl StackManager {
         self.locations.contains_key(&var) || self.constant_vals.contains(&var)
     }
 
-    pub fn is_string(&self, var: SsaVariable) -> bool {
-        self.constant_strings.contains(&var)
-    }
+    // pub fn is_string(&self, var: SsaVariable) -> bool {
+    //     self.constant_strings.contains(&var)
+    // }
 
-    pub fn is_global(&self, var: SsaVariable) -> bool {
-        self.constant_vals.contains(&var) || self.constant_strings.contains(&var)
-    }
+    // pub fn is_global(&self, var: SsaVariable) -> bool {
+    //     self.constant_vals.contains(&var) || self.constant_strings.contains(&var)
+    // }
 
     // pub fn all_vars(&self) -> Vec<TableVar> {
     //     self.var_groups
@@ -200,7 +205,7 @@ impl StackManager {
     // Call this only for non-String values
     pub fn get_num_var_location(&self, var: SsaVariable) -> Location {
         // Never call this function for a string
-        if self.is_string(var.clone()) {
+        if var.is_string(self) {
             panic!("Called get_num_var_location on a string variable: {}", var);
         }
         // First, check if this is a global constant
@@ -330,5 +335,26 @@ impl StackManager {
         }
         // println!("done deallocating latest!");
         num_vars
+    }
+}
+
+impl SsaVariable {
+    pub fn is_global(&self, table: &StackManager) -> bool {
+        table.constant_vals.contains(&self) || table.constant_strings.contains(&self)
+    }
+
+    pub fn is_string(&self, table: &StackManager) -> bool {
+        table.constant_vals.contains(&self) || table.constant_strings.contains(&self)
+    }
+}
+
+impl SsaRegVariable {
+    pub fn is_global(&self, table: &StackManager) -> bool {
+        assert!(self.ssa_var.is_global);
+        self.ssa_var.is_global(table)
+    }
+
+    pub fn is_string(&self, table: &StackManager) -> bool {
+        self.ssa_var.is_string(table)
     }
 }

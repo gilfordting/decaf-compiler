@@ -1,6 +1,6 @@
 use crate::ssa::types::SsaVariable;
 
-use super::registers::Register;
+use super::{locations::Location, registers::Register};
 
 // uses the displacement(base, index, scale) syntax
 #[derive(Debug, Clone, PartialEq)]
@@ -59,6 +59,10 @@ impl MemoryLocation {
             index: None,
             scale: None,
         }
+    }
+
+    pub fn to_location(&self) -> Location {
+        Location::Memory(self.clone())
     }
 }
 

@@ -13,7 +13,7 @@ use crate::codegen::types::labels::Label;
 use crate::codegen::types::locations::{Location, StackManager};
 use crate::codegen::types::memory::MemoryLocation;
 use crate::codegen::types::program::{AssemblyProgram, CodeBlock, CodeSection, DataSection};
-use crate::codegen::types::registers::{ARGUMENT_REGISTERS, CALLEE_SAVED_REGISTERS};
+use crate::codegen::types::registers::{Register, ARGUMENT_REGISTERS, CALLEE_SAVED_REGISTERS};
 use crate::regalloc::types::{
     SsaRegBasicBlock, SsaRegInstruction, SsaRegProgram, SsaRegValue, SsaRegVariable,
 };
@@ -616,10 +616,10 @@ impl AssembleProgram for SsaRegProgram {
             blocks.push(CodeBlock {
                 label: Label { name: block_label },
                 body: vec![
-                    // Load error string into rdi, move 0 into %rax, call printf, move 60 into rax, move -1 into rdi, syscall
-                    Instruction::load_string(
+                    // Load error string into rdi, move 0 into %rax, call printf, move 60 into rax, move -1 into rdi, syscall,
+                    Instruction::load_to_reg(
                         Location::Memory(MemoryLocation::make_string(var)),
-                        Location::make_rdi(),
+                        Register::make_rdi(),
                     ),
                     Instruction::zero_rax(),
                     Instruction::ProcCall(ProcCallInst::Call(JumpTarget::Label(Label {

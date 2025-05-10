@@ -13,12 +13,6 @@ use super::types::{
     SsaRegBasicBlock, SsaRegInstruction, SsaRegProgram, SsaRegValue, SsaRegVariable,
 };
 
-impl SsaVariable {
-    fn is_string(&self) -> bool {
-        matches!(self.var_type, CfgVarType::String)
-    }
-}
-
 // An SSA instruction might define a variable.
 // It might also use some other variables.
 // Remember that argument definitions count as defs from the standpoint of liveness analysis!
@@ -72,7 +66,7 @@ impl SsaRegInstruction {
         // If string not possible (i.e. use is outside a method call), raises an error if we get a string variable.
         let mut add_if_local_var = |val: &SsaRegValue, string_possible: bool| {
             if let SsaValue::Variable(var) = val.to_no_reg_form() {
-                if !string_possible && var.is_string() {
+                if !string_possible && matches!(var.var_type, CfgVarType::String) {
                     panic!("found use of string variable outside of a method call")
                 }
                 // Don't assert like before -- can have multiple uses. But only one def!

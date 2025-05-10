@@ -1,10 +1,11 @@
+use crate::codegen::types::registers::ARGUMENT_REGISTERS;
 use crate::regalloc::registers::{REGALLOC_REGS, SCRATCH_REGS};
 use crate::ssa::types::SsaVariable;
 
 use super::immediates::{Immediate, ImmediateSize};
 use super::labels::Label;
 use super::locations::{Location, StackManager};
-use super::registers::RegisterId;
+use super::registers::{Register, RegisterId};
 
 // Operand sizes affect instruction suffixes.
 #[derive(Debug, Clone, PartialEq)]
@@ -295,17 +296,25 @@ impl Instruction {
         Instruction::make_cond_jump(CondCodeReq::Equal, label_name)
     }
 
-    pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
-        assert!(arg_num < 6);
-        Instruction::make_mov(source, Location::make_arg_reg(arg_num))
+    pub fn move_arg(source: InstOpValue, arg_num: usize) -> Self {
+        if arg_num < ARGUMENT_REGISTERS.len() {
+            Self::move_to_arg_reg(source, arg_num)
+        } else {
+            Self::stack_push(source)
+        }
     }
 
-    pub fn move_to_reg(source: InstOpValue, id: RegisterId) -> Instruction {
-        Instruction::make_mov(source, Location::make_register(id))
+    pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Self {
+        assert!(arg_num < ARGUMENT_REGISTERS.len());
+        Self::make_mov(source, Location::make_arg_reg(arg_num))
     }
 
-    pub fn push_stack_dummy() -> Instruction {
-        Instruction::stack_push(InstOpValue::make_int_immediate(0))
+    pub fn move_to_reg(source: InstOpValue, id: RegisterId) -> Self {
+        Self::make_mov(source, Location::make_register(id))
+    }
+
+    pub fn push_stack_dummy() -> Self {
+        Self::stack_push(InstOpValue::make_int_immediate(0))
     }
 
     pub fn move_to_scratch1(source: InstOpValue) -> Instruction {
@@ -521,29 +530,54 @@ impl Instruction {
         }
     }
 
-    pub fn load_string(source: Location, dest: Location) -> Instruction {
+    pub fn load_to_reg(source: Location, reg: Register) -> Instruction {
         Instruction::ArithOp {
             suffix: InstOpSize::QuadWord,
             inst: ArithOpInst::Binary {
                 op: BinaryOp::LoadEffectiveAddr,
-                source: InstOpValue::Writable(source),
-                dest,
+                source: source.to_inst_op_value(),
+                dest: reg.to_location(),
             },
         }
     }
 
-    pub fn load_string_arg_reg(source: Location, arg_num: usize) -> Instruction {
-        Self::load_string(source, Location::make_arg_reg(arg_num))
+    pub fn load_to_arg_reg(source: Location, arg_num: usize) -> Self {
+        assert!(arg_num < ARGUMENT_REGISTERS.len());
+        Self::load_to_reg(source, Register::make(ARGUMENT_REGISTERS[arg_num]))
     }
 
-    // pass through scratch1
-    pub fn push_string_stack(source: Location) -> Vec<Instruction> {
-        // load string into scratch1, push onto stack
-        vec![
-            Self::load_string(source, Location::make_scratch1()),
-            Instruction::stack_push(InstOpValue::make_scratch1()),
-        ]
+    // Passes through scratch1 if needed.
+    // Can only load values from memory.
+    pub fn load_to_stack(source: Location) -> Vec<Self> {
+        match source {
+            Location::Register(reg) => vec![Self::load_to_reg(source, reg)],
+            Location::Memory(mem_loc) => vec![
+                Self::load_to_reg(mem_loc.to_location(), Register::make_scratch_1()),
+                Self::stack_push(InstOpValue::make_scratch1()),
+            ],
+        }
     }
+
+    pub fn load_arg(source: Location, arg_num: usize) -> Vec<Self> {
+        if arg_num < ARGUMENT_REGISTERS.len() {
+            vec![Self::load_to_arg_reg(source, arg_num)]
+        } else {
+            Self::load_to_stack(source)
+        }
+    }
+
+    // pub fn load_string_arg_reg(source: Location, arg_num: usize) -> Instruction {
+    //     Self::load_to_arg_reg(source, arg_num)
+    // }
+
+    // pass through scratch1
+    // pub fn push_string_stack(source: Location) -> Vec<Instruction> {
+    //     // load string into scratch1, push onto stack
+    //     vec![
+    //         Self::load_string(source, Location::make_scratch1()),
+    //         Instruction::stack_push(InstOpValue::make_scratch1()),
+    //     ]
+    // }
 
     pub fn load_arr_base(source: Location, dest: Location) -> Instruction {
         Instruction::ArithOp {

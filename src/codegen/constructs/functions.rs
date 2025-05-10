@@ -80,91 +80,32 @@ pub fn assemble_method_call(
         num_stack_pushes += 1;
     }
 
+    // TODO: what about strings, they need to be loaded in first
+    // Now pass arguments into the function.
+    // Be careful -- if it's a string, we load it in. We don't `mov` it.
     for (arg_num, arg) in args.clone().iter().enumerate() {
-        if arg_num < ARGUMENT_REGISTERS.len() {
-            // Store in registers
-            match arg {
-                SsaRegValue::Variable(var) => {
-                    // If this variable was moved to the stack because its register was caller-saved,
-                    // load from the stack location instead of the register
-                    if let Some(id) = var.dest_reg {
-                        if CALLER_SAVED_REGISTERS.contains(&id) {
-                            let stack_loc = table.get_num_var_location(var.ssa_var.clone());
-                            instructions.push(Instruction::move_to_arg_reg(
-                                InstOpValue::Writable(stack_loc),
-                                arg_num,
-                            ));
-                        } else {
-                            instructions.push(Instruction::move_to_arg_reg(
-                                InstOpValue::make_register(id),
-                                arg_num,
-                            ));
-                        }
-                    } else {
-                        // Check if this is a string variable
-                        if table.is_string(var.ssa_var.clone()) {
-                            let loc = table.get_string_var_location(var.ssa_var.clone());
-                            instructions.push(Instruction::load_string_arg_reg(loc, arg_num));
-                        } else {
-                            let loc = table.get_num_var_location(var.ssa_var.clone());
-                            instructions.push(Instruction::move_to_arg_reg(
-                                InstOpValue::Writable(loc),
-                                arg_num,
-                            ));
-                        }
-                    }
-                }
-                SsaRegValue::Literal(lit) => {
-                    let imm = lit.to_immediate();
-                    instructions.push(Instruction::move_to_arg_reg(
-                        InstOpValue::Constant(imm),
-                        arg_num,
-                    ))
-                }
-            }
-            continue;
-        }
-        // Store on the stack.
         match arg {
             SsaRegValue::Variable(var) => {
-                // If this variable was moved to the stack because its register was caller-saved,
-                // load from the stack location instead of the register
-                if let Some(id) = var.dest_reg {
-                    if CALLER_SAVED_REGISTERS.contains(&id) {
-                        // Move stack location to scratch1, and push it to the stack
-                        let stack_loc = table.get_num_var_location(var.ssa_var.clone());
-                        instructions.push(Instruction::make_mov(
-                            InstOpValue::Writable(stack_loc),
-                            Location::make_scratch1(),
-                        ));
-                        instructions.push(Instruction::stack_push(InstOpValue::make_scratch1()));
-                    } else {
-                        // Otherwise, just push the register
-                        instructions.push(Instruction::stack_push_reg(id));
-                    }
+                // This variable might have been stored on the stack.
+                // It also might be a string,
+                let (source, is_numeric) = var.to_location(table);
+                if is_numeric {
+                    // Can move to either stack or register
+                    instructions.push(Instruction::move_arg(source.to_inst_op_value(), arg_num));
                 } else {
-                    // Load either a string variable or numerical variable into scratch1
-                    if table.is_string(var.ssa_var.clone()) {
-                        let loc = table.get_string_var_location(var.ssa_var.clone());
-                        instructions.push(Instruction::load_string(loc, Location::make_scratch1()));
-                    } else {
-                        let loc = table.get_num_var_location(var.ssa_var.clone());
-                        instructions.push(Instruction::make_mov(
-                            InstOpValue::Writable(loc),
-                            Location::make_scratch1(),
-                        ));
-                    }
-                    // Then push it to the stack
-                    instructions.push(Instruction::stack_push(InstOpValue::make_scratch1()));
+                    instructions.extend(Instruction::load_arg(source, arg_num));
                 }
             }
             SsaRegValue::Literal(lit) => {
-                let imm = lit.to_immediate();
-                instructions.push(Instruction::stack_push(InstOpValue::Constant(imm)));
+                let imm_val = lit.to_value();
+                instructions.push(Instruction::move_arg(imm_val, arg_num));
             }
+        };
+
+        if arg_num >= ARGUMENT_REGISTERS.len() {
+            table.allocate_dummy_var(); // if pushed to stack, update table
+            num_stack_pushes += 1;
         }
-        table.allocate_dummy_var(); // if pushed to stack, update table
-        num_stack_pushes += 1;
     }
 
     // ----- Function calling -----

@@ -1,5 +1,7 @@
 use crate::regalloc::registers::{REGALLOC_REGS, SCRATCH_REGS};
 
+use super::locations::Location;
+
 // Static array of argument registers in the order they are used for function arguments
 pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
     RegisterId::Rdi, // First argument, index for memory addressing
@@ -168,5 +170,9 @@ impl Register {
             id,
             size: RegisterSize::QuadWord,
         }
+    }
+
+    pub fn to_location(&self) -> Location {
+        Location::Register(self.clone())
     }
 }

@@ -2,13 +2,8 @@ use crate::{
     codegen::types::{
         instructions::{DirectiveInst, InstOpValue, Instruction},
         locations::{Location, StackManager},
-        memory::{MemoryLocation, MemoryOffset},
-        registers::RegisterId,
     },
-    regalloc::{
-        registers::SCRATCH_REGS,
-        types::{SsaRegValue, SsaRegVariable},
-    },
+    regalloc::types::{SsaRegValue, SsaRegVariable},
     ssa::types::SsaVariable,
 };
 
@@ -17,10 +12,9 @@ pub fn assemble_assign(
     dest: SsaRegVariable,
     source: SsaRegValue,
 ) -> Vec<Instruction> {
-    Instruction::move_sequence(
-        source.to_inst_op_value(table),
-        dest.to_num_var_location(table),
-    )
+    let (dest, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
+    Instruction::move_sequence(source.to_inst_op_value(table), dest)
 }
 
 // table.get_num_var_location will return either the base address or the string label
@@ -39,10 +33,12 @@ pub fn assemble_array_read(
     instructions.push(Instruction::move_to_scratch2(index.to_inst_op_value(table)));
 
     // If array is a *local* array, we need to work with the base address first.
-    let dest = dest.to_num_var_location(table);
+    let (dest, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
+
     instructions.extend(
         // If global, just use the name
-        if table.is_global(arr.clone()) {
+        if arr.is_global(table) {
             Instruction::move_sequence(InstOpValue::make_const_array_pos(arr.clone()), dest)
         } else {
             // Otherwise, move base address into scratch1, and use local array pos; put that in dest, which should be a temp var location
@@ -86,7 +82,7 @@ pub fn assemble_array_write(
     let source = value.to_inst_op_value(table);
     instructions.extend(
         // If global, just use the name
-        if table.is_global(arr.clone()) {
+        if arr.is_global(table) {
             Instruction::move_sequence(source, Location::make_const_array_pos(arr.clone()))
         } else {
             // Otherwise, move base address into scratch1, and use local array pos; put that in dest, which should be a temp var location

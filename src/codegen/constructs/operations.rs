@@ -77,7 +77,8 @@ fn arith_inst_sequence(
             }
         }
 
-        let dest_location = dest.to_num_var_location(table);
+        let (dest_location, is_numeric) = dest.to_location(table);
+        assert!(is_numeric);
         let left = left.to_inst_op_value(table);
         let right = right.to_inst_op_value(table);
         instructions.push(Instruction::Comment(format!(
@@ -120,7 +121,8 @@ fn arith_inst_sequence(
         return instructions;
     }
 
-    let dest_location = dest.to_num_var_location(table);
+    let (dest_location, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
     let left = left.to_inst_op_value(table);
     let right = right.to_inst_op_value(table);
 
@@ -162,7 +164,8 @@ fn logical_op_sequence(
     right: SsaRegValue,
 ) -> Vec<Instruction> {
     // let mut instructions = Vec::new();
-    let dest_location = dest.to_num_var_location(table);
+    let (dest_location, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
     let left = left.to_inst_op_value(table);
     let right = right.to_inst_op_value(table);
 
@@ -220,7 +223,8 @@ fn compare_op_sequence(
     left: SsaRegValue,
     right: SsaRegValue,
 ) -> Vec<Instruction> {
-    let dest_location = dest.to_num_var_location(table);
+    let (dest_location, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
     let left = left.to_inst_op_value(table);
     let right = right.to_inst_op_value(table);
 
@@ -271,8 +275,7 @@ pub fn assemble_cast(
     dest: SsaRegVariable,
     source: SsaRegValue,
 ) -> Vec<Instruction> {
-    Instruction::move_sequence(
-        source.to_inst_op_value(table),
-        dest.to_num_var_location(table),
-    )
+    let (dest, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
+    Instruction::move_sequence(source.to_inst_op_value(table), dest)
 }

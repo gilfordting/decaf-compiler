@@ -7,21 +7,28 @@ use crate::regalloc::types::SsaRegVariable;
 use super::types::immediates::Immediate;
 
 impl SsaRegVariable {
-    pub fn to_num_var_location(&self, table: &StackManager) -> Location {
+    // Returns the Location, and whether it is a numerical value (true) or a string (false).
+    pub fn to_location(&self, table: &StackManager) -> (Location, bool) {
         // If this has a register, but exists in the table, we assume that there's some clobbering and we need to read from the stack instead.
         let var = self.ssa_var.clone();
         if table.has_var_binding(var.clone()) {
-            if table.is_string(var.clone()) {
-                return table.get_string_var_location(var.clone());
+            if var.is_string(table) {
+                return (table.get_string_var_location(var.clone()), false);
             }
-            return table.get_num_var_location(var.clone());
+            return (table.get_num_var_location(var.clone()), true);
         }
         if let Some(id) = self.dest_reg {
-            return Location::make_register(id);
+            return (Location::make_register(id), true);
         }
         panic!("Variable {} was not assigned a register, but reached a program point where it was not saved to the stack", var);
 
         // table.get_num_var_location(self.ssa_var.clone())
+    }
+
+    pub fn to_inst_op_value(&self, table: &StackManager) -> InstOpValue {
+        let (loc, is_numeric) = self.to_location(table);
+        assert!(is_numeric);
+        InstOpValue::Writable(loc)
     }
 }
 
@@ -30,7 +37,7 @@ impl SsaRegValue {
     // If this value has a register but
     pub fn to_inst_op_value(&self, table: &StackManager) -> InstOpValue {
         match self {
-            SsaRegValue::Variable(var) => InstOpValue::Writable(var.to_num_var_location(table)),
+            SsaRegValue::Variable(var) => var.to_inst_op_value(table),
             SsaRegValue::Literal(literal) => InstOpValue::Constant(match literal {
                 CfgLiteral::Int(val) => Immediate::make_int(*val),
                 CfgLiteral::Long(val) => Immediate::make_long(*val),
