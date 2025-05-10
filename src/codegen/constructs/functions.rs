@@ -49,6 +49,11 @@ pub fn assemble_method_call(
             SsaRegValue::Literal(_) => {}
         }
     }
+    // If we have an odd number of caller-saved registers, push the dummy one *first*.
+    if CALLER_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+    }
     // After calculating this, we push caller-saved registers to the stack.
     for id in CALLER_SAVED_REGISTERS {
         instructions.push(Instruction::stack_push_reg(id));
@@ -57,11 +62,6 @@ pub fn assemble_method_call(
         } else {
             table.allocate_dummy_var();
         }
-    }
-    // There are 9 caller-saved registers.
-    if CALLER_SAVED_REGISTERS.len() % 2 == 1 {
-        instructions.push(Instruction::push_stack_dummy());
-        table.allocate_dummy_var();
     }
 
     // ------ Function arguments ------
@@ -135,8 +135,10 @@ pub fn assemble_method_call(
     // But this destination location might be a caller-saved register as well -- we should restore the caller-saved register and then overwrite it with our new value.
     // So in the interim, let's use a scratch register that isn't caller-saved.
     // This is scratch3.
-
     if dest.is_some() {
+        instructions.push(Instruction::Comment(String::from(
+            "moving return value to scratch3",
+        )));
         instructions.push(Instruction::make_mov(
             InstOpValue::make_rax(),
             Location::make_scratch3(),
@@ -156,6 +158,9 @@ pub fn assemble_method_call(
     // If we pushed an odd number of registers, we need to pop the dummy variable
     // to maintain stack alignment
     if CALLER_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::Comment(
+            "also handle the dummy variable that was pushed".to_string(),
+        ));
         instructions.push(Instruction::dealloc_stack_var_space(1));
         table.deallocate_latest();
     }
@@ -163,6 +168,9 @@ pub fn assemble_method_call(
     // Now move scratch3 to the return location, if it exists.
     if let Some(var) = dest {
         if let Some(id) = var.dest_reg {
+            instructions.push(Instruction::Comment(
+                "now move the return value from scratch3 to its assigned register".to_string(),
+            ));
             instructions.push(Instruction::make_mov(
                 InstOpValue::make_scratch3(),
                 Location::make_register(id),

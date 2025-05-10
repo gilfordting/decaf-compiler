@@ -257,7 +257,12 @@ fn assemble_function_body_setup(
         .map(|arg| arg.ssa_var.clone())
         .collect();
     table.allocate_vars(arg_stack_dests.clone());
-    instructions.push(Instruction::alloc_stack_var_space(arg_stack_dests.len()));
+    let num_vars = arg_stack_dests.len();
+    instructions.push(Instruction::Comment(format!(
+        "Allocating space for {} local variables",
+        num_vars
+    )));
+    instructions.push(Instruction::alloc_stack_var_space(num_vars));
 
     // Next, push all the argument registers to the stack (reverse order)!
     instructions.push(Instruction::Comment(
