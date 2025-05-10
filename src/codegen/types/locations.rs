@@ -251,9 +251,9 @@ impl StackManager {
 
     pub fn allocate_pushed_vars(&mut self, num: usize) {
         println!("HERE: allocating {} dummy variables", num);
-        if num == 0 {
-            return;
-        }
+        // if num == 0 {
+        //     return;
+        // }
         let group = VarGroup::VarSequence {
             vars: vec![TableVar::Dummy; num],
         };
@@ -286,7 +286,11 @@ impl StackManager {
         // Add mappings to locations HashMap
         for var in vars {
             self.locations.insert(var.clone(), group_index);
-            println!("Allocated variable {} at group index {}", var.clone(), group_index);
+            println!(
+                "Allocated variable {} at group index {}",
+                var.clone(),
+                group_index
+            );
         }
 
         println!("done allocating vars");

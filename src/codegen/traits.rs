@@ -27,8 +27,7 @@ pub trait AssembleBlock {
         table: &mut StackManager,
         node_index: usize,
         method_entries: HashMap<String, usize>,
-        num_alloc_cumulative: usize,
-    ) -> (CodeBlock, usize, StackManager, bool, Option<String>);
+    ) -> (CodeBlock, StackManager, bool, Option<String>);
 }
 
 pub trait AssembleProgram {
