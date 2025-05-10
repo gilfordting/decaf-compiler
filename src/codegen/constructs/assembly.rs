@@ -210,6 +210,11 @@ fn assemble_function_body_setup(
     }
     // Allocating space for callee-saved registers
     table.allocate_pushed_vars(CALLEE_SAVED_REGISTERS.len());
+    // If there is an odd number of callee-saved registers, we need to push a dummy variable to maintain stack pointer alignment.
+    if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+    }
 
     // ------ Allocating space on the stack for variables ------
     // We can have arguments, regular variables, and arrays.
@@ -346,6 +351,13 @@ fn assemble_function_body_cleanup(
     for id in CALLEE_SAVED_REGISTERS.iter().rev() {
         instructions.push(Instruction::stack_pop_reg(*id));
     }
+
+    // If there is an odd number of callee-saved registers, we must have pushed a dummy variable.
+    if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::dealloc_stack_var_space(1));
+        table.deallocate_latest();
+    }
+
     // This will restore the stack pointer for us!
     instructions.extend(Instruction::post_call_ritual());
     instructions.push(Instruction::func_return());

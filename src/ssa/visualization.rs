@@ -1,12 +1,9 @@
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
-use std::fmt;
-use petgraph::dot::{Dot, Config};
 
 use petgraph::visit::{EdgeRef, IntoNodeReferences};
 
-use crate::ir::types::*;
 use super::types::*;
 use crate::cfg_v2::types::*;
 
@@ -34,7 +31,7 @@ impl SsaProgram {
                 block.method_name.clone().unwrap_or("global".to_string())
             );
             label.push_str("\\n");
-            
+
             // Add instructions
             for instruction in block.instructions.clone() {
                 label.push_str(&format_instruction(instruction).replace("\"", "\\\""));
@@ -92,13 +89,22 @@ fn format_instruction(instruction: SsaInstruction) -> String {
         SsaInstruction::ArgumentDef { var, arg_index } => {
             format!("def arg{} {}: {}", arg_index, var, var.var_type)
         }
-        SsaInstruction::BinaryOp { dest, op, left, right } => {
+        SsaInstruction::BinaryOp {
+            dest,
+            op,
+            left,
+            right,
+        } => {
             format!("{} = {} {} {}", dest, left, op, right)
         }
         SsaInstruction::Cast { dest, source } => {
             format!("{} = {}({})", dest, dest.var_type, source)
         }
-        SsaInstruction::MethodCall { dest, method_name, args } => {
+        SsaInstruction::MethodCall {
+            dest,
+            method_name,
+            args,
+        } => {
             let dest_str = match dest {
                 Some(var) => format!("{} = ", var),
                 None => String::new(),
@@ -126,16 +132,23 @@ fn format_instruction(instruction: SsaInstruction) -> String {
                 .join(", ");
             format!("{} = φ({})", dest, sources_str)
         }
-        SsaInstruction::ControlDroppedError(method_name) => format!("control dropped error: {}", method_name),
+        SsaInstruction::ControlDroppedError(method_name) => {
+            format!("control dropped error: {}", method_name)
+        }
     }
 }
 
 impl std::fmt::Display for SsaVariable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self.origin {
-            CfgVarOrigin::Canonical(name) => write!(f, "{}_{}.{}", name, self.id, self.sequence_number),
+            CfgVarOrigin::Canonical(name) => {
+                write!(f, "{}_{}.{}", name, self.id, self.sequence_number)
+            }
             CfgVarOrigin::Temp => write!(f, "temp{}.{}", self.id, self.sequence_number),
-            CfgVarOrigin::String => write!(f, "format_str_{}.{}", self.id, self.sequence_number),
+            CfgVarOrigin::String => {
+                assert_eq!(self.sequence_number, 0);
+                write!(f, "format_str_{}", self.id)
+            }
             CfgVarOrigin::FalloffErrorMessage(msg_id) => write!(f, "{}", msg_id),
         }
     }

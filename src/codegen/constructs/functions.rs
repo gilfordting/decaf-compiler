@@ -51,7 +51,10 @@ pub fn assemble_method_call(
         }
     }
     // After calculating this, we push caller-saved registers to the stack.
-    println!(" pushing caller-saved registers to the stack! arg_regs_in_use: {:?}", arg_regs_in_use);
+    println!(
+        " pushing caller-saved registers to the stack! arg_regs_in_use: {:?}",
+        arg_regs_in_use
+    );
     for id in CALLER_SAVED_REGISTERS {
         instructions.push(Instruction::stack_push_reg(id));
         if let Some(var) = arg_regs_in_use.get(&id) {
@@ -59,6 +62,11 @@ pub fn assemble_method_call(
         } else {
             table.allocate_dummy_var();
         }
+    }
+    // There are 9 caller-saved registers.
+    if CALLER_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
     }
     println!(" done pushing caller-saved registers to the stack!");
     // ------ Function arguments ------
@@ -209,6 +217,13 @@ pub fn assemble_method_call(
     // Pop in opposite order.
     for id in CALLER_SAVED_REGISTERS.iter().rev() {
         instructions.push(Instruction::stack_pop(Location::make_register(*id)));
+        table.deallocate_latest();
+    }
+
+    // If we pushed an odd number of registers, we need to pop the dummy variable
+    // to maintain stack alignment
+    if CALLER_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::dealloc_stack_var_space(1));
         table.deallocate_latest();
     }
 
