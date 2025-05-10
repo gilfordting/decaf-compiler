@@ -10,7 +10,6 @@ use crate::{
 };
 
 pub fn assemble_spill(table: &mut StackManager, var: SsaRegVariable) -> Vec<Instruction> {
-    println!(" assembling spill! var: {:?}", var);
     let mut instructions = Vec::new();
     // We should never attempt to spill a variable twice.
     assert!(!table.already_allocated(var.ssa_var.clone()));

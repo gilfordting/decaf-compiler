@@ -110,11 +110,6 @@ impl AssembleBlock for SsaRegBasicBlock {
         node_index: usize,
         method_entries: HashMap<String, usize>,
     ) -> (CodeBlock, StackManager, bool, Option<String>) {
-        // Print out the instructions in the block
-        println!("Block instructions:");
-        for (i, instruction) in self.instructions.iter().enumerate() {
-            println!("  {}: {:?}", i, instruction);
-        }
         let mut table = table.clone();
         let mut instructions = Vec::new();
         let (all_args, all_vars, arrays) = self.filter_var_defs();
@@ -142,7 +137,6 @@ impl AssembleBlock for SsaRegBasicBlock {
         for inst in self.instructions.iter() {
             match inst {
                 SsaRegInstruction::Return(val) => {
-                    println!(" found return! val: {:?}", val);
                     return_found = true;
                     return_val = val.clone();
                     // Start cleanup!
@@ -155,9 +149,7 @@ impl AssembleBlock for SsaRegBasicBlock {
                     control_drop_method = Some(method_name.clone())
                 }
                 _ => {
-                    println!(" assembling instruction! inst: {:?}", inst);
                     instructions.extend(inst.to_inst_sequence(&mut table, method_entries.clone()));
-                    println!(" done assembling instruction");
                 }
             }
         }
@@ -204,6 +196,34 @@ fn assemble_function_body_setup(
     // First, perform the pre-call ritual
     instructions.extend(Instruction::pre_call_ritual());
     // This will realign the stack pointer, since `call` already made it an odd offset (by pushing return address)
+
+    // First, we allocate space for variables.
+    // Regular variables are allocated on the stack if they don't have a destination register.
+    let stack_vars: Vec<SsaVariable> = all_vars
+        .iter()
+        .filter(|var| var.dest_reg.is_none())
+        .map(|var| var.ssa_var.clone())
+        .collect();
+    table.allocate_vars(stack_vars.clone());
+
+    // Arrays are always allocated on the stack.
+    let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
+    for (arr, length) in arrays {
+        table.allocate_array(arr, length);
+    }
+
+    instructions.push(Instruction::Comment(
+        "Allocating space on the stack for variables and arrays".to_string(),
+    ));
+    let total_num_vars = stack_vars.len() + total_array_vars;
+    // In real assembly we just have one instruction.
+    instructions.push(Instruction::alloc_stack_var_space(total_num_vars));
+    // If there was an odd number of variables, we need to add a dummy, for stack alignment.
+    if total_num_vars % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+    }
+
     // Save callee-saved registers
     instructions.push(Instruction::Comment(
         "saving callee-saved registers to the stack".to_string(),
@@ -310,28 +330,6 @@ fn assemble_function_body_setup(
         ARGUMENT_REGISTERS.len(),
     ));
 
-    // Regular variables are allocated on the stack if they don't have a destination register.
-    let stack_vars: Vec<SsaVariable> = all_vars
-        .iter()
-        .filter(|var| var.dest_reg.is_none())
-        .map(|var| var.ssa_var.clone())
-        .collect();
-    table.allocate_vars(stack_vars.clone());
-
-    // Arrays are always allocated on the stack.
-    let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
-    for (arr, length) in arrays {
-        table.allocate_array(arr, length);
-    }
-
-    instructions.push(Instruction::Comment(
-        "Allocating space on the stack for variables and arrays".to_string(),
-    ));
-    // In real assembly we just have one instruction.
-    instructions.push(Instruction::alloc_stack_var_space(
-        stack_vars.len() + total_array_vars,
-    ));
-
     instructions
 }
 
@@ -415,7 +413,6 @@ impl AssembleProgram for SsaRegProgram {
     }
 
     fn gen_code_section(&self, table: &mut StackManager) -> (CodeSection, Vec<String>) {
-        println!("gen_code_section header!");
         let mut blocks = Vec::new();
         let mut dropped_methods = Vec::new();
         // Print method names and traverse blocks in BFS order for each method
@@ -495,7 +492,6 @@ impl AssembleProgram for SsaRegProgram {
                                     Location::make_scratch1(),
                                 ))
                             } else {
-                                println!("{} does not have a register assigned?", var.ssa_var);
                                 let loc = table.get_num_var_location(var.ssa_var);
                                 cond_jmp_instructions.push(Instruction::make_mov(
                                     InstOpValue::make_location(loc),
@@ -580,7 +576,6 @@ impl AssembleProgram for SsaRegProgram {
         for start_block_index in self.method_entries.values() {
             process_blocks(*start_block_index, table);
         }
-        println!("done processing blocks!");
         (CodeSection { blocks }, dropped_methods)
     }
 

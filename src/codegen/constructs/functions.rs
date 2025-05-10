@@ -15,7 +15,6 @@ pub fn assemble_method_call(
     method_index: Option<usize>, // None when method is `main`?
     args: Vec<SsaRegValue>,
 ) -> Vec<Instruction> {
-    println!(" assembling method call! method_name: {}", method_name);
     let mut instructions = Vec::new();
     let func_label = Label {
         name: if let Some(idx) = method_index {
@@ -51,10 +50,6 @@ pub fn assemble_method_call(
         }
     }
     // After calculating this, we push caller-saved registers to the stack.
-    println!(
-        " pushing caller-saved registers to the stack! arg_regs_in_use: {:?}",
-        arg_regs_in_use
-    );
     for id in CALLER_SAVED_REGISTERS {
         instructions.push(Instruction::stack_push_reg(id));
         if let Some(var) = arg_regs_in_use.get(&id) {
@@ -68,7 +63,7 @@ pub fn assemble_method_call(
         instructions.push(Instruction::push_stack_dummy());
         table.allocate_dummy_var();
     }
-    println!(" done pushing caller-saved registers to the stack!");
+
     // ------ Function arguments ------
 
     // Because all argument registers are caller-saved, our function arguments are *already* on the stack.
@@ -94,7 +89,6 @@ pub fn assemble_method_call(
                     // load from the stack location instead of the register
                     if let Some(id) = var.dest_reg {
                         if CALLER_SAVED_REGISTERS.contains(&id) {
-                            println!(" moving variable that was saved in caller-saved register to arg register! var: {:?}", var);
                             let stack_loc = table.get_num_var_location(var.ssa_var.clone());
                             instructions.push(Instruction::move_to_arg_reg(
                                 InstOpValue::Writable(stack_loc),
@@ -109,11 +103,9 @@ pub fn assemble_method_call(
                     } else {
                         // Check if this is a string variable
                         if table.is_string(var.ssa_var.clone()) {
-                            println!(" moving string to arg register! var: {:?}", var);
                             let loc = table.get_string_var_location(var.ssa_var.clone());
                             instructions.push(Instruction::load_string_arg_reg(loc, arg_num));
                         } else {
-                            println!(" moving variable to arg register! var: {:?}", var);
                             let loc = table.get_num_var_location(var.ssa_var.clone());
                             instructions.push(Instruction::move_to_arg_reg(
                                 InstOpValue::Writable(loc),
@@ -239,7 +231,6 @@ pub fn assemble_method_call(
             instructions.push(Instruction::make_mov(InstOpValue::make_scratch3(), loc))
         }
     }
-    println!(" done assembling method call!");
     instructions
 }
 

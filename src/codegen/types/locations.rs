@@ -75,10 +75,9 @@ impl Location {
         Location::Memory(MemoryLocation::make_const_array_indexed(arr))
     }
 
-    // TODO: fix this.
     // Array indexing -- assumes index is stored in scratch2, and base is stored in scratch1
-    pub fn make_local_array_pos(offset: i32) -> Location {
-        Location::Memory(MemoryLocation::make_local_array_indexed(offset))
+    pub fn make_local_array_pos() -> Location {
+        Location::Memory(MemoryLocation::make_local_array_indexed())
     }
 
     pub fn make_string(var: SsaVariable) -> Location {
@@ -112,12 +111,10 @@ impl VarGroup {
     }
 
     fn collect_vars(&self) -> Vec<SsaVariable> {
-        println!("collecting vars header!");
         match self {
             VarGroup::VarSequence { vars } => {
                 let mut cfg_vars = Vec::new();
                 for var in vars {
-                    println!("collecting vars! var: {:?}", var);
                     match var {
                         TableVar::Dummy => panic!("called collect_vars on a dummy sequence"),
                         TableVar::Real(cfg_variable) => cfg_vars.push(cfg_variable.clone()),
@@ -202,7 +199,6 @@ impl StackManager {
     // If an array name is passed in, returns base address.
     // Call this only for non-String values
     pub fn get_num_var_location(&self, var: SsaVariable) -> Location {
-        println!("getting num var location! var: {:?}", var);
         // Never call this function for a string
         if self.is_string(var.clone()) {
             panic!("Called get_num_var_location on a string variable: {}", var);
@@ -223,7 +219,6 @@ impl StackManager {
                 .map(|group| group.num_vars())
                 .sum::<usize>();
             let var_group = &self.var_groups[group_index];
-            println!("var_group: {:?}", var_group);
             let var_index = var_group
                 .collect_vars()
                 .iter()
@@ -231,7 +226,8 @@ impl StackManager {
                 .expect("Variable not found in group");
             base_offset + var_index
         };
-        println!("total_offset: {}", total_offset);
+        println!("internally, we have this: {:#?}", self.var_groups);
+        println!("{} had stack location -{}", var, 8 * total_offset);
         Location::make_stack_variable(8 * total_offset as i32)
     }
 
@@ -242,7 +238,6 @@ impl StackManager {
 
     pub fn allocate_dummy_var(&mut self) {
         // self.allocate_vars(vec![String::from("DUMMY VARIABLE")]);
-        println!("allocating {} dummy variable ?", 1);
         let group = VarGroup::VarSequence {
             vars: vec![TableVar::Dummy],
         };
@@ -250,7 +245,6 @@ impl StackManager {
     }
 
     pub fn allocate_pushed_vars(&mut self, num: usize) {
-        println!("HERE: allocating {} dummy variables", num);
         // if num == 0 {
         //     return;
         // }
@@ -266,7 +260,6 @@ impl StackManager {
 
     // All variable names in `names` must be *entirely new* names.
     pub fn allocate_vars(&mut self, vars: Vec<SsaVariable>) {
-        println!("allocating {} variables: {:#?}", vars.len(), vars);
         // First, verify all names are new
         for var in &vars {
             assert!(
@@ -286,18 +279,10 @@ impl StackManager {
         // Add mappings to locations HashMap
         for var in vars {
             self.locations.insert(var.clone(), group_index);
-            println!(
-                "Allocated variable {} at group index {}",
-                var.clone(),
-                group_index
-            );
         }
-
-        println!("done allocating vars");
     }
 
     pub fn allocate_array(&mut self, var: SsaVariable, length: usize) {
-        println!("allocating array {} of length {}", var, length);
         assert!(
             !self.locations.contains_key(&var),
             "Array variable {} already has a location binding",
@@ -324,7 +309,6 @@ impl StackManager {
             .pop()
             .expect("No variable groups to deallocate");
 
-        println!("last_group: {:?}", last_group);
         let num_vars = last_group.num_vars();
 
         // Special case for dummy variable or sequence of dummy variables

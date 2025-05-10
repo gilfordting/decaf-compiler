@@ -1,4 +1,4 @@
-use crate::regalloc::registers::REGALLOC_REGS;
+use crate::regalloc::registers::{REGALLOC_REGS, SCRATCH_REGS};
 use crate::ssa::types::SsaVariable;
 
 use super::immediates::{Immediate, ImmediateSize};
@@ -92,8 +92,8 @@ impl InstOpValue {
     }
 
     // base in scratch1, index in scratch2
-    pub fn make_local_array_pos(offset: i32) -> InstOpValue {
-        InstOpValue::Writable(Location::make_local_array_pos(offset))
+    pub fn make_local_array_pos() -> InstOpValue {
+        InstOpValue::Writable(Location::make_local_array_pos())
     }
 
     // `name` is variable name referring to string literal in SSA
@@ -152,7 +152,7 @@ impl Instruction {
             return vec![
                 Instruction::MoveLongImmediate {
                     immediate_val: value,
-                    dest: REGALLOC_REGS[0],
+                    dest: SCRATCH_REGS[0],
                 },
                 Instruction::make_mov(InstOpValue::make_scratch1(), dest),
             ];
@@ -198,7 +198,6 @@ impl Instruction {
             }
             _ => {
                 // Direct move is fine
-                println!("moving! source: {:?}, dest: {:?}", source, dest);
                 vec![Instruction::make_mov(source, dest)]
             }
         }
@@ -544,6 +543,17 @@ impl Instruction {
             Self::load_string(source, Location::make_scratch1()),
             Instruction::stack_push(InstOpValue::make_scratch1()),
         ]
+    }
+
+    pub fn load_arr_base(source: Location, dest: Location) -> Instruction {
+        Instruction::ArithOp {
+            suffix: InstOpSize::QuadWord,
+            inst: ArithOpInst::Binary {
+                op: BinaryOp::LoadEffectiveAddr,
+                source: InstOpValue::Writable(source),
+                dest,
+            },
+        }
     }
 }
 

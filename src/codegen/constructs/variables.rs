@@ -6,7 +6,7 @@ use crate::{
         registers::RegisterId,
     },
     regalloc::{
-        registers::REGALLOC_REGS,
+        registers::SCRATCH_REGS,
         types::{SsaRegValue, SsaRegVariable},
     },
     ssa::types::SsaVariable,
@@ -48,24 +48,19 @@ pub fn assemble_array_read(
             // Otherwise, move base address into scratch1, and use local array pos; put that in dest, which should be a temp var location
             let mut base_addressing_sequence = Vec::new();
             base_addressing_sequence.push(Instruction::Comment(format!(
-                "moving base stack location of {} into scratch1, for array read",
+                "moving base address of {} into scratch1, for array read",
                 arr.clone()
             )));
-            let offset = match table.get_num_var_location(arr.clone()) {
-                Location::Memory(MemoryLocation {
-                    offset: MemoryOffset::Constant(val),
-                    ..
-                }) => val,
-                _ => panic!("For array, expected stack variable location with constant offset"),
-            };
-            // movq %rsp -> scratch1
+            let base_address = table.get_num_var_location(arr);
+            // load arr base into scratch1
             // movq offset(scratch1, scratch2, 8), dest
-            base_addressing_sequence.push(Instruction::register_transfer(
-                RegisterId::Rsp,
-                REGALLOC_REGS[0],
+            base_addressing_sequence.push(Instruction::load_arr_base(
+                base_address,
+                Location::make_scratch1(),
             ));
             base_addressing_sequence.extend(Instruction::move_sequence(
-                InstOpValue::make_local_array_pos(offset),
+                // this assumes index in scratch2 and base in scratch1
+                InstOpValue::make_local_array_pos(),
                 dest,
             ));
 
@@ -97,27 +92,22 @@ pub fn assemble_array_write(
             // Otherwise, move base address into scratch1, and use local array pos; put that in dest, which should be a temp var location
             let mut base_addressing_sequence = Vec::new();
             base_addressing_sequence.push(Instruction::Comment(format!(
-                "moving base stack location of {} into scratch1, for array write",
+                "moving base address of {} into scratch1, for array write",
                 arr.clone()
             )));
 
-            let offset = match table.get_num_var_location(arr.clone()) {
-                Location::Memory(MemoryLocation {
-                    offset: MemoryOffset::Constant(val),
-                    ..
-                }) => val,
-                _ => panic!("For array, expected stack variable location with constant offset"),
-            };
-            // movq %rsp -> scratch1
+            let base_address = table.get_num_var_location(arr);
+            // load arr base into scratch1
             // movq offset(scratch1, scratch2, 8), dest
-            base_addressing_sequence.push(Instruction::register_transfer(
-                RegisterId::Rsp,
-                REGALLOC_REGS[0],
+            base_addressing_sequence.push(Instruction::load_arr_base(
+                base_address,
+                Location::make_scratch1(),
             ));
+
             // Uses scratch3, so no conflict.
             base_addressing_sequence.extend(Instruction::move_sequence(
                 source,
-                Location::make_local_array_pos(offset),
+                Location::make_local_array_pos(),
             ));
 
             base_addressing_sequence

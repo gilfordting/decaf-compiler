@@ -33,9 +33,9 @@ impl MemoryLocation {
     }
 
     // Assumes that the index is stored in scratch2, and the base address is stored in scratch1
-    pub fn make_local_array_indexed(offset: i32) -> MemoryLocation {
+    pub fn make_local_array_indexed() -> MemoryLocation {
         MemoryLocation {
-            offset: MemoryOffset::Constant(offset), // TODO: adjust?
+            offset: MemoryOffset::make_none(), // TODO: adjust?
             base: Some(Register::make_scratch_1()),
             index: Some(Register::make_scratch_2()),
             scale: Some(8), // TODO: fix once not all 8 bytes
@@ -75,5 +75,9 @@ impl MemoryOffset {
 
     pub fn make_global_label(var: SsaVariable) -> MemoryOffset {
         MemoryOffset::GlobalLabel(var)
+    }
+
+    pub fn make_none() -> MemoryOffset {
+        MemoryOffset::Constant(0)
     }
 }
