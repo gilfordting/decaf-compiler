@@ -10,8 +10,9 @@ pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
     RegisterId::R9,  // Sixth argument
 ];
 
-pub static CALLEE_SAVED_REGISTERS: [RegisterId; 6] = [
+pub static CALLEE_SAVED_REGISTERS: [RegisterId; 7] = [
     RegisterId::Rbx, // base pointer for memory addressing
+    RegisterId::Rsp, // stack pointer
     RegisterId::Rbp, // base pointer for stack frame
     RegisterId::R12, // general purpose
     RegisterId::R13, // general purpose
@@ -19,13 +20,12 @@ pub static CALLEE_SAVED_REGISTERS: [RegisterId; 6] = [
     RegisterId::R15, // general purpose
 ];
 
-pub static CALLER_SAVED_REGISTERS: [RegisterId; 10] = [
+pub static CALLER_SAVED_REGISTERS: [RegisterId; 9] = [
     RegisterId::Rax, // accumulator
     RegisterId::Rcx, // counter
     RegisterId::Rdx, // data
     RegisterId::Rsi, // source index
     RegisterId::Rdi, // destination index
-    RegisterId::Rsp, // stack pointer
     RegisterId::R8,  // general purpose
     RegisterId::R9,  // general purpose
     RegisterId::R10, // general purpose

@@ -7,6 +7,7 @@ use crate::{
 };
 
 pub fn assemble_spill(table: &mut StackManager, var: SsaRegVariable) -> Vec<Instruction> {
+    println!(" assembling spill! var: {:?}", var);
     let mut instructions = Vec::new();
     // Move this register to memory. Make sure we allocate space for it on the stack.
     if !table.already_allocated(var.ssa_var.clone()) {

@@ -193,7 +193,7 @@ impl SsaRegProgram {
             block.instructions.retain(|inst| {
                 match inst {
                     SsaRegInstruction::VariableDef(var) => all_vars.contains(&var.to_no_reg_form()),
-                    SsaRegInstruction::ArrayDef { arr, .. } => all_vars.contains(arr),
+                   //  SsaRegInstruction::ArrayDef { arr, .. } => all_vars.contains(arr),
                     _ => true,
                 }
                 // Keep instruction if it either:

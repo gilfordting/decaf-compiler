@@ -198,6 +198,7 @@ impl Instruction {
             }
             _ => {
                 // Direct move is fine
+                println!("moving! source: {:?}, dest: {:?}", source, dest);
                 vec![Instruction::make_mov(source, dest)]
             }
         }

@@ -43,6 +43,7 @@ fn arith_inst_sequence(
     left: SsaRegValue,
     right: SsaRegValue,
 ) -> Vec<Instruction> {
+    println!(" assembling arith_inst_sequence! op: {:?}", op);
     let mut instructions = Vec::new();
     // If we need to do division, logic is different!
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {

@@ -110,6 +110,11 @@ impl AssembleBlock for SsaRegBasicBlock {
         method_entries: HashMap<String, usize>,
         num_alloc_cumulative: usize,
     ) -> (CodeBlock, usize, StackManager, bool, Option<String>) {
+        // Print out the instructions in the block
+        println!("Block instructions:");
+        for (i, instruction) in self.instructions.iter().enumerate() {
+            println!("  {}: {:?}", i, instruction);
+        }
         let mut table = table.clone();
         let mut instructions = Vec::new();
         let mut num_alloc = num_alloc_cumulative; // Keep track of number of times allocate_* was called on the table -- we free the memory at the very end of the method
@@ -124,6 +129,7 @@ impl AssembleBlock for SsaRegBasicBlock {
             for id in CALLEE_SAVED_REGISTERS {
                 instructions.push(Instruction::stack_push_reg(id));
             }
+            // allocating space for callee-saved registers
             table.allocate_pushed_vars(CALLEE_SAVED_REGISTERS.len());
             num_alloc += 1;
         }
@@ -132,6 +138,9 @@ impl AssembleBlock for SsaRegBasicBlock {
         // Filter out the variable defs: arguments, regular variables, arrays
         let (all_args, all_vars, arrays) = self.filter_var_defs();
         let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
+        println!("all_args: {:?}", all_args);
+        println!("all_vars: {:?}", all_vars);
+        println!("arrays: {:?}", arrays);
         // Separate args and vars into registered and non-registered ones
         let mut stack_args = Vec::new();
         let mut reg_args = Vec::new();
@@ -157,6 +166,7 @@ impl AssembleBlock for SsaRegBasicBlock {
 
         // Number of variables = #args without registers + #local vars without registers + #sum(array lengths)
         let mut num_stack_vars = stack_args.len() + stack_vars.len() + total_array_vars;
+        println!("num_stack_vars: {}", num_stack_vars);
 
         // If number of variables is odd, we need to tack on a dummy variable, to make sure the stack is 16-byte aligned
         if num_stack_vars % 2 == 1 {
@@ -186,30 +196,6 @@ impl AssembleBlock for SsaRegBasicBlock {
             table.allocate_vars(stack_vars.clone());
             table.allocate_vars(stack_args.iter().map(|(var, _)| var.clone()).collect());
             num_alloc += 2;
-
-            // // For all the *register* args, we need to move the right value into the register they're assigned to.
-            // // We achieve this by pushing them onto the stack, and then moving them into the correct register.
-            // for (var, id, arg_num) in reg_args {
-            //     //
-            // }
-
-            // // All argument values must end up on the stack, so we need to explicitly move them
-            // for (i, arg_name) in args.iter().enumerate() {
-            //     if i == 0 {
-            //         instructions.push(Instruction::Comment(String::from(
-            //             "move arguments from registers to the stack",
-            //         )))
-            //     }
-            //     if i < ARGUMENT_REGISTERS.len() {
-            //         // Move arguments from the first 6 registers to their stack locations
-            //         instructions.extend(Instruction::move_sequence(
-            //             InstOpValue::make_register(ARGUMENT_REGISTERS[i]),
-            //             table.get_num_var_location(arg_name.clone()),
-            //         ));
-            //     } else {
-            //         stack_args.push(arg_name.clone());
-            //     }
-            // }
         }
 
         // Basically, two axes:
@@ -219,13 +205,15 @@ impl AssembleBlock for SsaRegBasicBlock {
 
         // So let's take the first <= 6 arguments and push them onto the stack.
         // We'll pop all of them -- either we'll route them to the proper register, or we'll route them to the stack location they should be in.
-
+        
         let num_args_in_registers = all_args.len().min(6);
+        println!("allocating dummy vars for registers! num_args_in_registers: {}", num_args_in_registers);
         for i in 0..num_args_in_registers {
             instructions.push(Instruction::stack_push_reg(ARGUMENT_REGISTERS[i]));
             table.allocate_dummy_var();
             num_alloc += 1;
         }
+        println!("done allocating dummy vars for registers!");
         // Now pop them.
         for i in (0..num_args_in_registers).into_iter().rev() {
             // For a given arg index, need to determine if it should go in a register or on the stack.
@@ -280,80 +268,6 @@ impl AssembleBlock for SsaRegBasicBlock {
             }
         }
 
-        // // For all the *register* args, we need to move the right value into the register they're assigned to.
-        // // Separate register arguments into prefix (arg_num < 6) and suffix
-        // let (reg_args_prefix, reg_args_suffix): (Vec<_>, Vec<_>) =
-        //     reg_args.iter().partition(|(_, _, arg_num)| *arg_num < 6);
-
-        // // Push the arguments that are stored in registers onto the stack.
-        // for (var, id, arg_num) in reg_args_prefix {
-        //     instructions.push(Instruction::stack_push_reg(ARGUMENT_REGISTERS[*arg_num]));
-        // }
-        // // Then pop them back into the requisite registers.
-        // for (var, id, arg_num) in reg_args_prefix.iter().rev() {
-        //     instructions.push(Instruction::stack_pop_reg(*id));
-        // }
-
-        // // For reg_args_suffix, we need to read from a memory location and move it into a register.
-
-        // // And then for the stack_args, we need to
-
-        // // We achieve this by pushing them onto the stack, moving them into the correct register.
-        // // reg_vars we don't need to worry about.
-        // // reg_args we have two cases: arg_num < 6 or arg_num >= 6.
-        // for (i, (var, id, arg_num)) in reg_args.iter().enumerate() {
-        //     if *arg_num < 6 {
-        //         // just push the corresponding register onto the stack
-        //         instructions.push(Instruction::stack_push_reg(ARGUMENT_REGISTERS[*arg_num]));
-        //         table.allocate_dummy_var();
-        //         num_alloc += 1;
-        //     } else {
-        //         //
-        //     }
-        // }
-
-        // instructions.push(Instruction::Comment(String::from(
-        //     "moving stack arguments to their new stack location",
-        // )));
-        // Because *we are getting called*, the caller already pushed in reverse order; popping in the canonical order is the opposite
-        // for (i, arg_name) in stack_args.iter().enumerate() {
-        //     // Arguments beyond the 6th were pushed onto the stack, with the last one topmost; must read from *original* stack position and move to new allocated position. Local variables already allocated a position
-
-        //     // we need an offset of -16 to start with, because %rsp had `call` and then pre-call ritual
-        //     let base_offset_bytes: i32 = 16;
-        //     let arg_offset_bytes = base_offset_bytes + 8 * i as i32; // Offset from the *original* stack pointer at the very beginning of the method
-        //     let total_offset_bytes = arg_offset_bytes + 8 * num_vars as i32;
-
-        //     // // TODO past Phase 3: get rid of 8
-        //     // let base_offset_bytes = (num_vars * 8) as i32; // This is how much the stack pointer was decremented by, so we need to add this back to get to the base frame before stack space allocation
-        //     // let arg_offset = (num_stack_args - 1) - stack_arg_index; // the 0th stack argument has the greatest offset, since the stack grows top down
-
-        //     // // We add 3 to arg_offset because:
-        //     // // the function args were passed in, and then `call` and pre-call ritual added another 16 bytes
-        //     // // and then if there were an odd number of function arguments, we know we pushed another dummy variable on
-        //     // let extra_offset = 2 + if args.len() % 2 == 1 { 1 } else { 0 };
-        //     // let arg_offset_bytes = ((arg_offset + extra_offset) * 8) as i32;
-
-        //     let source = InstOpValue::make_stack_variable(total_offset_bytes);
-        //     let dest = table.get_num_var_location(arg_name.clone());
-        //     instructions.extend(Instruction::move_sequence(source, dest));
-        // }
-
-        // For each variable, print out the location the table returns; do this for args, local_vars, local_arrays (base address)
-        // instructions.push(Instruction::Comment(format!(
-        //     "variable locations: args={:?}, locals={:?}, arrays={:?}",
-        //     args.iter()
-        //         .map(|arg| (arg, table.get_num_var_location(arg.clone()).to_x86()))
-        //         .collect::<Vec<_>>(),
-        //     vars.iter()
-        //         .map(|var| (var, table.get_num_var_location(var.clone()).to_x86()))
-        //         .collect::<Vec<_>>(),
-        //     arrays
-        //         .iter()
-        //         .map(|(var, _)| (var, table.get_num_var_location(var.clone()).to_x86()))
-        //         .collect::<Vec<_>>()
-        // )));
-
         // Now we iterate over all instructions and aggregate instructions!
         // TODO: handle exit and return
         let mut return_found = false;
@@ -362,6 +276,7 @@ impl AssembleBlock for SsaRegBasicBlock {
         for inst in self.instructions.iter() {
             match inst {
                 SsaRegInstruction::Return(val) => {
+                    println!(" found return! val: {:?}", val);
                     return_found = true;
                     return_val = val.clone();
                     // Start cleanup!
@@ -373,7 +288,11 @@ impl AssembleBlock for SsaRegBasicBlock {
                 SsaRegInstruction::ControlDroppedError(method_name) => {
                     control_drop_method = Some(method_name.clone())
                 }
-                _ => instructions.extend(inst.to_inst_sequence(&mut table, method_entries.clone())),
+                _ => {
+                    println!(" assembling instruction! inst: {:?}", inst);
+                    instructions.extend(inst.to_inst_sequence(&mut table, method_entries.clone()));
+                    println!(" done assembling instruction");
+                }
             }
         }
 
@@ -404,15 +323,15 @@ impl AssembleBlock for SsaRegBasicBlock {
             for _ in 0..num_alloc {
                 total_num_vars += table.deallocate_latest();
             }
+            println!("total_num_vars: {}", total_num_vars);
             if total_num_vars > 0 {
                 // Once all instructions have been processed, restore stack pointer
                 instructions.push(Instruction::dealloc_stack_var_space(total_num_vars));
             }
             // TODO: restore callee-saved registers, in reverse order
-            for id in CALLEE_SAVED_REGISTERS {
-                instructions.push(Instruction::stack_pop_reg(id));
+            for id in CALLEE_SAVED_REGISTERS.iter().rev() {
+                instructions.push(Instruction::stack_pop_reg(*id));
             }
-            table.deallocate_latest();
             instructions.extend(Instruction::post_call_ritual());
             instructions.push(Instruction::func_return());
         }
@@ -474,6 +393,7 @@ impl AssembleProgram for SsaRegProgram {
     }
 
     fn gen_code_section(&self, table: &mut StackManager) -> (CodeSection, Vec<String>) {
+        println!("gen_code_section header!");
         let mut blocks = Vec::new();
         let mut dropped_methods = Vec::new();
         // Print method names and traverse blocks in BFS order for each method
@@ -641,7 +561,7 @@ impl AssembleProgram for SsaRegProgram {
         for start_block_index in self.method_entries.values() {
             process_blocks(*start_block_index, table);
         }
-
+        println!("done processing blocks!");
         (CodeSection { blocks }, dropped_methods)
     }
 

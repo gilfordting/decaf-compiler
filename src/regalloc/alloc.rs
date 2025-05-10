@@ -48,94 +48,111 @@ impl SsaRegProgram {
     }
 
     fn interference_graph(&self) -> (VecVecGraph, HashMap<usize, SsaVariable>) {
-        // Get liveness info for each block
-        let liveness_info = self.analyze_liveness();
-
-        // We need all_vars to encapsulate all variables across all blocks.
+        // Get all variables and create mappings
         let all_vars = self.all_vars();
-
-        // // Count unique variables across all live_in and live_out sets
-        // let mut all_vars = HashSet::new();
-        // for (_, (live_in, live_out)) in liveness_info.clone() {
-        //     all_vars.extend(live_in.iter().cloned());
-        //     all_vars.extend(live_out.iter().cloned());
-        // }
-
-        println!("All variables: {:#?}", all_vars);
-
-        // We need to be able to map variables to their graph index (0 to `num_vars`-1) and vice versa, because we are using a different library.
+        println!("Number of variables: {}", all_vars.len());
+        
         let mut var_to_idx = HashMap::new();
         let mut idx_to_var = HashMap::new();
         for (idx, var) in all_vars.iter().enumerate() {
             var_to_idx.insert(var.clone(), idx);
             idx_to_var.insert(idx, var.clone());
+            println!("Variable {}: {}", idx, var);
         }
 
+        // Create empty graph
         let mut graph = VecVecGraph::new(all_vars.len());
         let mut added_edges = HashSet::<(usize, usize)>::new();
-        // From documentation: "Note: avoid adding edges multiple times or adding an edge of a vertex to itself (a loop) as this confuses the algorithms."
-        // Helper function to add edge only if valid: no adding multiple times or adding edge of vertex to itself. Edges are canonicalized with a < b.
-        let mut add_edge_if_valid = |a: usize, b: usize| {
-            let (min, max) = if a < b { (a, b) } else { (b, a) };
-            if min != max && !added_edges.contains(&(min, max)) {
-                added_edges.insert((min, max));
-                graph.add_edge(min, max);
+        
+        // Helper to add edge
+        let mut add_edge = |a: usize, b: usize| {
+            if a != b {  // Don't add self-loops
+                let (min, max) = if a < b { (a, b) } else { (b, a) };
+                if !added_edges.contains(&(min, max)) {
+                    added_edges.insert((min, max));
+                    graph.add_edge(min, max);
+                    println!("Added edge between {} and {}", idx_to_var[&min], idx_to_var[&max]);
+                }
             }
         };
 
-        // First, add edges between variables that are in the *same* live set.
-        for (_, (live_in, live_out)) in liveness_info.clone() {
-            for live_set in [live_in, live_out] {
-                // Iterate over all pairs of variables in live_set, and add an edge between them.
-                for var1 in live_set.clone() {
-                    let idx1 = var_to_idx.get(&var1).unwrap();
-                    for var2 in live_set.clone() {
-                        let idx2 = var_to_idx.get(&var2).unwrap();
-                        add_edge_if_valid(*idx1, *idx2);
+        // Process each block in the program
+        for block_idx in self.graph.node_indices() {
+            let block = self.graph.node_weight(block_idx).unwrap();
+            println!("Processing block {}", block_idx.index());
+            
+            // For each instruction, compute the set of variables that are live after it
+            let mut live_after = vec![HashSet::new(); block.instructions.len()];
+            
+            // First, do a backward pass to compute live variables after each instruction
+            let mut live_vars = HashSet::new();
+            
+            // Handle the end of the block (conditional)
+            if let Some(cond) = &block.conditional {
+                if var_to_idx.contains_key(&cond.ssa_var) {
+                    live_vars.insert(cond.ssa_var.clone());
+                }
+            }
+            
+            // Process instructions in reverse order to compute liveness
+            for i in (0..block.instructions.len()).rev() {
+                let inst = &block.instructions[i];
+                
+                // Remove variables defined by this instruction from live set
+                if let Some(def_var) = inst.get_def() {
+                    live_vars.remove(&def_var);
+                }
+                
+                // Add variables used by this instruction to live set
+                live_vars.extend(inst.get_uses());
+                
+                // Record live variables after executing this instruction
+                live_after[i] = live_vars.clone();
+            }
+            
+            // Now, do a forward pass to check for interferences
+            let mut defined_vars = HashSet::new();
+            
+            for i in 0..block.instructions.len() {
+                let inst = &block.instructions[i];
+                
+                // If this instruction defines a variable
+                if let Some(def_var) = inst.get_def() {
+                    if var_to_idx.contains_key(&def_var) {
+                        let def_idx = *var_to_idx.get(&def_var).unwrap();
+                        
+                        // The newly defined variable interferes with all currently live variables
+                        for live_var in &live_after[i] {
+                            if var_to_idx.contains_key(live_var) {
+                                let live_idx = *var_to_idx.get(live_var).unwrap();
+                                add_edge(def_idx, live_idx);
+                            }
+                        }
+                        
+                        // Also, this definition interferes with all previously defined variables 
+                        // that are used later
+                        for other_var in &defined_vars {
+                            // Check if other_var is used after this point (is in any live set)
+                            for j in i..block.instructions.len() {
+                                if live_after[j].contains(other_var) {
+                                    if var_to_idx.contains_key(other_var) {
+                                        let other_idx = *var_to_idx.get(other_var).unwrap();
+                                        add_edge(def_idx, other_idx);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // Add this variable to the set of defined variables
+                        defined_vars.insert(def_var);
                     }
                 }
             }
         }
 
-        // Next, process each block.
-        for (block_idx, (_, live_out)) in liveness_info.clone() {
-            let block = self.graph.node_weight(NodeIndex::new(block_idx)).unwrap();
-            let mut live_vars = live_out.clone();
-            // Iterate through the instructions in each block, in reverse order.
-            for inst in block.instructions.iter().rev() {
-                // ok supposedly if you are doing ssa then u can just treat spills and reloads as uses and defs, respectively
-                // match inst {
-                // SsaRegInstruction::Spill(ssa_reg_variable) => todo!(),
-                // SsaRegInstruction::Reload(ssa_reg_variable) => {
-                //     // If we encounter a reload instruction while going backwards, the variable must *already* be in our live set.
-                //     // If this is not the case, we did not split a range.
-                //     // There must be some def-use chain that then gets turned into def spill reload use.
-                //     let inst_var = ssa_reg_variable.to_no_reg_form();
-                //     assert!(live_vars.contains(&inst_var));
-                //     // We explicitly remove it from our live set in order to split the liveness range.
-                //     live_vars.remove(&inst_var);
-                //     // But we don't add any edges to the interference graph.
-                // }
-                // _ => {
-                // If we encounter a regular def, it must intefere with everything in `live_vars`.
-                if let Some(inst_var) = inst.get_def() {
-                    println!("{}", inst_var);
-                    let inst_var_idx = var_to_idx.get(&inst_var).unwrap();
-
-                    // Add the corresponding edges to our interference graph.
-                    for live_var in live_vars.clone() {
-                        let live_var_idx = var_to_idx.get(&live_var).unwrap();
-                        add_edge_if_valid(*inst_var_idx, *live_var_idx);
-                    }
-
-                    // Then update our live_vars set. Remove anything defined by the instruction; add anything used by the instruction.
-                    live_vars.remove(&inst_var);
-                    live_vars.extend(inst.get_uses());
-                }
-                // }
-            }
-        }
-
+        println!("Interference graph has {} edges", added_edges.len());
+        println!("mapping: {:#?}", idx_to_var);
         (graph, idx_to_var)
     }
 
@@ -143,6 +160,7 @@ impl SsaRegProgram {
     // First return is number of colors; second return is a mapping from variable -> color index. Color index < # colors.
     fn register_coloring(&self) -> (usize, HashMap<SsaVariable, usize>) {
         let (graph, idx_to_var) = self.interference_graph();
+        println!("graph: {:#?}", graph);
 
         // Use the best algorithm for now
         let coloring = color_rlf(&graph);
@@ -183,6 +201,13 @@ impl SsaRegProgram {
         }
         // Now we don't have any locations with register pressure > 12.
         let regalloc_result = result.try_register_assignment();
+        // Print register assignment for debugging
+        if let Some(assignment) = &regalloc_result {
+            println!("Register assignment:");
+            for (var, reg) in assignment.iter() {
+                println!("  {} -> {:?}", var, reg);
+            }
+        }
         if regalloc_result.is_none() {
             panic!("removed all locations with register pressure > num regs available, but could not color graph with less than num_regs colors")
         }

@@ -112,10 +112,12 @@ impl VarGroup {
     }
 
     fn collect_vars(&self) -> Vec<SsaVariable> {
+        println!("collecting vars header!");
         match self {
             VarGroup::VarSequence { vars } => {
                 let mut cfg_vars = Vec::new();
                 for var in vars {
+                    println!("collecting vars! var: {:?}", var);
                     match var {
                         TableVar::Dummy => panic!("called collect_vars on a dummy sequence"),
                         TableVar::Real(cfg_variable) => cfg_vars.push(cfg_variable.clone()),
@@ -200,6 +202,7 @@ impl StackManager {
     // If an array name is passed in, returns base address.
     // Call this only for non-String values
     pub fn get_num_var_location(&self, var: SsaVariable) -> Location {
+        println!("getting num var location! var: {:?}", var);
         // Never call this function for a string
         if self.is_string(var.clone()) {
             panic!("Called get_num_var_location on a string variable: {}", var);
@@ -220,6 +223,7 @@ impl StackManager {
                 .map(|group| group.num_vars())
                 .sum::<usize>();
             let var_group = &self.var_groups[group_index];
+            println!("var_group: {:?}", var_group);
             let var_index = var_group
                 .collect_vars()
                 .iter()
@@ -227,6 +231,7 @@ impl StackManager {
                 .expect("Variable not found in group");
             base_offset + var_index
         };
+        println!("total_offset: {}", total_offset);
         Location::make_stack_variable(8 * total_offset as i32)
     }
 
@@ -237,7 +242,7 @@ impl StackManager {
 
     pub fn allocate_dummy_var(&mut self) {
         // self.allocate_vars(vec![String::from("DUMMY VARIABLE")]);
-        println!("allocating {} dummy variable", 1);
+        println!("allocating {} dummy variable ?", 1);
         let group = VarGroup::VarSequence {
             vars: vec![TableVar::Dummy],
         };
@@ -245,7 +250,7 @@ impl StackManager {
     }
 
     pub fn allocate_pushed_vars(&mut self, num: usize) {
-        // println!("allocating {} dummy variables", num);
+        println!("HERE: allocating {} dummy variables", num);
         if num == 0 {
             return;
         }
@@ -280,8 +285,11 @@ impl StackManager {
 
         // Add mappings to locations HashMap
         for var in vars {
-            self.locations.insert(var, group_index);
+            self.locations.insert(var.clone(), group_index);
+            println!("Allocated variable {} at group index {}", var.clone(), group_index);
         }
+
+        println!("done allocating vars");
     }
 
     pub fn allocate_array(&mut self, var: SsaVariable, length: usize) {
@@ -305,18 +313,21 @@ impl StackManager {
     // This must be called in an order consistent in the way allocate_* was called.
     // Returns the number of variables that were deallocated.
     pub fn deallocate_latest(&mut self) -> usize {
+        // println!("deallocating latest!");
         // Get all names from the last group
         let last_group = self
             .var_groups
             .pop()
             .expect("No variable groups to deallocate");
 
+        println!("last_group: {:?}", last_group);
         let num_vars = last_group.num_vars();
 
-        // Special case for dummy variable
+        // Special case for dummy variable or sequence of dummy variables
         if let VarGroup::VarSequence { vars } = &last_group {
-            if vars.len() == 1 && matches!(vars[0], TableVar::Dummy) {
-                return 1;
+            if vars.iter().all(|var| matches!(var, TableVar::Dummy)) {
+                // println!("done deallocating latest!");
+                return vars.len();
             }
         }
 
@@ -329,7 +340,7 @@ impl StackManager {
             );
             self.locations.remove(&var);
         }
-
+        // println!("done deallocating latest!");
         num_vars
     }
 
