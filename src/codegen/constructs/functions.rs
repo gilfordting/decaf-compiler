@@ -79,7 +79,7 @@ pub fn assemble_method_call(
     // If we are going to push to the stack an odd number of times, we should push a dummy variable first.
     // This maintains stack pointer alignment. We should do it first, not last.
     let mut num_stack_pushes = 0;
-    if args.clone().len() % 2 == 1 && args.clone().len() > 6 {
+    if args.clone().len() % 2 == 1 && args.clone().len() > ARGUMENT_REGISTERS.len() {
         instructions.push(Instruction::push_stack_dummy());
         table.allocate_dummy_var();
         num_stack_pushes += 1;

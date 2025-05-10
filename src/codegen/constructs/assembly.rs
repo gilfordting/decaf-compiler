@@ -133,6 +133,9 @@ impl AssembleBlock for SsaRegBasicBlock {
 
         // Now we iterate over all instructions and aggregate instructions!
         // TODO: handle exit and return
+        instructions.push(Instruction::Comment(
+            "Main instructions in body of function".to_string(),
+        ));
         let mut return_found = false;
         let mut return_val = None;
         let mut control_drop_method = None;
@@ -257,6 +260,9 @@ fn assemble_function_body_setup(
     instructions.push(Instruction::alloc_stack_var_space(arg_stack_dests.len()));
 
     // Next, push all the argument registers to the stack (reverse order)!
+    instructions.push(Instruction::Comment(
+        "Pushing values of argument registers to the stack".to_string(),
+    ));
     for id in ARGUMENT_REGISTERS.iter().rev() {
         instructions.push(Instruction::stack_push_reg(*id));
     }
@@ -296,8 +302,13 @@ fn assemble_function_body_setup(
     }
 
     // Remove the argument registers from the stack.
+    instructions.push(Instruction::Comment(
+        "Deallocate the space that was used for argument values".to_string(),
+    ));
     table.deallocate_latest();
-    instructions.push(Instruction::dealloc_stack_var_space(arg_stack_dests.len()));
+    instructions.push(Instruction::dealloc_stack_var_space(
+        ARGUMENT_REGISTERS.len(),
+    ));
 
     // Regular variables are allocated on the stack if they don't have a destination register.
     let stack_vars: Vec<SsaVariable> = all_vars
@@ -313,6 +324,9 @@ fn assemble_function_body_setup(
         table.allocate_array(arr, length);
     }
 
+    instructions.push(Instruction::Comment(
+        "Allocating space on the stack for variables and arrays".to_string(),
+    ));
     // In real assembly we just have one instruction.
     instructions.push(Instruction::alloc_stack_var_space(
         stack_vars.len() + total_array_vars,
@@ -346,7 +360,9 @@ fn assemble_function_body_cleanup(
     }
     // stack pointer already stored in rbp, so no need to deallocate space
     // there should be nothing after return, so we don't need to do table cleanup either?
-
+    instructions.push(Instruction::Comment(
+        "restoring callee-saved registers".to_string(),
+    ));
     // Restore callee-saved registers, in reverse order
     for id in CALLEE_SAVED_REGISTERS.iter().rev() {
         instructions.push(Instruction::stack_pop_reg(*id));
