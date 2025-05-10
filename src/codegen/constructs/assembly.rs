@@ -298,7 +298,7 @@ fn assemble_function_body_setup(
             // Argument was in a register, so it's in the first section
             // Offset = (num registers - 1 - arg_idx) * 8 since we pushed in reverse
             // TODO: this needs to be fixed if we're not using quadwords.
-            ((ARGUMENT_REGISTERS.len() - 1 - arg_idx) * 8) as i32
+            (arg_idx * 8) as i32
         } else {
             // Argument was passed on stack originally
             // Need to skip past register section and stack dest section
@@ -326,7 +326,9 @@ fn assemble_function_body_setup(
         "Deallocate the space that was used for argument values".to_string(),
     ));
     table.deallocate_latest();
-    instructions.push(Instruction::dealloc_stack_var_space(all_args.len()));
+    instructions.push(Instruction::dealloc_stack_var_space(
+        ARGUMENT_REGISTERS.len(),
+    ));
 
     instructions
 }
