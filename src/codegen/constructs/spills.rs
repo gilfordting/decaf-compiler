@@ -1,7 +1,7 @@
 use crate::{
     codegen::types::{
         instructions::{InstOpValue, Instruction},
-        locations::StackManager,
+        locations::{Location, StackManager},
     },
     regalloc::types::SsaRegVariable,
 };
@@ -9,25 +9,42 @@ use crate::{
 pub fn assemble_spill(table: &mut StackManager, var: SsaRegVariable) -> Vec<Instruction> {
     let mut instructions = Vec::new();
     // Move this register to memory. Make sure we allocate space for it on the stack.
-    table.allocate_vars(vec![var.ssa_var]);
-    instructions.push(Instruction::stack_push(InstOpValue::make_register(
-        var.dest_reg.unwrap(),
-    )));
-    table.allocate_dummy_var();
-    instructions.push(Instruction::push_stack_dummy());
+    if !table.already_allocated(var.ssa_var.clone()) {
+        table.allocate_vars(vec![var.ssa_var.clone()]);
+        table.allocate_dummy_var();
+        
+        // Add comment explaining the spill operation
+        instructions.push(Instruction::Comment(format!(
+            "spilling register {:?} to stack location for {}",
+            var.dest_reg.unwrap(),
+            var.ssa_var
+        )));
+    }
+    
+    let dest_location = table.get_num_var_location(var.ssa_var.clone());
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_register(var.dest_reg.unwrap()),
+        dest_location,
+    ));
 
     instructions
 }
 
 pub fn assemble_reload(table: &mut StackManager, var: SsaRegVariable) -> Vec<Instruction> {
     let mut instructions = Vec::new();
-    // Move this register to memory. Make sure we allocate space for it on the stack.
-    table.allocate_vars(vec![var.ssa_var]);
-    instructions.push(Instruction::stack_push(InstOpValue::make_register(
-        var.dest_reg.unwrap(),
+    // Add comment explaining the reload operation
+    instructions.push(Instruction::Comment(format!(
+        "reloading {} from stack to register {:?}",
+        var.ssa_var,
+        var.dest_reg.unwrap()
     )));
-    table.allocate_dummy_var();
-    instructions.push(Instruction::push_stack_dummy());
+    
+    // Move from memory back to register
+    let source_location = table.get_num_var_location(var.ssa_var.clone());
+    instructions.push(Instruction::make_mov(
+        InstOpValue::Writable(source_location),
+        Location::make_register(var.dest_reg.unwrap()),
+    ));
 
     instructions
 }

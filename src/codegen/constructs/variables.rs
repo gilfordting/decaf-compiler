@@ -26,6 +26,7 @@ pub fn assemble_assign(
 // table.get_num_var_location will return either the base address or the string label
 // These look like t0 <- a[0]
 // a[0] <- t0
+// TODO: fix
 pub fn assemble_array_read(
     table: &mut StackManager,
     dest: SsaRegVariable,

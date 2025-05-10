@@ -21,7 +21,7 @@ use crate::ssa::types::SsaVariable;
 use super::functions::assemble_method_call;
 use super::operations::{assemble_binop, assemble_cast};
 use super::variables::{assemble_array_read, assemble_array_write, assemble_assign};
-
+use super::spills::{assemble_spill, assemble_reload};
 // TODO handle control dropped
 // impl Assemble for CfgIrControlDroppedError {
 //     fn to_inst_sequence(
@@ -88,8 +88,12 @@ impl Assemble for SsaRegInstruction {
             SsaRegInstruction::ControlDroppedError(_) => {
                 panic!("should not call to_inst_sequence on control dropped error")
             }
-            SsaRegInstruction::Spill(ssa_reg_variable) => todo!(),
-            SsaRegInstruction::Reload(ssa_reg_variable) => todo!(),
+            SsaRegInstruction::Spill(ssa_reg_variable) => {
+                assemble_spill(table, ssa_reg_variable.clone())
+            }
+            SsaRegInstruction::Reload(ssa_reg_variable) => {
+                assemble_reload(table, ssa_reg_variable.clone())
+            }
         }
     }
 }
