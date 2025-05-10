@@ -50,28 +50,32 @@ impl SsaRegProgram {
     fn interference_graph(&self) -> (VecVecGraph, HashMap<usize, SsaVariable>) {
         // Get all variables and create mappings
         let all_vars = self.all_vars();
-        println!("Number of variables: {}", all_vars.len());
-        
+        // println!("Number of variables: {}", all_vars.len());
+
         let mut var_to_idx = HashMap::new();
         let mut idx_to_var = HashMap::new();
         for (idx, var) in all_vars.iter().enumerate() {
             var_to_idx.insert(var.clone(), idx);
             idx_to_var.insert(idx, var.clone());
-            println!("Variable {}: {}", idx, var);
+            // println!("Variable {}: {}", idx, var);
         }
 
         // Create empty graph
         let mut graph = VecVecGraph::new(all_vars.len());
         let mut added_edges = HashSet::<(usize, usize)>::new();
-        
+
         // Helper to add edge
         let mut add_edge = |a: usize, b: usize| {
-            if a != b {  // Don't add self-loops
+            if a != b {
+                // Don't add self-loops
                 let (min, max) = if a < b { (a, b) } else { (b, a) };
                 if !added_edges.contains(&(min, max)) {
                     added_edges.insert((min, max));
                     graph.add_edge(min, max);
-                    println!("Added edge between {} and {}", idx_to_var[&min], idx_to_var[&max]);
+                    // println!(
+                    //     "Added edge between {} and {}",
+                    //     idx_to_var[&min], idx_to_var[&max]
+                    // );
                 }
             }
         };
@@ -79,48 +83,48 @@ impl SsaRegProgram {
         // Process each block in the program
         for block_idx in self.graph.node_indices() {
             let block = self.graph.node_weight(block_idx).unwrap();
-            println!("Processing block {}", block_idx.index());
-            
+            // println!("Processing block {}", block_idx.index());
+
             // For each instruction, compute the set of variables that are live after it
             let mut live_after = vec![HashSet::new(); block.instructions.len()];
-            
+
             // First, do a backward pass to compute live variables after each instruction
             let mut live_vars = HashSet::new();
-            
+
             // Handle the end of the block (conditional)
             if let Some(cond) = &block.conditional {
                 if var_to_idx.contains_key(&cond.ssa_var) {
                     live_vars.insert(cond.ssa_var.clone());
                 }
             }
-            
+
             // Process instructions in reverse order to compute liveness
             for i in (0..block.instructions.len()).rev() {
                 let inst = &block.instructions[i];
-                
+
                 // Remove variables defined by this instruction from live set
                 if let Some(def_var) = inst.get_def() {
                     live_vars.remove(&def_var);
                 }
-                
+
                 // Add variables used by this instruction to live set
                 live_vars.extend(inst.get_uses());
-                
+
                 // Record live variables after executing this instruction
                 live_after[i] = live_vars.clone();
             }
-            
+
             // Now, do a forward pass to check for interferences
             let mut defined_vars = HashSet::new();
-            
+
             for i in 0..block.instructions.len() {
                 let inst = &block.instructions[i];
-                
+
                 // If this instruction defines a variable
                 if let Some(def_var) = inst.get_def() {
                     if var_to_idx.contains_key(&def_var) {
                         let def_idx = *var_to_idx.get(&def_var).unwrap();
-                        
+
                         // The newly defined variable interferes with all currently live variables
                         for live_var in &live_after[i] {
                             if var_to_idx.contains_key(live_var) {
@@ -128,8 +132,8 @@ impl SsaRegProgram {
                                 add_edge(def_idx, live_idx);
                             }
                         }
-                        
-                        // Also, this definition interferes with all previously defined variables 
+
+                        // Also, this definition interferes with all previously defined variables
                         // that are used later
                         for other_var in &defined_vars {
                             // Check if other_var is used after this point (is in any live set)
@@ -143,7 +147,7 @@ impl SsaRegProgram {
                                 }
                             }
                         }
-                        
+
                         // Add this variable to the set of defined variables
                         defined_vars.insert(def_var);
                     }
@@ -151,8 +155,8 @@ impl SsaRegProgram {
             }
         }
 
-        println!("Interference graph has {} edges", added_edges.len());
-        println!("mapping: {:#?}", idx_to_var);
+        // println!("Interference graph has {} edges", added_edges.len());
+        // println!("mapping: {:#?}", idx_to_var);
         (graph, idx_to_var)
     }
 
@@ -160,7 +164,7 @@ impl SsaRegProgram {
     // First return is number of colors; second return is a mapping from variable -> color index. Color index < # colors.
     fn register_coloring(&self) -> (usize, HashMap<SsaVariable, usize>) {
         let (graph, idx_to_var) = self.interference_graph();
-        println!("graph: {:#?}", graph);
+        // println!("graph: {:#?}", graph);
 
         // Use the best algorithm for now
         let coloring = color_rlf(&graph);

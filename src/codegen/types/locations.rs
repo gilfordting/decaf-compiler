@@ -226,8 +226,8 @@ impl StackManager {
                 .expect("Variable not found in group");
             base_offset + var_index
         };
-        println!("internally, we have this: {:#?}", self.var_groups);
-        println!("{} had stack location -{}", var, 8 * total_offset);
+        // println!("internally, we have this: {:#?}", self.var_groups);
+        // println!("{} had stack location -{}", var, 8 * total_offset);
         Location::make_stack_variable(8 * total_offset as i32)
     }
 
