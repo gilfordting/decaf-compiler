@@ -198,8 +198,8 @@ impl SsaRegProgram {
 
         // First, add edges between variables that are in the *same* live set.
         for (i, (live_in, live_out)) in liveness_info.clone() {
-            // println!("block {}: live_in: {:#?}", i, live_in);
-            // println!("block {}: live_out: {:#?}", i, live_out);
+            println!("block {}: live_in: {:#?}", i, live_in);
+            println!("block {}: live_out: {:#?}", i, live_out);
             for live_set in [live_in, live_out] {
                 // Iterate over all pairs of variables in live_set, and add an edge between them.
                 for var1 in live_set.clone() {
@@ -246,8 +246,9 @@ impl SsaRegProgram {
                     // Then update our live_vars set. Remove anything defined by the instruction; add anything used by the instruction.
                     live_vars.remove(&inst_var);
                     live_vars.extend(inst.get_uses());
+                } else {
+                    live_vars.extend(inst.get_uses());
                 }
-                    // }
             }
         }
 
