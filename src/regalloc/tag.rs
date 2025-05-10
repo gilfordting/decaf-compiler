@@ -31,7 +31,7 @@ impl SsaRegVariable {
         // Will panic if the variable was not assigned to a register.
         SsaRegVariable {
             ssa_var: self.ssa_var.clone(),
-            dest_reg: Some(reg_map[&self.ssa_var]),
+            dest_reg: reg_map.get(&self.ssa_var).copied(),
         }
     }
 }

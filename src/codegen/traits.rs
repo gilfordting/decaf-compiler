@@ -24,17 +24,17 @@ pub trait AssembleGlobal {
 pub trait AssembleBlock {
     fn to_code_block(
         &self,
-        table: &mut StackManager,
+        table: StackManager,
         node_index: usize,
         method_entries: HashMap<String, usize>,
     ) -> (CodeBlock, StackManager, bool, Option<String>);
 }
 
 pub trait AssembleProgram {
-    fn gen_data_section(&self, table: &mut StackManager) -> DataSection;
+    fn gen_data_section(&self) -> (DataSection, StackManager);
     // returns the dropped methods
-    fn gen_code_section(&self, table: &mut StackManager) -> (CodeSection, Vec<String>);
-    fn to_program(&mut self) -> AssemblyProgram;
+    fn gen_code_section(&self, table: StackManager) -> (CodeSection, Vec<String>);
+    fn to_program(&self) -> AssemblyProgram;
 }
 
 // ToX86 operates on our codegen types; see generate.rs

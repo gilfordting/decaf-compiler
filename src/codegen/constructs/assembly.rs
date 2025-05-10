@@ -106,7 +106,7 @@ impl Assemble for SsaRegInstruction {
 impl AssembleBlock for SsaRegBasicBlock {
     fn to_code_block(
         &self,
-        table: &mut StackManager,
+        table: StackManager,
         node_index: usize,
         method_entries: HashMap<String, usize>,
     ) -> (CodeBlock, StackManager, bool, Option<String>) {
@@ -393,30 +393,31 @@ fn control_dropped_label(method_name: String) -> String {
 }
 
 impl AssembleProgram for SsaRegProgram {
-    fn gen_data_section(&self, table: &mut StackManager) -> DataSection {
+    fn gen_data_section(&self) -> (DataSection, StackManager) {
         let globals_block = self.graph[NodeIndex::new(self.globals_entry)].clone();
         let mut defs = Vec::new();
+        let mut stack_info = StackManager::new();
         for instruction in globals_block.instructions {
             defs.push(match instruction {
                 SsaRegInstruction::StringAssign { dest, value } => {
-                    DirectiveInst::from_string_assign(table, dest, value)
+                    DirectiveInst::from_string_assign(&mut stack_info, dest, value)
                 }
                 SsaRegInstruction::VariableDef(cfg_variable) => {
-                    DirectiveInst::from_variable_def(table, cfg_variable.ssa_var)
+                    DirectiveInst::from_variable_def(&mut stack_info, cfg_variable.ssa_var)
                 }
-                SsaRegInstruction::ArrayDef { arr, size } => DirectiveInst::from_array_def(table, arr, size),
+                SsaRegInstruction::ArrayDef { arr, size } => DirectiveInst::from_array_def(&mut stack_info, arr, size),
                 _ => panic!("Globals block had an instruction that was not string assignment, variable definition, or array definition"),
             })
         }
 
-        DataSection { defs }
+        (DataSection { defs }, stack_info)
     }
 
-    fn gen_code_section(&self, table: &mut StackManager) -> (CodeSection, Vec<String>) {
+    fn gen_code_section(&self, table: StackManager) -> (CodeSection, Vec<String>) {
         let mut blocks = Vec::new();
         let mut dropped_methods = Vec::new();
         // Print method names and traverse blocks in BFS order for each method
-        let mut process_blocks = |start_block_index: usize, table: &mut StackManager| {
+        let mut process_blocks = |start_block_index: usize, table: StackManager| {
             // BFS queue starting from method's entry block
             let table_clone = table.clone();
             let mut queue: Vec<(usize, StackManager)> = vec![(start_block_index, table_clone)];
@@ -431,7 +432,7 @@ impl AssembleProgram for SsaRegProgram {
                 // Get current block and process it
                 if let Some(block) = self.graph.node_weight(NodeIndex::new(current_index)) {
                     let (current_block, next_table, done, method_dropped) = block.to_code_block(
-                        &mut table.clone(),
+                        table.clone(),
                         current_index,
                         self.method_entries.clone(),
                     );
@@ -570,25 +571,24 @@ impl AssembleProgram for SsaRegProgram {
         };
 
         // Process main entry block
-        process_blocks(self.main_entry, table);
+        process_blocks(self.main_entry, table.clone());
 
         // Process other method entry blocks
         for start_block_index in self.method_entries.values() {
-            process_blocks(*start_block_index, table);
+            process_blocks(*start_block_index, table.clone());
         }
         (CodeSection { blocks }, dropped_methods)
     }
 
-    fn to_program(&mut self) -> AssemblyProgram {
+    fn to_program(&self) -> AssemblyProgram {
         // // First de-SSA the program
         // self.de_ssa();
 
         // // Generate visualization of program after de-SSA conversion
         // let _ = self.to_graphviz("de_ssa.dot");
 
-        let mut table = StackManager::new();
-        let data = self.gen_data_section(&mut table);
-        let (code_pre_methods, dropped_methods) = self.gen_code_section(&mut table);
+        let (data, table) = self.gen_data_section();
+        let (code_pre_methods, dropped_methods) = self.gen_code_section(table);
         if dropped_methods.is_empty() {
             return AssemblyProgram {
                 data,
