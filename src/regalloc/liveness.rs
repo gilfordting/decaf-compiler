@@ -226,6 +226,7 @@ impl SsaRegProgram {
         let mut result = HashMap::new();
 
         while let Some(block_idx) = worklist.pop_front() {
+            // println!("popping block {}", block_idx);
             let node_idx = NodeIndex::new(block_idx);
             let block = self.graph.node_weight(node_idx).unwrap();
             // Get successors, and their live in sets.
@@ -245,7 +246,8 @@ impl SsaRegProgram {
             let old_in = live_ins.get(&block_idx).unwrap().clone();
             let old_out = live_outs.get(&block_idx).unwrap().clone();
             // If one of them changed, update the live sets and add successors back to worklist.
-            if new_in != old_in || new_out != old_out {
+            if new_in != old_in || new_out != old_out || result.get(&block_idx).is_none() {
+                // println!("block {} changed", block_idx);
                 // Add successors back to worklist
                 for succ in successors {
                     worklist.push_back(succ);
@@ -256,7 +258,7 @@ impl SsaRegProgram {
             }
             // No change? Big win
         }
-
+        println!("result: {:#?}", result);
         result
     }
 }
