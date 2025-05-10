@@ -326,9 +326,7 @@ fn assemble_function_body_setup(
         "Deallocate the space that was used for argument values".to_string(),
     ));
     table.deallocate_latest();
-    instructions.push(Instruction::dealloc_stack_var_space(
-        ARGUMENT_REGISTERS.len(),
-    ));
+    instructions.push(Instruction::dealloc_stack_var_space(all_args.len()));
 
     instructions
 }
