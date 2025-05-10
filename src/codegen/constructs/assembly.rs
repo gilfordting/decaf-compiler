@@ -379,9 +379,9 @@ fn assemble_function_body_cleanup(
     instructions.push(Instruction::Comment(
         "restoring stack to base + offset from callee-saved".to_string(),
     ));
-    instructions.push(Instruction::make_mov(
-        InstOpValue::make_stack_base_variable(8 * CALLEE_SAVED_REGISTERS.len() as i32),
-        Location::make_rsp(),
+    instructions.push(Instruction::load_to_reg(
+        Location::make_stack_base_variable(-8 * CALLEE_SAVED_REGISTERS.len() as i32),
+        Register::make_rsp(),
     ));
 
     // stack pointer already stored in rbp, so no need to deallocate space
