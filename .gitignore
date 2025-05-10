@@ -13,6 +13,8 @@ regalloc_ir.dot
 /*.out
 /*.dcf
 debug.txt
+# worked on some peephole stuff but not including it uet
+src/peephole/
 
 # Ignore actual outputs of tests, as they differ from run to run and can easily be regenerated
 tests/scanner/public/actual/*

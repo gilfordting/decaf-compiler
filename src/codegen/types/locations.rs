@@ -161,7 +161,7 @@ impl StackManager {
     }
 
     pub fn has_var_binding(&self, var: SsaVariable) -> bool {
-        self.locations.contains_key(&var)
+        self.locations.contains_key(&var) || self.constant_vals.contains(&var)
     }
 
     pub fn is_string(&self, var: SsaVariable) -> bool {

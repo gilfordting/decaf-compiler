@@ -19,7 +19,7 @@ impl SsaRegVariable {
         if let Some(id) = self.dest_reg {
             return Location::make_register(id);
         }
-        panic!("Variable was not assigned a register, but reached a program point where it was not saved to the stack");
+        panic!("Variable {} was not assigned a register, but reached a program point where it was not saved to the stack", var);
 
         // table.get_num_var_location(self.ssa_var.clone())
     }

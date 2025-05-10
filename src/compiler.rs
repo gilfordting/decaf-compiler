@@ -237,7 +237,7 @@ impl Compiler {
     pub fn assemble(&self) -> Result<String, String> {
         match self.make_regalloc_ir() {
             Ok(ssa) => {
-                let mut ssa = ssa;
+                // let mut ssa = ssa;
                 let program = ssa.to_program();
                 Ok(program.to_x86())
             }
