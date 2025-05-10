@@ -94,10 +94,12 @@ fn arith_inst_sequence(
         instructions.push(Instruction::move_to_scratch1(right.clone()));
         // Use idiv, dividing %rax by scratch1
         instructions.push(Instruction::idivide(InstOpValue::make_scratch1()));
+        // If the dest location is clobbered by %rax or %rdx, we'll set it correctly here but then it will be overwritten by the call to idiv.
+        // So let's just move the result to a scratch register.
         // Take %rax for quotient and %rdx for remainder
         instructions.push(match op {
-            IrArithmeticOp::Divide => Instruction::take_quotient(dest_location.clone()),
-            IrArithmeticOp::Modulo => Instruction::take_remainder(dest_location.clone()),
+            IrArithmeticOp::Divide => Instruction::take_quotient(Location::make_scratch1()),
+            IrArithmeticOp::Modulo => Instruction::take_remainder(Location::make_scratch1()),
             _ => unreachable!(),
         });
         // If there was any clobbering, we need to take stuff off the stack.
@@ -111,6 +113,10 @@ fn arith_inst_sequence(
         instructions.push(Instruction::stack_pop(Location::make_rax()));
         table.deallocate_latest();
         table.deallocate_latest();
+        instructions.extend(Instruction::move_sequence(
+            InstOpValue::make_scratch1(),
+            dest_location,
+        ));
         return instructions;
     }
 
