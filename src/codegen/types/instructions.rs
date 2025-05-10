@@ -214,7 +214,7 @@ impl Instruction {
         let instructions = vec![
             Instruction::move_to_scratch1(source),
             // cmov{code} scratch1 into scratch2
-            Instruction::cond_register_transfer(code, REGALLOC_REGS[0], REGALLOC_REGS[1]),
+            Instruction::cond_register_transfer(code, SCRATCH_REGS[0], SCRATCH_REGS[1]),
             // jump to skip over scratch2 move, if opposite
             Instruction::make_cond_jump(code.opposite(), label_name.clone()),
             Instruction::make_mov(InstOpValue::make_scratch2(), dest.clone()),
@@ -243,7 +243,7 @@ impl Instruction {
         let instructions = vec![
             Instruction::move_to_scratch1(source),
             // cmovz scratch1 into scratch2
-            Instruction::cond_zero_register_transfer(REGALLOC_REGS[0], REGALLOC_REGS[1]),
+            Instruction::cond_zero_register_transfer(SCRATCH_REGS[0], SCRATCH_REGS[1]),
             // move scratch2 into destination only if condition flags are not equal. so do
             // je skip_write
             // move scratch2 into destination
@@ -266,7 +266,7 @@ impl Instruction {
         let instructions = vec![
             Instruction::move_to_scratch1(source),
             // cmovnz scratch1 into scratch2
-            Instruction::cond_not_zero_register_transfer(REGALLOC_REGS[0], REGALLOC_REGS[1]),
+            Instruction::cond_not_zero_register_transfer(SCRATCH_REGS[0], SCRATCH_REGS[1]),
             // move scratch2 into destination only if condition flags are not equal. so do
             // je skip_write
             // move scratch2 into destination
