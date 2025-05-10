@@ -172,6 +172,7 @@ pub fn assemble_method_call(
             instructions.push(Instruction::make_mov(InstOpValue::make_scratch3(), loc))
         }
     }
+    instructions.push(Instruction::Comment("done with method call".to_string()));
     instructions
 }
 

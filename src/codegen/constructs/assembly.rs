@@ -197,48 +197,6 @@ fn assemble_function_body_setup(
     instructions.extend(Instruction::pre_call_ritual());
     // This will realign the stack pointer, since `call` already made it an odd offset (by pushing return address)
 
-    // First, we allocate space for variables.
-    // Regular variables are allocated on the stack if they don't have a destination register.
-    let stack_vars: Vec<SsaVariable> = all_vars
-        .iter()
-        .filter(|var| var.dest_reg.is_none())
-        .map(|var| var.ssa_var.clone())
-        .collect();
-    table.allocate_vars(stack_vars.clone());
-
-    // Arrays are always allocated on the stack.
-    let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
-    for (arr, length) in arrays {
-        table.allocate_array(arr, length);
-    }
-
-    instructions.push(Instruction::Comment(
-        "Allocating space on the stack for variables and arrays".to_string(),
-    ));
-    let total_num_vars = stack_vars.len() + total_array_vars;
-    // In real assembly we just have one instruction.
-    instructions.push(Instruction::alloc_stack_var_space(total_num_vars));
-    // If there was an odd number of variables, we need to add a dummy, for stack alignment.
-    if total_num_vars % 2 == 1 {
-        instructions.push(Instruction::push_stack_dummy());
-        table.allocate_dummy_var();
-    }
-
-    // Save callee-saved registers
-    instructions.push(Instruction::Comment(
-        "saving callee-saved registers to the stack".to_string(),
-    ));
-    for id in CALLEE_SAVED_REGISTERS {
-        instructions.push(Instruction::stack_push_reg(id));
-    }
-    // Allocating space for callee-saved registers
-    table.allocate_pushed_vars(CALLEE_SAVED_REGISTERS.len());
-    // If there is an odd number of callee-saved registers, we need to push a dummy variable to maintain stack pointer alignment.
-    if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
-        instructions.push(Instruction::push_stack_dummy());
-        table.allocate_dummy_var();
-    }
-
     // ------ Allocating space on the stack for variables ------
     // We can have arguments, regular variables, and arrays.
     // Arguments come in the argument registers, and then the rest come from the top down in the stack.
@@ -329,6 +287,49 @@ fn assemble_function_body_setup(
     instructions.push(Instruction::dealloc_stack_var_space(
         ARGUMENT_REGISTERS.len(),
     ));
+
+    // Save callee-saved registers
+    instructions.push(Instruction::Comment(
+        "saving callee-saved registers to the stack".to_string(),
+    ));
+    for id in CALLEE_SAVED_REGISTERS {
+        instructions.push(Instruction::stack_push_reg(id));
+    }
+    // Allocating space for callee-saved registers
+    table.allocate_pushed_vars(CALLEE_SAVED_REGISTERS.len());
+    // If there is an odd number of callee-saved registers, we need to push a dummy variable to maintain stack pointer alignment.
+    if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+    }
+
+    // Only down here do we allocate space for variables and arrays, once all our arg registers have the right values.
+
+    // First, we allocate space for variables.
+    // Regular variables are allocated on the stack if they don't have a destination register.
+    let stack_vars: Vec<SsaVariable> = all_vars
+        .iter()
+        .filter(|var| var.dest_reg.is_none())
+        .map(|var| var.ssa_var.clone())
+        .collect();
+    table.allocate_vars(stack_vars.clone());
+
+    // Arrays are always allocated on the stack.
+    let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
+    for (arr, length) in arrays {
+        table.allocate_array(arr, length);
+    }
+    instructions.push(Instruction::Comment(
+        "Allocating space on the stack for variables and arrays".to_string(),
+    ));
+    let total_num_vars = stack_vars.len() + total_array_vars;
+    // In real assembly we just have one instruction.
+    instructions.push(Instruction::alloc_stack_var_space(total_num_vars));
+    // If there was an odd number of variables, we need to add a dummy, for stack alignment.
+    if total_num_vars % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+    }
 
     instructions
 }
