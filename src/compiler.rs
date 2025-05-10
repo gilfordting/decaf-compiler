@@ -169,7 +169,7 @@ impl Compiler {
         ssa.de_ssa();
         let _ = ssa.to_graphviz("de_ssa.dot");
         let mut de_ssa = ssa.to_reg_form();
-        de_ssa.remove_unused_vars();
+        // de_ssa.remove_unused_vars();
         let regalloc_ir = de_ssa.optimize();
         let _ = regalloc_ir.to_graphviz("regalloc_ir.dot");
         regalloc_ir
