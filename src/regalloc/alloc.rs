@@ -168,6 +168,9 @@ impl SsaRegProgram {
 
         // Use the best algorithm for now
         let coloring = color_rlf(&graph);
+        if coloring.is_empty() {
+            return (0, HashMap::new());
+        }
         let num_colors = coloring.iter().max().unwrap() + 1;
 
         let mut mapping = HashMap::new();
