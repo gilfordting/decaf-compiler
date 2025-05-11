@@ -1,0 +1,17 @@
+import printf;
+
+bool fail(bool b) {
+    printf("INCORRECT -- short-circuiting failed\n");
+    return b;
+}
+
+// Testing hierarchical short-circuiting
+
+void main() {
+    // First && should end short-circuiting on the first operand.
+    // Top-level || should evaluate the right side.
+    // Second || should also end short-circuiting on the first operand.
+    if ((false && fail(true)) || (false && fail(true))) {
+        printf("correct only if this is the only statement\n");
+    }
+}
