@@ -158,11 +158,16 @@ fn arith_inst_sequence(
     let left = left.to_inst_op_value(table);
     let right = right.to_inst_op_value(table);
 
+    // The arithmetic x86 instructions operate on `source` and `dest`, and change `dest` in-place.
+    // The only disallowed things are immediate and immediate, and memory and memory.
+    // Everything else is fair game.
+    // Version 2: move `left` into scratch1, and operate directly on scratch1.
+
     // Otherwise, we don't need to modify any locations beyond what was passed in.
     // Move the left operand into scratch1
     instructions.push(Instruction::move_to_scratch1(left.clone()));
     // Move the right operand into scratch2
-    instructions.push(Instruction::move_to_scratch2(right.clone()));
+    // instructions.push(Instruction::move_to_scratch2(right.clone()));
     // Perform the instruction on scratch1 and scratch2 -- result stored in scratch1
     instructions.push(Instruction::ArithOp {
         suffix: InstOpSize::QuadWord,
@@ -173,7 +178,7 @@ fn arith_inst_sequence(
                 IrArithmeticOp::Multiply => BinaryOp::Multiply,
                 _ => unreachable!(), // div and modulo already covered
             },
-            source: InstOpValue::make_scratch2(),
+            source: right,
             dest: Location::make_scratch1(),
         },
     });
