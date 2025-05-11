@@ -76,14 +76,11 @@ fn arith_inst_sequence(
                 }
             }
         }
-
-        let (dest_location, is_numeric) = dest.to_location(table);
-        assert!(is_numeric);
         let left = left.to_inst_op_value(table);
         let right = right.to_inst_op_value(table);
         instructions.push(Instruction::Comment(format!(
             "{} <- {} divop {}",
-            dest_location.to_x86(),
+            dest,
             left.to_x86(),
             right.to_x86(),
         )));
@@ -103,10 +100,6 @@ fn arith_inst_sequence(
             IrArithmeticOp::Modulo => Instruction::take_remainder(Location::make_scratch1()),
             _ => unreachable!(),
         });
-        instructions.extend(Instruction::move_sequence(
-            InstOpValue::make_scratch1(),
-            dest_location,
-        ));
         // If there was any clobbering, we need to take stuff off the stack.
         for _ in 0..num_pushes {
             table.deallocate_latest();
@@ -118,6 +111,14 @@ fn arith_inst_sequence(
         instructions.push(Instruction::stack_pop(Location::make_rax()));
         table.deallocate_latest();
         table.deallocate_latest();
+
+        // We calculate the dest location and move into it at the very end, after popping rax and rdx from the stack. This is because the destination location might be clobbered by rax or rdx.
+        let (dest_location, is_numeric) = dest.to_location(table);
+        assert!(is_numeric);
+        instructions.extend(Instruction::move_sequence(
+            InstOpValue::make_scratch1(),
+            dest_location,
+        ));
         return instructions;
     }
 
