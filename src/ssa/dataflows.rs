@@ -590,10 +590,10 @@ impl DataflowOptimizer {
                 }
             }
             block.instructions = new_instructions;
-            if let Some(conditional) = block.conditional.as_ref() {
+            if let Some((conditional, op)) = block.conditional.as_ref() {
                 let conditional_str = conditional.to_string();
                 if let Some(origin) = variable_origin.get(&conditional_str) {
-                    block.conditional = Some(origin.clone());
+                    block.conditional = Some((origin.clone(), op.clone()));
                 }
             }
         }
@@ -612,7 +612,7 @@ impl DataflowOptimizer {
                 }
             }
             // Add block conditionals to the worklist
-            if let Some(conditional) = &block.conditional {
+            if let Some((conditional, op)) = &block.conditional {
                 worklist.push(SsaValue::Variable(conditional.clone()));
             }
         }

@@ -12,7 +12,7 @@ use crate::{
             CfgIrValue, CfgIrVarOrigin, CfgIrVariable,
         },
     },
-    ir::types::{IrValue, IrVarType},
+    ir::types::{IrBinaryOperator, IrComparisonOp, IrValue, IrVarType},
 };
 
 use super::types::{
@@ -302,7 +302,7 @@ impl CfgBuilder {
             let (method_start_index, _) = self.methods.get(&block.method_name).unwrap();
             let is_method_entry_block = idx == method_start_index;
 
-            let mut conditional = None;
+            let mut conditional: Option<(CfgVariable, Option<IrComparisonOp>)> = None;
 
             // allocate/define arguments
             for inst in block.args.clone() {
@@ -322,6 +322,8 @@ impl CfgBuilder {
                     _ => panic!("found non-allocation instruction in `variable_allocations` field of CfgBlockProcessed"),
                 });
             }
+
+            let mut conditional_map = HashMap::new();
 
             // process instructions
             for inst in block.instructions.clone() {
@@ -347,8 +349,12 @@ impl CfgBuilder {
                     CfgIrInstruction::AllocateArgument(cfg_ir_allocate_argument) => {
                         instructions.push(cfg_ir_allocate_argument.convert())
                     }
-                    CfgIrInstruction::BinaryOp(cfg_ir_binary_op) => {
-                        instructions.push(cfg_ir_binary_op.convert())
+                    CfgIrInstruction::BinaryOp(binop) => {
+                        // Extract anything that could be used as the conditional branch variable
+                        if let IrBinaryOperator::Comparison(op) = binop.clone().op {
+                            conditional_map.insert(binop.dest.convert(), op.clone());
+                        }
+                        instructions.push(binop.clone().convert())
                     }
                     CfgIrInstruction::Cast(cfg_ir_cast) => instructions.push(cfg_ir_cast.convert()),
                     CfgIrInstruction::Import(_) => continue,
@@ -373,8 +379,14 @@ impl CfgBuilder {
                             (block.block_index, cfg_ir_jump_conditional.false_target),
                             CfgEdgeType::False,
                         );
-                        // TODO: figure out how to do this -- might need modification
-                        conditional = Some(cfg_ir_jump_conditional.variable.convert())
+                        let cond_var = cfg_ir_jump_conditional.variable.convert();
+                        // If this variable was set by a logical operator, mark it as such.
+                        if let Some(op) = conditional_map.get(&cond_var) {
+                            conditional = Some((cond_var, Some(op.clone())));
+                        } else {
+                            // Otherwise, we just mark it.
+                            conditional = Some((cond_var, None));
+                        }
                     }
 
                     CfgIrInstruction::ControlDroppedError(cfg_ir_control_dropped_error) => {

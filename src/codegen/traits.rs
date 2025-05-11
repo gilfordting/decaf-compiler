@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
-use crate::codegen::types::instructions::Instruction;
+use crate::{
+    codegen::types::instructions::Instruction, ir::types::IrComparisonOp,
+    regalloc::types::SsaRegVariable,
+};
 
 use super::types::{
     instructions::{DirectiveInst, InstOpSize},
@@ -14,6 +17,7 @@ pub trait Assemble {
         &self,
         table: &mut StackManager,
         method_entries: HashMap<String, usize>,
+        block_conditional: Option<(SsaRegVariable, Option<IrComparisonOp>)>,
     ) -> Vec<Instruction>;
 }
 

@@ -21,6 +21,7 @@ pub fn assemble_binop(
     op: IrBinaryOperator,
     left: SsaRegValue,
     right: SsaRegValue,
+    block_conditional: Option<(SsaRegVariable, Option<IrComparisonOp>)>,
 ) -> Vec<Instruction> {
     let mut instructions = vec![Instruction::Comment(format!(
         "binary operation result for variable {}",
@@ -30,7 +31,9 @@ pub fn assemble_binop(
     instructions.extend(match op.clone() {
         IrBinaryOperator::Arithmetic(op) => arith_inst_sequence(table, &op, dest, left, right),
         IrBinaryOperator::Logical(op) => logical_op_sequence(table, &op, dest, left, right),
-        IrBinaryOperator::Comparison(op) => compare_op_sequence(table, &op, dest, left, right),
+        IrBinaryOperator::Comparison(op) => {
+            compare_op_sequence(table, &op, dest, left, right, block_conditional)
+        }
     });
 
     instructions
@@ -259,6 +262,7 @@ fn compare_op_sequence(
     dest: SsaRegVariable,
     left: SsaRegValue,
     right: SsaRegValue,
+    block_conditional: Option<(SsaRegVariable, Option<IrComparisonOp>)>,
 ) -> Vec<Instruction> {
     let (dest_location, is_numeric) = dest.to_location(table);
     assert!(is_numeric);
@@ -266,41 +270,80 @@ fn compare_op_sequence(
     let right = right.to_inst_op_value(table);
 
     let mut instructions = Vec::new();
-    // Move left into scratch1, and right into scratch2.
-    instructions.push(Instruction::move_to_scratch1(left.clone()));
-    instructions.push(Instruction::move_to_scratch2(right.clone()));
-    // do cmp on S2 and S1
-    instructions.push(Instruction::cmp_scratch2_scratch1());
-
-    let code = match op {
-        IrComparisonOp::LessThan => CondCodeReq::Less,
-        IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
-        IrComparisonOp::GreaterThan => CondCodeReq::Greater,
-        IrComparisonOp::GreaterThanEqual => CondCodeReq::GreaterEqual,
-        IrComparisonOp::Equal => CondCodeReq::Equal,
-        IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
-    };
-
-    // Based on the comparison flags, cmov 1 into the dest location
-    instructions.extend(Instruction::cmov_sequence(
-        code,
-        InstOpValue::make_int_immediate(1),
-        dest_location.clone(),
-        unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
-    ));
-    unsafe {
-        COND_LABEL_COUNTER += 1;
+    // Do cmp directly on the operands.
+    // TODO: (memory, memory) and (immediate, immediate) is not allowed for compare instruction.
+    instructions.extend(match (left.clone(), right.clone()) {
+        (
+            InstOpValue::Writable(Location::Memory(_)),
+            InstOpValue::Writable(Location::Memory(_)),
+        )
+        | (InstOpValue::Constant(_), InstOpValue::Constant(_)) => {
+            // Need to move one into a scratch register first.
+            vec![
+                Instruction::make_mov(right, Location::make_scratch1()),
+                Instruction::compare(left, InstOpValue::make_scratch1()),
+            ]
+        }
+        _ => {
+            vec![Instruction::compare(left, right)]
+        }
+    });
+    if let Some((block_cond_var, cond_op)) = block_conditional {
+        // If the destination is the block conditional, we don't actually need to store a 0/1 value.
+        if block_cond_var == dest {
+            assert_eq!(cond_op, Some(op).cloned());
+            return instructions;
+        }
     }
-    // And again based on the comparison flags, cmov{opposite code} 0 into the dest location
-    instructions.extend(Instruction::cmov_sequence(
-        code.opposite(),
+    // Move 0 into scratch1, and 1 into scratch2.
+    instructions.push(Instruction::make_mov(
         InstOpValue::make_int_immediate(0),
-        dest_location.clone(),
-        unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
+        Location::make_scratch1(),
     ));
-    unsafe {
-        COND_LABEL_COUNTER += 1;
-    }
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_int_immediate(1),
+        Location::make_scratch2(),
+    ));
+    // Move scratch2 -> scratch1 if conditional flags are set.
+    instructions.push(Instruction::make_cmov(
+        op.to_cond_code(),
+        InstOpValue::make_scratch2(),
+        Location::make_scratch1(),
+    ));
+    // Move scratch1 to dest.
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_scratch1(),
+        dest_location,
+    ));
+
+    // // Move left into scratch1, and right into scratch2.
+    // instructions.push(Instruction::move_to_scratch1(left.clone()));
+    // instructions.push(Instruction::move_to_scratch2(right.clone()));
+    // // do cmp on S2 and S1
+    // instructions.push(Instruction::cmp_scratch2_scratch1());
+
+    // let code = op.to_cond_code();
+
+    // // Based on the comparison flags, cmov 1 into the dest location
+    // instructions.extend(Instruction::cmov_sequence(
+    //     code,
+    //     InstOpValue::make_int_immediate(1),
+    //     dest_location.clone(),
+    //     unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
+    // ));
+    // unsafe {
+    //     COND_LABEL_COUNTER += 1;
+    // }
+    // // And again based on the comparison flags, cmov{opposite code} 0 into the dest location
+    // instructions.extend(Instruction::cmov_sequence(
+    //     code.opposite(),
+    //     InstOpValue::make_int_immediate(0),
+    //     dest_location.clone(),
+    //     unsafe { format!("skip_write_{}", COND_LABEL_COUNTER) },
+    // ));
+    // unsafe {
+    //     COND_LABEL_COUNTER += 1;
+    // }
 
     instructions
 }

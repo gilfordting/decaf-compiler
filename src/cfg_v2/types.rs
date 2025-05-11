@@ -26,13 +26,13 @@ pub struct CfgBasicBlock {
     // method name won't exist for the global scope block or the exit block
     pub is_method_entry_block: bool,
     pub instructions: Vec<CfgInstruction>,
-    pub conditional: Option<CfgVariable>, // if exists, tells us which variable to check for branch
-                                          // Last instruction will contain branch info
-                                          // Distinction between:
-                                          // arguments
-                                          // definition of regular variables
-                                          // definition of arrays
-                                          // definition in program --> allocation in assembly
+    pub conditional: Option<(CfgVariable, Option<IrComparisonOp>)>, // if exists, tells us which variable to check for branch
+                                                                    // Last instruction will contain branch info
+                                                                    // Distinction between:
+                                                                    // arguments
+                                                                    // definition of regular variables
+                                                                    // definition of arrays
+                                                                    // definition in program --> allocation in assembly
 }
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]

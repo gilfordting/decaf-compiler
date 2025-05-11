@@ -7,7 +7,7 @@ use petgraph::graph::DiGraph;
 use crate::{
     cfg_v2::types::CfgEdgeType,
     codegen::types::registers::RegisterId,
-    ir::types::IrBinaryOperator,
+    ir::types::{IrBinaryOperator, IrComparisonOp},
     ssa::types::{CfgLiteral, SsaVariable},
 };
 
@@ -24,7 +24,7 @@ pub struct SsaRegBasicBlock {
     pub method_name: Option<String>,
     pub is_method_entry_block: bool,
     pub instructions: Vec<SsaRegInstruction>,
-    pub conditional: Option<SsaRegVariable>,
+    pub conditional: Option<(SsaRegVariable, Option<IrComparisonOp>)>,
 }
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]

@@ -131,8 +131,8 @@ impl SsaRegProgram {
         let mut new_prog = self.clone();
         for block in new_prog.graph.node_weights_mut() {
             // Tag the conditional if it exists
-            if let Some(cond) = &block.conditional {
-                block.conditional = Some(cond.tag_with_register(reg_map.clone()));
+            if let Some((cond, op)) = &block.conditional {
+                block.conditional = Some((cond.tag_with_register(reg_map.clone()), op.clone()));
             }
 
             // Tag all instructions

@@ -39,8 +39,13 @@ impl SsaProgram {
             }
 
             // Add jump condition if it exists
-            if let Some(condition_var) = block.conditional.clone() {
-                label.push_str(&format!("Branch on {}", condition_var));
+            if let Some((condition_var, op)) = block.conditional.clone() {
+                let source = if let Some(op) = op {
+                    op.to_string()
+                } else {
+                    "literal".to_string()
+                };
+                label.push_str(&format!("Branch on {}; from {}", condition_var, source));
                 label.push_str("\\n");
             }
 
@@ -147,14 +152,14 @@ impl std::fmt::Display for SsaVariable {
                 } else {
                     write!(f, "{}_{}.{}", name, self.id, self.sequence_number)
                 }
-            },
+            }
             CfgVarOrigin::Temp => {
                 if self.sequence_number == usize::MAX {
                     write!(f, "temp{}_temp", self.id)
                 } else {
                     write!(f, "temp{}.{}", self.id, self.sequence_number)
                 }
-            },
+            }
             CfgVarOrigin::String => {
                 assert_eq!(self.sequence_number, 0);
                 write!(f, "format_str_{}", self.id)

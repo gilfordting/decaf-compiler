@@ -46,8 +46,13 @@ impl ControlFlowGraph {
             }
 
             // Add jump condition if it exists
-            if let Some(condition_var) = block.conditional.clone() {
-                label.push_str(&format!("Branch on {}", condition_var));
+            if let Some((condition_var, op)) = block.conditional.clone() {
+                let source = if let Some(op) = op {
+                    op.to_string()
+                } else {
+                    "literal".to_string()
+                };
+                label.push_str(&format!("Branch on {}; from {}", condition_var, source));
                 label.push_str("\\n");
             }
 

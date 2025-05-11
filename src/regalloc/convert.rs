@@ -130,7 +130,10 @@ impl SsaBasicBlock {
                 .iter()
                 .map(|inst| inst.to_reg_form())
                 .collect(),
-            conditional: self.conditional.clone().map(|var| var.to_reg_form()),
+            conditional: self
+                .conditional
+                .clone()
+                .map(|(var, op)| (var.to_reg_form(), op)),
         }
     }
 }

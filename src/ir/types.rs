@@ -1,7 +1,7 @@
 use crate::ir::environment::*;
 
 // Symbol table entries for variables and methods
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Hash, Eq, PartialEq)]
 pub enum IrVarType {
     Int,
     Long,

@@ -216,12 +216,17 @@ impl SsaConstructor {
                 method_name: cfg_block.method_name.clone(),
                 is_method_entry_block: cfg_block.is_method_entry_block,
                 instructions: Vec::new(), // Will be populated with converted instructions
-                conditional: cfg_block.conditional.clone().map(|var| SsaVariable {
-                    origin: var.origin,
-                    id: var.id,
-                    sequence_number: 0, // Initial version, will be updated during renaming
-                    var_type: var.var_type,
-                    is_global: var.is_global,
+                conditional: cfg_block.conditional.clone().map(|(var, op)| {
+                    (
+                        SsaVariable {
+                            origin: var.origin,
+                            id: var.id,
+                            sequence_number: 0, // Initial version, will be updated during renaming
+                            var_type: var.var_type,
+                            is_global: var.is_global,
+                        },
+                        op,
+                    )
                 }),
             };
 
@@ -1058,7 +1063,7 @@ impl SsaConstructor {
         }
 
         // d. Update conditional variable's sequence number if it exists
-        if let Some(cond_var) = &mut ssa_program.graph[block_idx].conditional {
+        if let Some((cond_var, var)) = &mut ssa_program.graph[block_idx].conditional {
             if let Some(version_stack) = self.var_versions.get(&CfgVariable {
                 origin: cond_var.origin.clone(),
                 id: cond_var.id,

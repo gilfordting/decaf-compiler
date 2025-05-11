@@ -14,7 +14,8 @@ use crate::codegen::types::locations::{Location, StackManager};
 use crate::codegen::types::memory::MemoryLocation;
 use crate::codegen::types::program::{AssemblyProgram, CodeBlock, CodeSection, DataSection};
 use crate::codegen::types::registers::Register;
-use crate::regalloc::types::{SsaRegBasicBlock, SsaRegInstruction, SsaRegProgram};
+use crate::ir::types::IrComparisonOp;
+use crate::regalloc::types::{SsaRegBasicBlock, SsaRegInstruction, SsaRegProgram, SsaRegVariable};
 use crate::ssa::types::SsaVariable;
 
 use super::functions::{
@@ -40,6 +41,7 @@ impl Assemble for SsaRegInstruction {
         &self,
         table: &mut StackManager,
         method_entries: HashMap<String, usize>,
+        block_conditional: Option<(SsaRegVariable, Option<IrComparisonOp>)>,
     ) -> Vec<Instruction> {
         match self {
             SsaRegInstruction::Assign { dest, source } => {
@@ -68,7 +70,14 @@ impl Assemble for SsaRegInstruction {
                 op,
                 left,
                 right,
-            } => assemble_binop(table, dest.clone(), op.clone(), left.clone(), right.clone()),
+            } => assemble_binop(
+                table,
+                dest.clone(),
+                op.clone(),
+                left.clone(),
+                right.clone(),
+                block_conditional,
+            ),
             SsaRegInstruction::Cast { dest, source } => {
                 assemble_cast(table, dest.clone(), source.clone())
             }
@@ -129,7 +138,7 @@ impl AssembleBlock for SsaRegBasicBlock {
         // Now we iterate over all instructions and aggregate instructions!
         // TODO: handle exit and return
         instructions.push(Instruction::Comment(
-            "Main instructions in body of function".to_string(),
+            "Main instructions in block body".to_string(),
         ));
         let mut return_found = false;
         let mut return_val = None;
@@ -149,7 +158,11 @@ impl AssembleBlock for SsaRegBasicBlock {
                     control_drop_method = Some(method_name.clone())
                 }
                 _ => {
-                    instructions.extend(inst.to_inst_sequence(&mut table, method_entries.clone()));
+                    instructions.extend(inst.to_inst_sequence(
+                        &mut table,
+                        method_entries.clone(),
+                        self.conditional.clone(),
+                    ));
                 }
             }
         }
@@ -255,7 +268,7 @@ impl AssembleProgram for SsaRegProgram {
                     // No return encountered -- keep going
                     else if !done {
                         // If a conditional exists, we have two branches
-                        if let Some(var) = block.conditional.clone() {
+                        if let Some((var, source_op)) = block.conditional.clone() {
                             // Otherwise, we have only one outgoing edge
                             // Get the target of the single unconditional edge
                             let edges: Vec<petgraph::graph::EdgeReference<'_, CfgEdgeType>> = self
@@ -292,47 +305,58 @@ impl AssembleProgram for SsaRegProgram {
                                 .unwrap()
                                 .block_label(false_target);
 
-                            let mut cond_jmp_instructions = Vec::new();
+                            let mut instructions = Vec::new();
 
-                            // Load the condition variable into scratch1
-                            if let Some(id) = var.dest_reg {
-                                cond_jmp_instructions.push(Instruction::make_mov(
-                                    InstOpValue::make_register(id),
-                                    Location::make_scratch1(),
-                                ))
+                            // Assume that the comparison flags were set by the cmp instruction.
+                            // TODO: this probably breaks for bool literals. Like `cond` = true.
+                            // But those get directly set anyways?
+                            if let Some(source_op) = source_op {
+                                let cond_code = source_op.to_cond_code();
+                                instructions.push(Instruction::make_cond_jump(
+                                    cond_code,
+                                    true_label.clone(),
+                                ));
+                                instructions.push(Instruction::make_cond_jump(
+                                    cond_code.opposite(),
+                                    false_label.clone(),
+                                ));
                             } else {
-                                let loc = table.get_num_var_location(var.ssa_var);
-                                cond_jmp_instructions.push(Instruction::make_mov(
-                                    InstOpValue::make_location(loc),
-                                    Location::make_scratch1(),
-                                ))
+                                // No associated source op, so it's just a literal? We need to read the register.
+                                // Load the condition variable into scratch1
+                                if let Some(id) = var.dest_reg {
+                                    instructions.push(Instruction::make_mov(
+                                        InstOpValue::make_register(id),
+                                        Location::make_scratch1(),
+                                    ))
+                                } else {
+                                    let loc = table.get_num_var_location(var.ssa_var);
+                                    instructions.push(Instruction::make_mov(
+                                        InstOpValue::make_location(loc),
+                                        Location::make_scratch1(),
+                                    ))
+                                }
+
+                                // test scratch1, scratch1
+                                instructions.push(Instruction::test_scratch1());
+
+                                // jz false_label
+                                instructions.push(Instruction::Comment(format!(
+                                    "jump to block {}'s label, for false case",
+                                    false_target
+                                )));
+                                instructions
+                                    .push(Instruction::jump_if_zero(Label { name: false_label }));
+
+                                // jmp true_label
+                                instructions.push(Instruction::Comment(format!(
+                                    "jump to block {}'s label, for true case",
+                                    true_target
+                                )));
+                                instructions
+                                    .push(Instruction::jump_to_label(Label { name: true_label }));
                             }
-                            // let cond_var_loc = table.get_num_var_location(var.clone());
-                            // cond_jmp_instructions.push(Instruction::make_mov(
-                            //     InstOpValue::make_location(cond_var_loc),
-                            //     Location::make_rax(),
-                            // ));
 
-                            // test scratch1, scratch1
-                            cond_jmp_instructions.push(Instruction::test_scratch1());
-
-                            // jz false_label
-                            cond_jmp_instructions.push(Instruction::Comment(format!(
-                                "jump to block {}'s label, for false case",
-                                false_target
-                            )));
-                            cond_jmp_instructions
-                                .push(Instruction::jump_if_zero(Label { name: false_label }));
-
-                            // jmp true_label
-                            cond_jmp_instructions.push(Instruction::Comment(format!(
-                                "jump to block {}'s label, for true case",
-                                true_target
-                            )));
-                            cond_jmp_instructions
-                                .push(Instruction::jump_to_label(Label { name: true_label }));
-
-                            blocks.push(current_block.append_instructions(cond_jmp_instructions));
+                            blocks.push(current_block.append_instructions(instructions));
                         } else {
                             // Otherwise, we have only one outgoing edge
                             // Get the target of the single unconditional edge

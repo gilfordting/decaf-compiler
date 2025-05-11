@@ -1,4 +1,5 @@
 use crate::cfg_v2::types::*;
+use crate::ir::types::IrComparisonOp;
 use petgraph::graph::DiGraph;
 use std::collections::HashMap;
 
@@ -15,7 +16,7 @@ pub struct SsaBasicBlock {
     pub method_name: Option<String>,
     pub is_method_entry_block: bool,
     pub instructions: Vec<SsaInstruction>,
-    pub conditional: Option<SsaVariable>,
+    pub conditional: Option<(SsaVariable, Option<IrComparisonOp>)>,
 }
 
 // This type can represent many things, depending on CfgVarOrigin's variant.

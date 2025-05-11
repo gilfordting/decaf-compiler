@@ -2,7 +2,7 @@ use std::{fmt::Display, fs::File, io::Write, path::Path};
 
 use petgraph::visit::{EdgeRef, IntoNodeReferences};
 
-use crate::codegen::types::instructions::{self, Instruction};
+use crate::ir::types::IrComparisonOp;
 
 use super::types::{SsaRegInstruction, SsaRegProgram, SsaRegValue, SsaRegVariable};
 
@@ -154,8 +154,13 @@ impl SsaRegProgram {
             }
 
             // Add jump condition if it exists
-            if let Some(condition_var) = block.conditional.clone() {
-                label.push_str(&format!("Branch on {}", condition_var));
+            if let Some((condition_var, op)) = block.conditional.clone() {
+                let source = if let Some(op) = op {
+                    op.to_string()
+                } else {
+                    "literal".to_string()
+                };
+                label.push_str(&format!("Branch on {}; from {}", condition_var, source));
                 label.push_str("\\n");
             }
 
@@ -183,5 +188,18 @@ impl SsaRegProgram {
             .map_err(|e| format!("Failed to write to file: {}", e))?;
 
         Ok(())
+    }
+}
+
+impl std::fmt::Display for IrComparisonOp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            IrComparisonOp::LessThan => write!(f, "<"),
+            IrComparisonOp::LessThanEqual => write!(f, "<="),
+            IrComparisonOp::GreaterThan => write!(f, ">"),
+            IrComparisonOp::GreaterThanEqual => write!(f, ">="),
+            IrComparisonOp::Equal => write!(f, "=="),
+            IrComparisonOp::NotEqual => write!(f, "!="),
+        }
     }
 }

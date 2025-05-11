@@ -1,4 +1,5 @@
 use crate::codegen::types::registers::ARGUMENT_REGISTERS;
+use crate::ir::types::IrComparisonOp;
 use crate::regalloc::registers::SCRATCH_REGS;
 use crate::ssa::types::SsaVariable;
 
@@ -534,6 +535,14 @@ impl Instruction {
         }
     }
 
+    pub fn compare(source_2: InstOpValue, source_1: InstOpValue) -> Instruction {
+        Instruction::CompareTest {
+            op: ComparisonOp::Compare,
+            source_2,
+            source_1,
+        }
+    }
+
     pub fn load_to_reg(source: Location, reg: Register) -> Instruction {
         Instruction::ArithOp {
             suffix: InstOpSize::QuadWord,
@@ -763,6 +772,19 @@ pub enum CondCodeReq {
     NotAboveEqual, // suffix nae: do inst if not above or equal, unsigned (synonym with above)
     BelowEqual,   // suffix be: do inst if below or equal, unsigned
     NotAbove,     // suffix na: do inst if not above, unsigned (synonym with above)
+}
+
+impl IrComparisonOp {
+    pub fn to_cond_code(&self) -> CondCodeReq {
+        match self {
+            IrComparisonOp::LessThan => CondCodeReq::Less,
+            IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
+            IrComparisonOp::GreaterThan => CondCodeReq::Greater,
+            IrComparisonOp::GreaterThanEqual => CondCodeReq::GreaterEqual,
+            IrComparisonOp::Equal => CondCodeReq::Equal,
+            IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
+        }
+    }
 }
 
 impl CondCodeReq {

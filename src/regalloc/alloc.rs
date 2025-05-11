@@ -33,7 +33,7 @@ impl SsaRegBasicBlock {
         for inst in &self.instructions {
             all_vars.extend(inst.all_vars().iter().cloned());
         }
-        if let Some(var) = &self.conditional {
+        if let Some((var, _)) = &self.conditional {
             all_vars.insert(var.ssa_var.clone());
         }
         all_vars

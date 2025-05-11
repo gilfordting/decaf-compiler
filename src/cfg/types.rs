@@ -82,7 +82,7 @@ pub struct CfgIrArrayWrite {
     pub value: CfgIrValue,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
 pub enum CfgIrVarOrigin {
     Canonical(String),
     Temp,
@@ -90,7 +90,7 @@ pub enum CfgIrVarOrigin {
 }
 
 // done, impl
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Hash, Eq, PartialEq)]
 pub struct CfgIrVariable {
     pub origin: CfgIrVarOrigin,
     pub id: usize,

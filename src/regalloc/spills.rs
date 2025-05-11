@@ -106,7 +106,7 @@ impl SsaRegBasicBlock {
     fn updated_spill_costs(&self, succ_ins: Vec<SpillCostMap>) -> (SpillCostMap, SpillCostMap) {
         let spill_out = SpillCostMap::merge(succ_ins);
         let mut spill_in = spill_out.clone();
-        if let Some(var) = self.conditional.clone() {
+        if let Some((var, _)) = self.conditional.clone() {
             spill_in.increment_all();
             spill_in.zero_vars(HashSet::from_iter([var.ssa_var].iter().cloned()));
         }
@@ -307,7 +307,7 @@ impl SsaRegProgram {
             }
             let (_, spill_out) = spill_info.unwrap();
             let mut spill_costs = spill_out.clone();
-            if let Some(var) = block.conditional.clone() {
+            if let Some((var, _)) = block.conditional.clone() {
                 // counts as a use
                 spill_costs.increment_all();
                 spill_costs.zero_vars(HashSet::from_iter([var.ssa_var].iter().cloned()));
