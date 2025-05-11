@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use crate::{
     codegen::{
         traits::ToX86,
@@ -11,6 +9,7 @@ use crate::{
     },
     ir::types::*,
     regalloc::types::{SsaRegValue, SsaRegVariable},
+    ssa::types::SsaVariable,
 };
 
 // scuffed but works
@@ -50,32 +49,64 @@ fn arith_inst_sequence(
     // If we need to do division, logic is different!
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
         // Push rax and rdx to the stack -- do this *before* evaluating the locations and InstOpValues, because those could be on the stack
-        instructions.push(Instruction::stack_push(InstOpValue::make_rax()));
-        instructions.push(Instruction::stack_push(InstOpValue::make_rdx()));
-        table.allocate_dummy_var();
-        table.allocate_dummy_var();
-        let mut mapping = HashMap::new();
-        mapping.insert(RegisterId::Rax, InstOpValue::make_rax());
-        mapping.insert(RegisterId::Rdx, InstOpValue::make_rdx());
-        // If either of left or right are rax or rdx, we also push them to the stack.
-        let mut num_pushes = 0;
-        for val in [left.clone(), right.clone()] {
+        let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
             if let SsaRegValue::Variable(SsaRegVariable {
                 dest_reg: Some(reg_id),
                 ssa_var,
             }) = val
             {
-                if let Some(op_value) = mapping.get(&reg_id) {
-                    instructions.push(Instruction::Comment(format!(
-                        "{:?} was clobbered by {}, so we push it to the stack",
-                        reg_id, ssa_var
-                    )));
-                    instructions.push(Instruction::stack_push(op_value.clone()));
-                    table.allocate_var(ssa_var);
-                    num_pushes += 1;
+                if *reg_id == clobbered_id {
+                    Some(ssa_var.clone())
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        };
+        for clobbered_id in [RegisterId::Rax, RegisterId::Rdx] {
+            instructions.push(Instruction::stack_push(InstOpValue::make_register(
+                clobbered_id,
+            )));
+            let mut conflict = false;
+            for val in [left.clone(), right.clone()] {
+                if let Some(var) = is_clobbered(&val, clobbered_id) {
+                    table.allocate_var(var);
+                    conflict = true;
+                    break;
                 }
             }
+            if !conflict {
+                table.allocate_dummy_var();
+            }
         }
+
+        // instructions.push(Instruction::stack_push(InstOpValue::make_rax()));
+        // instructions.push(Instruction::stack_push(InstOpValue::make_rdx()));
+        // table.allocate_dummy_var();
+        // table.allocate_dummy_var();
+        // let mut mapping = HashMap::new();
+        // mapping.insert(RegisterId::Rax, InstOpValue::make_rax());
+        // mapping.insert(RegisterId::Rdx, InstOpValue::make_rdx());
+        // // If either of left or right are rax or rdx, we also push them to the stack.
+        // let mut num_pushes = 0;
+        // for val in [left.clone(), right.clone()] {
+        //     if let SsaRegValue::Variable(SsaRegVariable {
+        //         dest_reg: Some(reg_id),
+        //         ssa_var,
+        //     }) = val
+        //     {
+        //         if let Some(op_value) = mapping.get(&reg_id) {
+        //             instructions.push(Instruction::Comment(format!(
+        //                 "{:?} was clobbered by {}, so we push it to the stack",
+        //                 reg_id, ssa_var
+        //             )));
+        //             instructions.push(Instruction::stack_push(op_value.clone()));
+        //             table.allocate_var(ssa_var);
+        //             num_pushes += 1;
+        //         }
+        //     }
+        // }
         let left = left.to_inst_op_value(table);
         let right = right.to_inst_op_value(table);
         instructions.push(Instruction::Comment(format!(
@@ -101,10 +132,10 @@ fn arith_inst_sequence(
             _ => unreachable!(),
         });
         // If there was any clobbering, we need to take stuff off the stack.
-        for _ in 0..num_pushes {
-            table.deallocate_latest();
-        }
-        instructions.push(Instruction::dealloc_stack_var_space(num_pushes));
+        // for _ in 0..num_pushes {
+        //     table.deallocate_latest();
+        // }
+        // instructions.push(Instruction::dealloc_stack_var_space(num_pushes));
 
         // Pop rax and rdx from the stack -- reverse order!
         instructions.push(Instruction::stack_pop(Location::make_rdx()));
