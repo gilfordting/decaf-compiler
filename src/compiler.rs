@@ -168,12 +168,12 @@ impl Compiler {
 
     fn unoptimized_ssa_to_regalloc_ir(&self, ssa: SsaProgram) -> SsaRegProgram {
         let mut ssa = ssa.clone();
-        ssa.de_ssa();
         let _ = ssa.to_graphviz("de_ssa.dot");
         let mut optimizer = DataflowOptimizer::new(ssa);
-        let optimized_de_ssa = optimizer.optimize();
-        let _ = optimized_de_ssa.to_graphviz("dataflow_de_ssa.dot");
-        let de_ssa = optimized_de_ssa.to_reg_form();
+        let mut optimized_ssa = optimizer.optimize();
+        let _ = optimized_ssa.to_graphviz("dataflow_de_ssa.dot");
+        optimized_ssa.de_ssa();
+        let de_ssa = optimized_ssa.to_reg_form();
         // de_ssa.remove_unused_vars();
         let regalloc_ir = de_ssa.allocate_registers();
         let _ = regalloc_ir.to_graphviz("regalloc_ir.dot");
