@@ -297,13 +297,15 @@ fn compare_op_sequence(
             vec![Instruction::compare(right, left)]
         }
     });
-    if let Some((block_cond_var, cond_op)) = block_conditional {
-        // If the destination is the block conditional, we don't actually need to store a 0/1 value.
-        if block_cond_var == dest {
-            assert_eq!(cond_op, Some(op).cloned());
-            return instructions;
-        }
-    }
+    // CSE means the same comparison op could be used in multiple places.
+    // So we can't avoid storing the result.
+    // if let Some((block_cond_var, cond_op)) = block_conditional {
+
+    //     if block_cond_var == dest {
+    //         assert_eq!(cond_op, Some(op).cloned());
+    //         return instructions;
+    //     }
+    // }
     // Move 0 into scratch1, and 1 into scratch2.
     instructions.push(Instruction::make_mov(
         InstOpValue::make_int_immediate(0),

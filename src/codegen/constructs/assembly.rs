@@ -310,49 +310,49 @@ impl AssembleProgram for SsaRegProgram {
                             // Assume that the comparison flags were set by the cmp instruction.
                             // TODO: this probably breaks for bool literals. Like `cond` = true.
                             // But those get directly set anyways?
-                            if let Some(source_op) = source_op {
-                                let cond_code = source_op.to_cond_code();
-                                instructions.push(Instruction::make_cond_jump(
-                                    cond_code,
-                                    true_label.clone(),
-                                ));
-                                instructions
-                                    .push(Instruction::jump_to_label(Label { name: false_label }));
+                            // if let Some(source_op) = source_op {
+                            //     let cond_code = source_op.to_cond_code();
+                            //     instructions.push(Instruction::make_cond_jump(
+                            //         cond_code,
+                            //         true_label.clone(),
+                            //     ));
+                            //     instructions
+                            //         .push(Instruction::jump_to_label(Label { name: false_label }));
+                            // } else {
+                            // No associated source op, so it's just a literal? We need to read the register.
+                            // Load the condition variable into scratch1
+                            if let Some(id) = var.dest_reg {
+                                instructions.push(Instruction::make_mov(
+                                    InstOpValue::make_register(id),
+                                    Location::make_scratch1(),
+                                ))
                             } else {
-                                // No associated source op, so it's just a literal? We need to read the register.
-                                // Load the condition variable into scratch1
-                                if let Some(id) = var.dest_reg {
-                                    instructions.push(Instruction::make_mov(
-                                        InstOpValue::make_register(id),
-                                        Location::make_scratch1(),
-                                    ))
-                                } else {
-                                    let loc = table.get_num_var_location(var.ssa_var);
-                                    instructions.push(Instruction::make_mov(
-                                        InstOpValue::make_location(loc),
-                                        Location::make_scratch1(),
-                                    ))
-                                }
-
-                                // test scratch1, scratch1
-                                instructions.push(Instruction::test_scratch1());
-
-                                // jz false_label
-                                instructions.push(Instruction::Comment(format!(
-                                    "jump to block {}'s label, for false case",
-                                    false_target
-                                )));
-                                instructions
-                                    .push(Instruction::jump_if_zero(Label { name: false_label }));
-
-                                // jmp true_label
-                                instructions.push(Instruction::Comment(format!(
-                                    "jump to block {}'s label, for true case",
-                                    true_target
-                                )));
-                                instructions
-                                    .push(Instruction::jump_to_label(Label { name: true_label }));
+                                let loc = table.get_num_var_location(var.ssa_var);
+                                instructions.push(Instruction::make_mov(
+                                    InstOpValue::make_location(loc),
+                                    Location::make_scratch1(),
+                                ))
                             }
+
+                            // test scratch1, scratch1
+                            instructions.push(Instruction::test_scratch1());
+
+                            // jz false_label
+                            instructions.push(Instruction::Comment(format!(
+                                "jump to block {}'s label, for false case",
+                                false_target
+                            )));
+                            instructions
+                                .push(Instruction::jump_if_zero(Label { name: false_label }));
+
+                            // jmp true_label
+                            instructions.push(Instruction::Comment(format!(
+                                "jump to block {}'s label, for true case",
+                                true_target
+                            )));
+                            instructions
+                                .push(Instruction::jump_to_label(Label { name: true_label }));
+                            // }
 
                             blocks.push(current_block.append_instructions(instructions));
                         } else {
