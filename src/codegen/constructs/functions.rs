@@ -489,18 +489,31 @@ pub fn caller_shuffle_sequence(arg_sources: Vec<InstOpValue>) -> (Vec<Instructio
 
     // register-to-register moves
     let mut moves = Vec::new();
+    let mut post_shuffle_moves = Vec::new();
     // register -> register moves
     // create an edge in the graph
-    for (source, loc) in arg_sources
+    for (dest, loc) in arg_sources
         .iter()
         .take(ARGUMENT_REGISTERS.len())
         .enumerate()
     {
         if let InstOpValue::Writable(Location::Register(register)) = loc {
-            moves.push((source, register.arg_index().unwrap()));
+            // If this register's value source clobbers a argument register, we have to run the algorithm on it.
+            if let Some(source) = register.arg_index() {
+                moves.push((source, dest));
+            } else {
+                // Otherwise, we can just move it directly after the shuffle.
+                post_shuffle_moves.push(Instruction::move_to_arg_reg(
+                    register.to_location().to_inst_op_value(),
+                    dest,
+                ));
+            }
         }
     }
+
+    // If the register's value DID not clobber an argument register, we can just move it directly after this.
     instructions.extend(parallelize_moves(moves));
+    instructions.extend(post_shuffle_moves);
 
     // last is memory-to-register -- and immediate-to-register
     // anything but register
