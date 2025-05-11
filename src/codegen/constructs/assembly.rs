@@ -241,162 +241,192 @@ impl AssembleProgram for SsaRegProgram {
         let mut process_blocks = |start_block_index: usize, table: StackManager| {
             // BFS queue starting from method's entry block
             let table_clone = table.clone();
-            let mut queue: Vec<(usize, StackManager)> = vec![(start_block_index, table_clone)];
+            let mut dfs_stack: Vec<(usize, StackManager)> = vec![(start_block_index, table_clone)];
             let mut visited = HashSet::new();
 
-            while let Some((current_index, table)) = queue.pop() {
+            while let Some((current_index, table)) = dfs_stack.pop() {
                 // Skip if already visited or if it's the exit block
                 if !visited.insert(current_index) || current_index == 0 {
                     continue;
                 }
 
                 // Get current block and process it
-                if let Some(block) = self.graph.node_weight(NodeIndex::new(current_index)) {
-                    let (current_block, next_table, done, method_dropped) = block.to_code_block(
-                        table.clone(),
-                        current_index,
-                        self.method_entries.clone(),
-                    );
-                    if let Some(method_name) = method_dropped {
-                        dropped_methods.push(method_name.clone());
-                        blocks.push(current_block.append_instructions(vec![
-                            Instruction::jump_to_label(Label {
-                                name: control_dropped_label(method_name),
-                            }),
-                        ]));
-                    }
-                    // No return encountered -- keep going
-                    else if !done {
-                        // If a conditional exists, we have two branches
-                        if let Some((var, source_op)) = block.conditional.clone() {
-                            // Otherwise, we have only one outgoing edge
-                            // Get the target of the single unconditional edge
-                            let edges: Vec<petgraph::graph::EdgeReference<'_, CfgEdgeType>> = self
-                                .graph
-                                .edges_directed(
-                                    NodeIndex::new(current_index),
-                                    petgraph::Direction::Outgoing,
-                                )
-                                .collect();
-                            assert_eq!(edges.len(), 2);
-                            let (true_target, false_target) = match edges[0].weight() {
-                                CfgEdgeType::True => {
-                                    assert!(matches!(edges[1].weight(), CfgEdgeType::False));
-                                    (edges[0].target().index(), edges[1].target().index())
-                                }
-                                CfgEdgeType::False => {
-                                    assert!(matches!(edges[1].weight(), CfgEdgeType::True));
-                                    (edges[1].target().index(), edges[0].target().index())
-                                }
-                                CfgEdgeType::Unconditional => {
-                                    panic!("unconditional edge attached to block with conditional branch")
-                                }
-                            };
-
-                            let true_label = self
-                                .graph
-                                .node_weight(NodeIndex::new(true_target))
-                                .unwrap()
-                                .block_label(true_target);
-
-                            let false_label = self
-                                .graph
-                                .node_weight(NodeIndex::new(false_target))
-                                .unwrap()
-                                .block_label(false_target);
-
-                            let mut instructions = Vec::new();
-
-                            // Assume that the comparison flags were set by the cmp instruction.
-                            // TODO: this probably breaks for bool literals. Like `cond` = true.
-                            // But those get directly set anyways?
-                            // if let Some(source_op) = source_op {
-                            //     let cond_code = source_op.to_cond_code();
-                            //     instructions.push(Instruction::make_cond_jump(
-                            //         cond_code,
-                            //         true_label.clone(),
-                            //     ));
-                            //     instructions
-                            //         .push(Instruction::jump_to_label(Label { name: false_label }));
-                            // } else {
-                            // No associated source op, so it's just a literal? We need to read the register.
-                            // Load the condition variable into scratch1
-                            if let Some(id) = var.dest_reg {
-                                instructions.push(Instruction::make_mov(
-                                    InstOpValue::make_register(id),
-                                    Location::make_scratch1(),
-                                ))
-                            } else {
-                                let loc = table.get_num_var_location(var.ssa_var);
-                                instructions.push(Instruction::make_mov(
-                                    InstOpValue::make_location(loc),
-                                    Location::make_scratch1(),
-                                ))
+                let block = self
+                    .graph
+                    .node_weight(NodeIndex::new(current_index))
+                    .unwrap();
+                let (current_block, next_table, done, method_dropped) =
+                    block.to_code_block(table.clone(), current_index, self.method_entries.clone());
+                if let Some(method_name) = method_dropped {
+                    dropped_methods.push(method_name.clone());
+                    blocks.push(current_block.append_instructions(vec![
+                        Instruction::jump_to_label(Label {
+                            name: control_dropped_label(method_name),
+                        }),
+                    ]));
+                }
+                // No return encountered -- keep going
+                else if !done {
+                    // If a conditional exists, we have two branches
+                    if let Some((var, _)) = block.conditional.clone() {
+                        // Otherwise, we have only one outgoing edge
+                        // Get the target of the single unconditional edge
+                        let edges: Vec<petgraph::graph::EdgeReference<'_, CfgEdgeType>> = self
+                            .graph
+                            .edges_directed(
+                                NodeIndex::new(current_index),
+                                petgraph::Direction::Outgoing,
+                            )
+                            .collect();
+                        assert_eq!(edges.len(), 2);
+                        let (true_target, false_target) = match edges[0].weight() {
+                            CfgEdgeType::True => {
+                                assert!(matches!(edges[1].weight(), CfgEdgeType::False));
+                                (edges[0].target().index(), edges[1].target().index())
                             }
-
-                            // test scratch1, scratch1
-                            instructions.push(Instruction::test_scratch1());
-
-                            // jz false_label
-                            instructions.push(Instruction::Comment(format!(
-                                "jump to block {}'s label, for false case",
-                                false_target
-                            )));
-                            instructions
-                                .push(Instruction::jump_if_zero(Label { name: false_label }));
-
-                            // jmp true_label
-                            instructions.push(Instruction::Comment(format!(
-                                "jump to block {}'s label, for true case",
-                                true_target
-                            )));
-                            instructions
-                                .push(Instruction::jump_to_label(Label { name: true_label }));
-                            // }
-
-                            blocks.push(current_block.append_instructions(instructions));
-                        } else {
-                            // Otherwise, we have only one outgoing edge
-                            // Get the target of the single unconditional edge
-                            let edges: Vec<petgraph::graph::EdgeReference<'_, CfgEdgeType>> = self
-                                .graph
-                                .edges_directed(
-                                    NodeIndex::new(current_index),
-                                    petgraph::Direction::Outgoing,
+                            CfgEdgeType::False => {
+                                assert!(matches!(edges[1].weight(), CfgEdgeType::True));
+                                (edges[1].target().index(), edges[0].target().index())
+                            }
+                            CfgEdgeType::Unconditional => {
+                                panic!(
+                                    "unconditional edge attached to block with conditional branch"
                                 )
-                                .collect();
-                            assert_eq!(edges.len(), 1);
-                            let edge_ref = edges[0];
-                            assert_eq!(*edge_ref.weight(), CfgEdgeType::Unconditional);
+                            }
+                        };
 
-                            let mut jmp_instructions = Vec::new();
-                            let target_index = edge_ref.target().index();
+                        // let true_label = self
+                        //     .graph
+                        //     .node_weight(NodeIndex::new(true_target))
+                        //     .unwrap()
+                        //     .block_label(true_target);
 
+                        let false_label = self
+                            .graph
+                            .node_weight(NodeIndex::new(false_target))
+                            .unwrap()
+                            .block_label(false_target);
+
+                        let mut instructions = Vec::new();
+
+                        // Assume that the comparison flags were set by the cmp instruction.
+                        // TODO: this probably breaks for bool literals. Like `cond` = true.
+                        // But those get directly set anyways?
+                        // if let Some(source_op) = source_op {
+                        //     let cond_code = source_op.to_cond_code();
+                        //     instructions.push(Instruction::make_cond_jump(
+                        //         cond_code,
+                        //         true_label.clone(),
+                        //     ));
+                        //     instructions
+                        //         .push(Instruction::jump_to_label(Label { name: false_label }));
+                        // } else {
+                        // No associated source op, so it's just a literal? We need to read the register.
+                        // Load the condition variable into scratch1
+                        if let Some(id) = var.dest_reg {
+                            instructions.push(Instruction::make_mov(
+                                InstOpValue::make_register(id),
+                                Location::make_scratch1(),
+                            ))
+                        } else {
+                            let loc = table.get_num_var_location(var.ssa_var);
+                            instructions.push(Instruction::make_mov(
+                                InstOpValue::make_location(loc),
+                                Location::make_scratch1(),
+                            ))
+                        }
+
+                        // test scratch1, scratch1
+                        instructions.push(Instruction::test_scratch1());
+
+                        // jz false_label
+                        instructions.push(Instruction::Comment(format!(
+                            "jump to block {}'s label, for false case",
+                            false_target
+                        )));
+                        instructions.push(Instruction::jump_if_zero(Label { name: false_label }));
+
+                        // jmp true_label
+                        instructions.push(Instruction::Comment(format!(
+                            "Fallthrough to {}'s label, for true case",
+                            true_target
+                        )));
+                        // instructions.push(Instruction::jump_to_label(Label { name: true_label }));
+                        // }
+
+                        blocks.push(current_block.append_instructions(instructions));
+                    } else {
+                        // Otherwise, we have only one outgoing edge
+                        // Get the target of the single unconditional edge
+                        let edges: Vec<petgraph::graph::EdgeReference<'_, CfgEdgeType>> = self
+                            .graph
+                            .edges_directed(
+                                NodeIndex::new(current_index),
+                                petgraph::Direction::Outgoing,
+                            )
+                            .collect();
+                        assert_eq!(edges.len(), 1);
+                        let edge_ref = edges[0];
+                        assert_eq!(*edge_ref.weight(), CfgEdgeType::Unconditional);
+
+                        let mut jmp_instructions = Vec::new();
+                        let target_index = edge_ref.target().index();
+
+                        // Back edge? Needs explicit jump.
+                        if visited.contains(&target_index) {
                             let label = self
                                 .graph
                                 .node_weight(edge_ref.target())
                                 .unwrap()
                                 .block_label(target_index);
-
-                            jmp_instructions.push(Instruction::Comment(format!(
-                                "jump to block {}'s label",
-                                target_index
-                            )));
-
-                            // just jump straight to label
                             jmp_instructions
                                 .push(Instruction::jump_to_label(Label { name: label }));
-
-                            blocks.push(current_block.append_instructions(jmp_instructions));
+                        } else {
+                            jmp_instructions.push(Instruction::Comment(format!(
+                                "Fallthrough to block {}'s label",
+                                target_index
+                            )));
                         }
-                    } else {
-                        blocks.push(current_block);
+
+                        // just jump straight to label
+                        // jmp_instructions.push(Instruction::jump_to_label(Label { name: label }));
+
+                        blocks.push(current_block.append_instructions(jmp_instructions));
                     }
-                    // Add next blocks to queue if they exist
-                    for neighbor in self.graph.neighbors(NodeIndex::new(current_index)) {
-                        queue.push((neighbor.index(), next_table.clone()))
-                    }
+                } else {
+                    blocks.push(current_block);
                 }
+                // Add next blocks to queue if they exist
+                // this is copied from prev section, not super proud of this
+                let edges: Vec<petgraph::graph::EdgeReference<'_, CfgEdgeType>> = self
+                    .graph
+                    .edges_directed(NodeIndex::new(current_index), petgraph::Direction::Outgoing)
+                    .collect();
+                if block.conditional.is_some() {
+                    assert_eq!(edges.len(), 2);
+                    let (true_target, false_target) = match edges[0].weight() {
+                        CfgEdgeType::True => {
+                            assert!(matches!(edges[1].weight(), CfgEdgeType::False));
+                            (edges[0].target().index(), edges[1].target().index())
+                        }
+                        CfgEdgeType::False => {
+                            assert!(matches!(edges[1].weight(), CfgEdgeType::True));
+                            (edges[1].target().index(), edges[0].target().index())
+                        }
+                        CfgEdgeType::Unconditional => {
+                            panic!("unconditional edge attached to block with conditional branch")
+                        }
+                    };
+                    dfs_stack.push((false_target, next_table.clone()));
+                    dfs_stack.push((true_target, next_table.clone()));
+                } else if edges.len() == 1 {
+                    let edge_ref = edges[0];
+                    assert_eq!(*edge_ref.weight(), CfgEdgeType::Unconditional);
+                    dfs_stack.push((edge_ref.target().index(), next_table.clone()));
+                }
+                // for neighbor in self.graph.neighbors(NodeIndex::new(current_index)) {
+                //     queue.push((neighbor.index(), next_table.clone()))
+                // }
             }
         };
 
