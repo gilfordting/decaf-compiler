@@ -33,6 +33,9 @@ impl SsaRegBasicBlock {
         for inst in &self.instructions {
             all_vars.extend(inst.all_vars().iter().cloned());
         }
+        if let Some(var) = &self.conditional {
+            all_vars.insert(var.ssa_var.clone());
+        }
         all_vars
     }
 }
@@ -202,6 +205,7 @@ impl SsaRegProgram {
             for live_set in [live_in, live_out] {
                 // Iterate over all pairs of variables in live_set, and add an edge between them.
                 for var1 in live_set.clone() {
+                    println!("var1 = {}", var1);
                     let idx1 = var_to_idx.get(&var1).unwrap();
                     for var2 in live_set.clone() {
                         let idx2 = var_to_idx.get(&var2).unwrap();
