@@ -1365,6 +1365,8 @@ impl CfgBuilder {
 
         // construct blocks for the short circuiting
         // call build_short_circuit_cfg thing
+        // Print out the condition for debugging
+        println!("Building short circuit for condition: {:?}", if_else.condition);
         let _ =
             self.build_short_circuit_cfg(&if_else.condition, header_index, true_index, false_index);
         // recursively build cfg for true block
@@ -1518,7 +1520,6 @@ impl CfgBuilder {
         blocks: &mut Vec<(usize, CfgBlock)>,
     ) -> Result<(), String> {
         let mut current_block = CfgBlock::new();
-
         match boolean_expression {
             IrExpression::BinaryOp {
                 op,
@@ -1531,49 +1532,18 @@ impl CfgBuilder {
                         match logical_op {
                             IrLogicalOp::And => {
                                 // Create block for right expression
+                                println!("Building short circuit for AND");
                                 let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-
-                                // Left expression result
-                                // let temp_var = CfgIrVariable {
-                                //     name: format!("t{}", self.next_temp_id),
-                                //     var_type: resolved_type.clone(),
-                                // };
-                                let temp_var = CfgIrVariable {
-                                    origin: CfgIrVarOrigin::Temp,
-                                    id: self.next_temp_id,
-                                    var_type: resolved_type.clone(),
-                                    is_global: false,
-                                };
-                                self.next_temp_id += 1;
-                                current_block
-                                    .instructions
-                                    .push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
-                                        variable: temp_var.clone(),
-                                        var_type: resolved_type.clone(),
-                                    }));
-
+                                self.blocks.insert(right_expr_index, CfgBlock::new());
                                 // Evaluate left expression
-                                current_block.instructions.extend(
-                                    self.compute_instructions_for_expression(
-                                        &left,
-                                        temp_var.clone(),
-                                    )?,
-                                );
-
-                                // Add conditional jump
-                                current_block.next_true_block_index = right_expr_index;
-                                current_block.next_false_block_index = Some(false_index);
-                                current_block
-                                    .instructions
-                                    .push(CfgIrInstruction::JumpConditional(
-                                        CfgIrJumpConditional {
-                                            variable: temp_var,
-                                            true_target: right_expr_index,
-                                            false_target: false_index,
-                                        },
-                                    ));
-                                blocks.push((current_index, current_block));
-
+                                // bro this is not done recursively lmao
+                                self.plan_short_circuit_blocks(
+                                    left,
+                                    current_index,
+                                    right_expr_index,
+                                    false_index,
+                                    blocks,
+                                )?;
                                 // Plan right expression block
                                 self.plan_short_circuit_blocks(
                                     right,
@@ -1586,49 +1556,18 @@ impl CfgBuilder {
                             IrLogicalOp::Or => {
                                 // Create block for right expression
                                 let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-                                self.next_temp_id += 1;
+                                self.blocks.insert(right_expr_index, CfgBlock::new());
+                                // For logical OR, if left is true, we short-circuit to true_index
+                                // If left is false, we evaluate the right expression
+                                println!("Logical OR: true_index={}, right_expr_index={}", true_index, right_expr_index);
 
-                                // Left expression result
-                                // let temp_var = CfgIrVariable {
-                                //     name: format!("t{}", self.next_temp_id),
-                                //     var_type: resolved_type.clone(),
-                                // };
-                                let temp_var = CfgIrVariable {
-                                    origin: CfgIrVarOrigin::Temp,
-                                    id: self.next_temp_id,
-                                    var_type: resolved_type.clone(),
-                                    is_global: false,
-                                };
-                                self.next_temp_id += 1;
-                                current_block
-                                    .instructions
-                                    .push(CfgIrInstruction::AllocVariable(CfgIrAllocVariable {
-                                        variable: temp_var.clone(),
-                                        var_type: resolved_type.clone(),
-                                    }));
-
-                                // Evaluate left expression
-                                current_block.instructions.extend(
-                                    self.compute_instructions_for_expression(
-                                        left,
-                                        temp_var.clone(),
-                                    )?,
-                                );
-
-                                // Add conditional jump
-                                current_block.next_true_block_index = true_index;
-                                current_block.next_false_block_index = Some(right_expr_index);
-                                current_block
-                                    .instructions
-                                    .push(CfgIrInstruction::JumpConditional(
-                                        CfgIrJumpConditional {
-                                            variable: temp_var,
-                                            true_target: true_index,
-                                            false_target: right_expr_index,
-                                        },
-                                    ));
-                                blocks.push((current_index, current_block));
-
+                                self.plan_short_circuit_blocks(
+                                    left,
+                                    current_index,
+                                    true_index,
+                                    right_expr_index,
+                                    blocks,
+                                )?;
                                 // Plan right expression block
                                 self.plan_short_circuit_blocks(
                                     right,
@@ -1676,7 +1615,8 @@ impl CfgBuilder {
 
                         current_block.next_true_block_index = true_index;
                         current_block.next_false_block_index = Some(false_index);
-                        blocks.push((current_index, current_block));
+                        // blocks.push((current_index, current_block));
+                        self.blocks.insert(current_index, current_block);
                     }
                 }
             }
@@ -1732,7 +1672,8 @@ impl CfgBuilder {
 
                 current_block.next_true_block_index = true_index;
                 current_block.next_false_block_index = Some(false_index);
-                blocks.push((current_index, current_block));
+                // blocks.push((current_index, current_block));
+                self.blocks.insert(current_index, current_block);
             }
         }
 
