@@ -47,118 +47,118 @@ impl SsaRegProgram {
         all_vars
     }
 
-            /* 
-        // Get all variables and create mappings
-        let all_vars = self.all_vars();
-        // println!("Number of variables: {}", all_vars.len());
+    /*
+    // Get all variables and create mappings
+    let all_vars = self.all_vars();
+    // println!("Number of variables: {}", all_vars.len());
 
-        let mut var_to_idx = HashMap::new();
-        let mut idx_to_var = HashMap::new();
-        for (idx, var) in all_vars.iter().enumerate() {
-            var_to_idx.insert(var.clone(), idx);
-            idx_to_var.insert(idx, var.clone());
-            // println!("Variable {}: {}", idx, var);
+    let mut var_to_idx = HashMap::new();
+    let mut idx_to_var = HashMap::new();
+    for (idx, var) in all_vars.iter().enumerate() {
+        var_to_idx.insert(var.clone(), idx);
+        idx_to_var.insert(idx, var.clone());
+        // println!("Variable {}: {}", idx, var);
+    }
+
+    // Create empty graph
+    let mut graph = VecVecGraph::new(all_vars.len());
+    let mut added_edges = HashSet::<(usize, usize)>::new();
+
+    // Helper to add edge
+    let mut add_edge = |a: usize, b: usize| {
+        if a != b {
+            // Don't add self-loops
+            let (min, max) = if a < b { (a, b) } else { (b, a) };
+            if !added_edges.contains(&(min, max)) {
+                added_edges.insert((min, max));
+                graph.add_edge(min, max);
+                // println!(
+                //     "Added edge between {} and {}",
+                //     idx_to_var[&min], idx_to_var[&max]
+                // );
+            }
+        }
+    };
+
+    // Process each block in the program
+    for block_idx in self.graph.node_indices() {
+        let block = self.graph.node_weight(block_idx).unwrap();
+        // println!("Processing block {}", block_idx.index());
+
+        // For each instruction, compute the set of variables that are live after it
+        let mut live_after = vec![HashSet::new(); block.instructions.len()];
+
+        // First, do a backward pass to compute live variables after each instruction
+        let mut live_vars = HashSet::new();
+
+        // Handle the end of the block (conditional)
+        if let Some(cond) = &block.conditional {
+            if var_to_idx.contains_key(&cond.ssa_var) {
+                live_vars.insert(cond.ssa_var.clone());
+            }
         }
 
-        // Create empty graph
-        let mut graph = VecVecGraph::new(all_vars.len());
-        let mut added_edges = HashSet::<(usize, usize)>::new();
+        // Process instructions in reverse order to compute liveness
+        for i in (0..block.instructions.len()).rev() {
+            let inst = &block.instructions[i];
 
-        // Helper to add edge
-        let mut add_edge = |a: usize, b: usize| {
-            if a != b {
-                // Don't add self-loops
-                let (min, max) = if a < b { (a, b) } else { (b, a) };
-                if !added_edges.contains(&(min, max)) {
-                    added_edges.insert((min, max));
-                    graph.add_edge(min, max);
-                    // println!(
-                    //     "Added edge between {} and {}",
-                    //     idx_to_var[&min], idx_to_var[&max]
-                    // );
-                }
-            }
-        };
-
-        // Process each block in the program
-        for block_idx in self.graph.node_indices() {
-            let block = self.graph.node_weight(block_idx).unwrap();
-            // println!("Processing block {}", block_idx.index());
-
-            // For each instruction, compute the set of variables that are live after it
-            let mut live_after = vec![HashSet::new(); block.instructions.len()];
-
-            // First, do a backward pass to compute live variables after each instruction
-            let mut live_vars = HashSet::new();
-
-            // Handle the end of the block (conditional)
-            if let Some(cond) = &block.conditional {
-                if var_to_idx.contains_key(&cond.ssa_var) {
-                    live_vars.insert(cond.ssa_var.clone());
-                }
+            // Remove variables defined by this instruction from live set
+            if let Some(def_var) = inst.get_def() {
+                live_vars.remove(&def_var);
             }
 
-            // Process instructions in reverse order to compute liveness
-            for i in (0..block.instructions.len()).rev() {
-                let inst = &block.instructions[i];
+            // Add variables used by this instruction to live set
+            live_vars.extend(inst.get_uses());
 
-                // Remove variables defined by this instruction from live set
-                if let Some(def_var) = inst.get_def() {
-                    live_vars.remove(&def_var);
-                }
+            // Record live variables after executing this instruction
+            live_after[i] = live_vars.clone();
+        }
 
-                // Add variables used by this instruction to live set
-                live_vars.extend(inst.get_uses());
+        // Now, do a forward pass to check for interferences
+        let mut defined_vars = HashSet::new();
 
-                // Record live variables after executing this instruction
-                live_after[i] = live_vars.clone();
-            }
+        for i in 0..block.instructions.len() {
+            let inst = &block.instructions[i];
 
-            // Now, do a forward pass to check for interferences
-            let mut defined_vars = HashSet::new();
+            // If this instruction defines a variable
+            if let Some(def_var) = inst.get_def() {
+                if var_to_idx.contains_key(&def_var) {
+                    let def_idx = *var_to_idx.get(&def_var).unwrap();
 
-            for i in 0..block.instructions.len() {
-                let inst = &block.instructions[i];
-
-                // If this instruction defines a variable
-                if let Some(def_var) = inst.get_def() {
-                    if var_to_idx.contains_key(&def_var) {
-                        let def_idx = *var_to_idx.get(&def_var).unwrap();
-
-                        // The newly defined variable interferes with all currently live variables
-                        for live_var in &live_after[i] {
-                            if var_to_idx.contains_key(live_var) {
-                                let live_idx = *var_to_idx.get(live_var).unwrap();
-                                add_edge(def_idx, live_idx);
-                            }
+                    // The newly defined variable interferes with all currently live variables
+                    for live_var in &live_after[i] {
+                        if var_to_idx.contains_key(live_var) {
+                            let live_idx = *var_to_idx.get(live_var).unwrap();
+                            add_edge(def_idx, live_idx);
                         }
+                    }
 
-                        // Also, this definition interferes with all previously defined variables
-                        // that are used later
-                        for other_var in &defined_vars {
-                            // Check if other_var is used after this point (is in any live set)
-                            for j in i..block.instructions.len() {
-                                if live_after[j].contains(other_var) {
-                                    if var_to_idx.contains_key(other_var) {
-                                        let other_idx = *var_to_idx.get(other_var).unwrap();
-                                        add_edge(def_idx, other_idx);
-                                        break;
-                                    }
+                    // Also, this definition interferes with all previously defined variables
+                    // that are used later
+                    for other_var in &defined_vars {
+                        // Check if other_var is used after this point (is in any live set)
+                        for j in i..block.instructions.len() {
+                            if live_after[j].contains(other_var) {
+                                if var_to_idx.contains_key(other_var) {
+                                    let other_idx = *var_to_idx.get(other_var).unwrap();
+                                    add_edge(def_idx, other_idx);
+                                    break;
                                 }
                             }
                         }
-
-                        // Add this variable to the set of defined variables
-                        defined_vars.insert(def_var);
                     }
+
+                    // Add this variable to the set of defined variables
+                    defined_vars.insert(def_var);
                 }
             }
         }
+    }
 
-        // println!("Interference graph has {} edges", added_edges.len());
-        // println!("mapping: {:#?}", idx_to_var);
-        (graph, idx_to_var)
-        */
+    // println!("Interference graph has {} edges", added_edges.len());
+    // println!("mapping: {:#?}", idx_to_var);
+    (graph, idx_to_var)
+    */
 
     fn interference_graph(&self) -> (VecVecGraph, HashMap<usize, SsaVariable>) {
         // Get liveness info for each block
@@ -248,6 +248,28 @@ impl SsaRegProgram {
                     live_vars.extend(inst.get_uses());
                 } else {
                     live_vars.extend(inst.get_uses());
+                }
+            }
+        }
+
+        // Add interference edges between all pairs of arguments in each block
+        for block_idx in self.graph.node_indices() {
+            let block = self.graph.node_weight(block_idx).unwrap();
+
+            // Find all argument definitions in this block
+            let mut arg_defs = Vec::new();
+            for inst in &block.instructions {
+                if let SsaRegInstruction::ArgumentDef { var, .. } = inst {
+                    arg_defs.push(var.ssa_var.clone());
+                }
+            }
+
+            // Add interference edges between all pairs of arguments
+            for (i, arg1) in arg_defs.iter().enumerate() {
+                let idx1 = var_to_idx.get(arg1).unwrap();
+                for arg2 in arg_defs.iter().skip(i + 1) {
+                    let idx2 = var_to_idx.get(arg2).unwrap();
+                    add_edge_if_valid(*idx1, *idx2);
                 }
             }
         }
