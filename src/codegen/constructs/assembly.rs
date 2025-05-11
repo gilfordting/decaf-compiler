@@ -322,7 +322,7 @@ fn assemble_function_body_setup(
     for (arg_idx, arg) in all_args.iter().enumerate() {
         if arg_idx == ARGUMENT_REGISTERS.len() {
             instructions.push(Instruction::Comment(
-                "function call prep: move values to arg registers".to_string(),
+                "function call prep: move values to stack".to_string(),
             ));
         }
         let source = if arg_idx < ARGUMENT_REGISTERS.len() {

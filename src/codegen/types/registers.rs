@@ -12,10 +12,10 @@ pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
     RegisterId::R9,  // Sixth argument
 ];
 
-pub static CALLEE_SAVED_REGISTERS: [RegisterId; 6] = [
+pub static CALLEE_SAVED_REGISTERS: [RegisterId; 5] = [
     RegisterId::Rbx, // base pointer for memory addressing
     // RegisterId::Rsp, // stack pointer; already saved and restored as part of function pre-call ritual
-    RegisterId::Rbp, // base pointer for stack frame
+    // RegisterId::Rbp, // base pointer for stack frame
     RegisterId::R12, // general purpose
     RegisterId::R13, // general purpose
     RegisterId::R14, // general purpose
@@ -23,15 +23,15 @@ pub static CALLEE_SAVED_REGISTERS: [RegisterId; 6] = [
 ];
 
 pub static CALLER_SAVED_REGISTERS: [RegisterId; 9] = [
+    RegisterId::R8,  // general purpose
+    RegisterId::R9,  // general purpose
+    RegisterId::R10, // general purpose
+    RegisterId::R11, // general purpose
     RegisterId::Rax, // accumulator
     RegisterId::Rsi, // source index
     RegisterId::Rdi, // destination index
     RegisterId::Rdx, // data
     RegisterId::Rcx, // counter
-    RegisterId::R8,  // general purpose
-    RegisterId::R9,  // general purpose
-    RegisterId::R10, // general purpose
-    RegisterId::R11, // general purpose
 ];
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
