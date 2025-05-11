@@ -319,6 +319,8 @@ impl Instruction {
     pub fn move_arg(source: InstOpValue, arg_num: usize) -> Self {
         if arg_num < ARGUMENT_REGISTERS.len() {
             Self::move_to_arg_reg(source, arg_num)
+        } else if arg_num == usize::MAX {
+            Self::make_mov(source, Location::make_scratch1())
         } else {
             Self::stack_push(source)
         }

@@ -398,39 +398,37 @@ enum MoveStatus {
     Moved,
 }
 
+// 0 is source, 1 is dest.
 fn move_one(
     move_num: usize,
-    source: usize,
-    dest: usize,
     status: &mut Vec<MoveStatus>,
     moves: &mut Vec<(usize, usize)>,
     instructions: &mut Vec<Instruction>,
 ) {
+    let (source, dest) = moves[move_num];
     if source == dest {
         return;
     }
     status[move_num] = MoveStatus::BeingMoved;
-    for (other_move_num, (other_source, other_dest)) in moves.clone().iter().enumerate() {
-        if *other_source == dest {
+    for other_move_num in 0..moves.len() {
+        let other_source = moves[other_move_num].0;
+        let dest = moves[move_num].1;
+        if other_source == dest {
             match status[other_move_num] {
-                MoveStatus::ToMove => move_one(
-                    other_move_num,
-                    *other_source,
-                    *other_dest,
-                    status,
-                    moves,
-                    instructions,
-                ),
+                MoveStatus::ToMove => move_one(other_move_num, status, moves, instructions),
                 MoveStatus::BeingMoved => {
                     instructions.push(Instruction::move_to_scratch1(
-                        InstOpValue::make_arg_register(*other_source),
+                        InstOpValue::make_arg_register(dest),
                     ));
+                    println!("Assigning arg {} to temp register", dest);
                     moves[other_move_num].0 = usize::MAX;
+                    println!("moves[] is now {:?}", moves);
                 }
                 MoveStatus::Moved => {}
             }
         }
     }
+    let (source, dest) = moves[move_num];
     instructions.push(Instruction::move_arg(
         InstOpValue::make_arg_register(source),
         dest,
@@ -447,8 +445,7 @@ fn parallelize_moves(moves: Vec<(usize, usize)>) -> Vec<Instruction> {
     let mut instructions = Vec::new();
     for i in 0..moves.len() {
         if status[i] == MoveStatus::ToMove {
-            let (source, dest) = moves[i];
-            move_one(i, source, dest, &mut status, &mut moves, &mut instructions);
+            move_one(i, &mut status, &mut moves, &mut instructions);
         }
     }
     instructions
@@ -512,7 +509,11 @@ pub fn caller_shuffle_sequence(arg_sources: Vec<InstOpValue>) -> (Vec<Instructio
     }
 
     // If the register's value DID not clobber an argument register, we can just move it directly after this.
+    instructions.push(Instruction::Comment("argument shuffle".to_string()));
     instructions.extend(parallelize_moves(moves));
+    instructions.push(Instruction::Comment(
+        "unclobbered register moves".to_string(),
+    ));
     instructions.extend(post_shuffle_moves);
 
     // last is memory-to-register -- and immediate-to-register
