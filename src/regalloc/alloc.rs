@@ -176,7 +176,7 @@ impl SsaRegProgram {
         // We need all_vars to encapsulate all variables across all blocks.
         let all_vars = self.all_vars();
 
-        println!("All variables: {:#?}", all_vars);
+        // println!("All variables: {:#?}", all_vars);
 
         // We need to be able to map variables to their graph index (0 to `num_vars`-1) and vice versa, because we are using a different library.
         let mut var_to_idx = HashMap::new();
@@ -200,12 +200,12 @@ impl SsaRegProgram {
 
         // First, add edges between variables that are in the *same* live set.
         for (i, (live_in, live_out)) in liveness_info.clone() {
-            println!("block {}: live_in: {:#?}", i, live_in);
-            println!("block {}: live_out: {:#?}", i, live_out);
+            // println!("block {}: live_in: {:#?}", i, live_in);
+            // println!("block {}: live_out: {:#?}", i, live_out);
             for live_set in [live_in, live_out] {
                 // Iterate over all pairs of variables in live_set, and add an edge between them.
                 for var1 in live_set.clone() {
-                    println!("var1 = {}", var1);
+                    // println!("var1 = {}", var1);
                     let idx1 = var_to_idx.get(&var1).unwrap();
                     for var2 in live_set.clone() {
                         let idx2 = var_to_idx.get(&var2).unwrap();
@@ -223,7 +223,7 @@ impl SsaRegProgram {
             for inst in block.instructions.iter().rev() {
                 // If we encounter a regular def, it must intefere with everything in `live_vars`.
                 if let Some(inst_var) = inst.get_def() {
-                    println!("{}", inst_var);
+                    // println!("{}", inst_var);
                     let inst_var_idx = var_to_idx.get(&inst_var).unwrap();
 
                     // Add the corresponding edges to our interference graph.
@@ -272,7 +272,7 @@ impl SsaRegProgram {
         let (graph, idx_to_var, added_edges) = self.interference_graph();
 
         // Print graph for debugging
-        println!("Interference graph:");
+        // println!("Interference graph:");
 
         for (node_idx, var) in &idx_to_var {
             // Collect neighbors
@@ -294,7 +294,7 @@ impl SsaRegProgram {
                 }
             }
 
-            println!("  {} -> [{}]", var, neighbors.join(", "));
+            // println!("  {} -> [{}]", var, neighbors.join(", "));
         }
 
         // Use the best algorithm for now

@@ -288,7 +288,7 @@ impl SsaRegProgram {
         &self,
     ) -> Option<(SsaVariable, InstInsertLocation, Vec<InstInsertLocation>)> {
         let block_spill_costs = self.analyze_spill_costs();
-        println!("block spill costs: {:#?}", block_spill_costs);
+        // println!("block spill costs: {:#?}", block_spill_costs);
         let mut best_cost = 0.0;
         // variable and location
         let mut best_info = None;

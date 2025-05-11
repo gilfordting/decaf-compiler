@@ -12,20 +12,20 @@ impl DataflowOptimizer {
 
     pub fn optimize(&mut self) -> SsaProgram {
         for _ in 0..15 {
-            println!("running global copy propagation");
+            // println!("running global copy propagation");
             self.run_global_copy_propagation();
-            println!("running common subexpression elimination");
+            // println!("running common subexpression elimination");
             self.run_common_subexpression_elimination();
-            println!("running dead code elimination");
+            // println!("running dead code elimination");
             self.run_dead_code_elimination();
-            println!("running global constant folding");
+            // println!("running global constant folding");
             self.run_global_constant_folding();
         }
         self.ssa_program.clone()
     }
 
     pub fn run_global_constant_folding(&mut self) {
-        println!("inside global constant folding");
+        // println!("inside global constant folding");
         // also does unreachable code elimination lol
         // Initialize a worklist with all blocks in the program
         let mut worklist: Vec<usize> = (0..self.ssa_program.graph.node_count()).collect();
@@ -34,7 +34,7 @@ impl DataflowOptimizer {
 
         for _ in 0..10 {
             changed = false;
-            println!("worklist: {:?}", worklist);
+            // println!("worklist: {:?}", worklist);
 
             let mut i = 0;
             while i < worklist.len() {
@@ -396,7 +396,7 @@ impl DataflowOptimizer {
             }
         }
 
-        println!("variable_origin: {:?}", variable_origin);
+        // println!("variable_origin: {:?}", variable_origin);
 
         // Apply variable origin substitutions to all instructions
         for block in self.ssa_program.graph.node_weights_mut() {

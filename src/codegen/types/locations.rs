@@ -198,7 +198,7 @@ impl StackManager {
     }
 
     pub fn save_constant_string(&mut self, var: SsaVariable) {
-        println!("Saving constant string {}", var);
+        // println!("Saving constant string {}", var);
         if !self.constant_strings.insert(var.clone()) {
             panic!("Constant {} already exists", var);
         }
@@ -279,7 +279,7 @@ impl StackManager {
                 "Regular variable {} already has a location binding",
                 var
             );
-            println!("Allocating variable {}", var);
+            // println!("Allocating variable {}", var);
         }
 
         // Create new group and add to var_groups

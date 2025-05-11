@@ -256,10 +256,10 @@ fn assemble_function_body_setup(
         .filter(|arg| arg.dest_reg.is_none())
         .map(|arg| arg.ssa_var.clone())
         .collect();
-    println!(
-        "Arguments that need to go on the stack: {:#?}",
-        arg_stack_dests
-    );
+    // println!(
+    //     "Arguments that need to go on the stack: {:#?}",
+    //     arg_stack_dests
+    // );
     table.allocate_vars(arg_stack_dests.clone());
     let num_vars = arg_stack_dests.len();
     instructions.push(Instruction::Comment(format!(
@@ -321,7 +321,7 @@ fn assemble_function_body_setup(
         let dest = if let Some(id) = arg.dest_reg {
             Location::make_register(id)
         } else {
-            println!("{} needs to go on the stack", arg.ssa_var);
+            // println!("{} needs to go on the stack", arg.ssa_var);
             table.get_num_var_location(arg.ssa_var.clone())
         };
         instructions.extend(Instruction::move_sequence(source, dest));
@@ -345,12 +345,12 @@ fn assemble_function_body_setup(
         .map(|var| var.ssa_var.clone())
         .collect();
     table.allocate_vars(stack_vars.clone());
-    for var in stack_vars.clone() {
-        println!("{}  needs to go on the stack", var);
-    }
-    for var in table.var_bindings() {
-        println!("{}  has been allocated on the stack", var);
-    }
+    // for var in stack_vars.clone() {
+    //     println!("{}  needs to go on the stack", var);
+    // }
+    // for var in table.var_bindings() {
+    //     println!("{}  has been allocated on the stack", var);
+    // }
 
     // Arrays are always allocated on the stack.
     let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
@@ -451,7 +451,7 @@ impl AssembleProgram for SsaRegProgram {
         for instruction in globals_block.instructions {
             defs.push(match instruction {
                 SsaRegInstruction::StringAssign { dest, value } => {
-                    println!("String assign: {} = {}", dest, value);
+                    // println!("String assign: {} = {}", dest, value);
                     DirectiveInst::from_string_assign(&mut stack_info, dest, value)
                 }
                 SsaRegInstruction::VariableDef(cfg_variable) => {
@@ -466,7 +466,7 @@ impl AssembleProgram for SsaRegProgram {
     }
 
     fn gen_code_section(&self, table: StackManager) -> (CodeSection, Vec<String>) {
-        println!("Data section table: {:#?}", table);
+        // println!("Data section table: {:#?}", table);
         let mut blocks = Vec::new();
         let mut dropped_methods = Vec::new();
         // Print method names and traverse blocks in BFS order for each method

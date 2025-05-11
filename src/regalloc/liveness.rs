@@ -266,7 +266,7 @@ impl SsaRegProgram {
                 result.insert(block_idx, (new_in, new_out));
             }
         }
-        println!("result: {:#?}", result);
+        // println!("result: {:#?}", result);
         result
     }
 }

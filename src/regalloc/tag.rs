@@ -26,7 +26,7 @@ impl SsaRegVariable {
             };
         }
 
-        println!("{} being tagged with register!", self.ssa_var);
+        // println!("{} being tagged with register!", self.ssa_var);
 
         // Will panic if the variable was not assigned to a register.
         SsaRegVariable {

@@ -1366,7 +1366,7 @@ impl CfgBuilder {
         // construct blocks for the short circuiting
         // call build_short_circuit_cfg thing
         // Print out the condition for debugging
-        println!("Building short circuit for condition: {:?}", if_else.condition);
+        // println!("Building short circuit for condition: {:?}", if_else.condition);
         let _ =
             self.build_short_circuit_cfg(&if_else.condition, header_index, true_index, false_index);
         // recursively build cfg for true block
@@ -1532,7 +1532,7 @@ impl CfgBuilder {
                         match logical_op {
                             IrLogicalOp::And => {
                                 // Create block for right expression
-                                println!("Building short circuit for AND");
+                                // println!("Building short circuit for AND");
                                 let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
                                 self.blocks.insert(right_expr_index, CfgBlock::new());
                                 // Evaluate left expression
@@ -1559,7 +1559,10 @@ impl CfgBuilder {
                                 self.blocks.insert(right_expr_index, CfgBlock::new());
                                 // For logical OR, if left is true, we short-circuit to true_index
                                 // If left is false, we evaluate the right expression
-                                println!("Logical OR: true_index={}, right_expr_index={}", true_index, right_expr_index);
+                                // println!(
+                                //     "Logical OR: true_index={}, right_expr_index={}",
+                                //     true_index, right_expr_index
+                                // );
 
                                 self.plan_short_circuit_blocks(
                                     left,
