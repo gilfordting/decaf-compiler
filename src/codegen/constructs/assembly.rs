@@ -267,6 +267,11 @@ fn assemble_function_body_setup(
         num_vars
     )));
     instructions.push(Instruction::alloc_stack_var_space(num_vars));
+    // Deal with dummy variables
+    if arg_stack_dests.len() % 2 == 1 {
+        table.allocate_dummy_var();
+        instructions.push(Instruction::push_stack_dummy());
+    }
 
     // Next, push all the argument registers to the stack (reverse order)!
     instructions.push(Instruction::Comment(
