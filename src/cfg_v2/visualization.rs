@@ -193,16 +193,22 @@ impl std::fmt::Display for CfgVariable {
     }
 }
 
+impl std::fmt::Display for CfgLiteral {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CfgLiteral::Int(i) => write!(f, "Int({})", i),
+            CfgLiteral::Long(l) => write!(f, "Long({})", l),
+            CfgLiteral::Bool(b) => write!(f, "Bool({})", b),
+            CfgLiteral::String(s) => write!(f, "\"{}\"", s),
+        }
+    }
+}
+
 impl std::fmt::Display for CfgValue {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CfgValue::Variable(var) => write!(f, "{}", var),
-            CfgValue::Literal(lit) => match lit {
-                CfgLiteral::Int(i) => write!(f, "Int({})", i),
-                CfgLiteral::Long(l) => write!(f, "Long({})", l),
-                CfgLiteral::Bool(b) => write!(f, "Bool({})", b),
-                CfgLiteral::String(s) => write!(f, "\"{}\"", s),
-            },
+            CfgValue::Literal(lit) => write!(f, "{}", lit),
         }
     }
 }

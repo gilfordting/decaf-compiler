@@ -12,7 +12,7 @@ test_each_path! { in "tests/semantics/private/input/illegal" as semantics_privat
 
 fn get_ir(content: &str) -> (String, bool) {
     let compiler = Compiler::new(content.to_string());
-    compiler.make_cfg_output_str()
+    compiler.make_all_ir_output_err_str()
 }
 
 fn test_ir_legal(path: &Path) {

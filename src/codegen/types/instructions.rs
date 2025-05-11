@@ -1,9 +1,11 @@
+use crate::codegen::types::registers::ARGUMENT_REGISTERS;
+use crate::regalloc::registers::SCRATCH_REGS;
 use crate::ssa::types::SsaVariable;
 
 use super::immediates::{Immediate, ImmediateSize};
 use super::labels::Label;
-use super::locations::{AsmLookupTable, Location};
-use super::registers::RegisterId;
+use super::locations::{Location, StackManager};
+use super::registers::{Register, RegisterId};
 
 // Operand sizes affect instruction suffixes.
 #[derive(Debug, Clone, PartialEq)]
@@ -41,12 +43,28 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_register(id))
     }
 
+    pub fn make_scratch1() -> InstOpValue {
+        InstOpValue::Writable(Location::make_scratch1())
+    }
+
+    pub fn make_scratch2() -> InstOpValue {
+        InstOpValue::Writable(Location::make_scratch2())
+    }
+
+    pub fn make_scratch3() -> InstOpValue {
+        InstOpValue::Writable(Location::make_scratch3())
+    }
+
     pub fn make_rdi() -> InstOpValue {
         InstOpValue::Writable(Location::make_rdi())
     }
 
     pub fn make_rax() -> InstOpValue {
         InstOpValue::Writable(Location::make_rax())
+    }
+
+    pub fn make_rdx() -> InstOpValue {
+        InstOpValue::Writable(Location::make_rdx())
     }
 
     pub fn make_eax() -> InstOpValue {
@@ -62,26 +80,30 @@ impl InstOpValue {
     }
 
     // global constants
-    pub fn make_global_constant(name: String) -> InstOpValue {
-        InstOpValue::Writable(Location::make_global_constant(name))
+    pub fn make_global_constant(var: SsaVariable) -> InstOpValue {
+        InstOpValue::Writable(Location::make_global_constant(var))
     }
 
     pub fn make_stack_variable(offset: i32) -> InstOpValue {
         InstOpValue::Writable(Location::make_stack_variable(offset))
     }
 
-    pub fn make_const_array_pos(array_name: String) -> InstOpValue {
-        InstOpValue::Writable(Location::make_const_array_pos(array_name))
+    pub fn make_stack_base_variable(offset: i32) -> InstOpValue {
+        InstOpValue::Writable(Location::make_stack_base_variable(offset))
     }
 
-    // base in %rbx, index in %rdi
-    pub fn make_local_array_pos(offset: i32) -> InstOpValue {
-        InstOpValue::Writable(Location::make_local_array_pos(offset))
+    pub fn make_const_array_pos(arr: SsaVariable) -> InstOpValue {
+        InstOpValue::Writable(Location::make_const_array_pos(arr))
+    }
+
+    // base in scratch1, index in scratch2
+    pub fn make_local_array_pos() -> InstOpValue {
+        InstOpValue::Writable(Location::make_local_array_pos())
     }
 
     // `name` is variable name referring to string literal in SSA
-    pub fn make_string(name: String) -> InstOpValue {
-        InstOpValue::Writable(Location::make_string(name))
+    pub fn make_string(var: SsaVariable) -> InstOpValue {
+        InstOpValue::Writable(Location::make_string(var))
     }
 }
 
@@ -125,6 +147,7 @@ impl Instruction {
         }
     }
 
+    // Uses scratch1 as an intermediary.
     pub fn make_mov_long(source: InstOpValue, dest: Location) -> Vec<Instruction> {
         if let InstOpValue::Constant(Immediate {
             size: ImmediateSize::Long,
@@ -134,9 +157,9 @@ impl Instruction {
             return vec![
                 Instruction::MoveLongImmediate {
                     immediate_val: value,
-                    dest: RegisterId::Rax,
+                    dest: SCRATCH_REGS[0],
                 },
-                Instruction::make_mov(InstOpValue::make_rax(), dest),
+                Instruction::make_mov(InstOpValue::make_scratch1(), dest),
             ];
         }
 
@@ -160,7 +183,7 @@ impl Instruction {
     }
 
     // Returns a sequence of instructions corresponding to moving source -> dest.
-    // In most cases, this returns a single instruction. But if both are memory locations, passes the value through %rax first.
+    // In most cases, this returns a single instruction. But if both are memory locations, passes the value through scratch3 first.
     pub fn move_sequence(source: InstOpValue, dest: Location) -> Vec<Instruction> {
         match (&source, &dest) {
             // If we are moving a long immediate, use movabs
@@ -174,8 +197,8 @@ impl Instruction {
             (InstOpValue::Writable(Location::Memory(_)), Location::Memory(_)) => {
                 // If both source and dest are memory locations, need to go through a register
                 vec![
-                    Instruction::make_mov(source.clone(), Location::make_rax()),
-                    Instruction::make_mov(InstOpValue::make_rax(), dest),
+                    Instruction::make_mov(source.clone(), Location::make_scratch3()),
+                    Instruction::make_mov(InstOpValue::make_scratch3(), dest),
                 ]
             }
             _ => {
@@ -192,19 +215,19 @@ impl Instruction {
         dest: Location,
         label_name: String,
     ) -> Vec<Instruction> {
-        // First, move source into a rax, regardless of what it is.
+        // First, move source into a scratch register, regardless of what it is.
         let instructions = vec![
-            Instruction::move_to_rax(source),
-            // cmov{code} rax into rcx
-            Instruction::cond_register_transfer(code, RegisterId::Rax, RegisterId::Rcx),
-            // jump to skip over rcx move, if opposite
+            Instruction::move_to_scratch1(source),
+            // cmov{code} scratch1 into scratch2
+            Instruction::cond_register_transfer(code, SCRATCH_REGS[0], SCRATCH_REGS[1]),
+            // jump to skip over scratch2 move, if opposite
             Instruction::make_cond_jump(code.opposite(), label_name.clone()),
-            Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()),
+            Instruction::make_mov(InstOpValue::make_scratch2(), dest.clone()),
             // put label name down here
             Instruction::Label(label_name.clone()),
-            // // move rcx into destination only if condition flags are not equal. so do
+            // // move scratch2 into destination only if condition flags are not equal. so do
             // // jne skip_write
-            // // move rcx into destination
+            // // move scratch2 into destination
             // // skip_write:
         ];
 
@@ -221,18 +244,18 @@ impl Instruction {
         dest: Location,
         label_name: String,
     ) -> Vec<Instruction> {
-        // First, move source into rax, regardless of what it is.
+        // First, move source into scratch1, regardless of what it is.
         let instructions = vec![
-            Instruction::move_to_rax(source),
-            // cmovz rax into rcx
-            Instruction::cond_zero_register_transfer(RegisterId::Rax, RegisterId::Rcx),
-            // move rcx into destination only if condition flags are not equal. so do
+            Instruction::move_to_scratch1(source),
+            // cmovz scratch1 into scratch2
+            Instruction::cond_zero_register_transfer(SCRATCH_REGS[0], SCRATCH_REGS[1]),
+            // move scratch2 into destination only if condition flags are not equal. so do
             // je skip_write
-            // move rcx into destination
+            // move scratch2 into destination
             // skip_write:
-            Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()),
+            Instruction::make_mov(InstOpValue::make_scratch2(), dest.clone()),
             Instruction::make_je(label_name.clone()),
-            Instruction::make_mov(InstOpValue::make_rcx(), dest),
+            Instruction::make_mov(InstOpValue::make_scratch2(), dest),
             Instruction::Label(label_name.clone()),
         ];
 
@@ -244,18 +267,18 @@ impl Instruction {
         dest: Location,
         label_name: String,
     ) -> Vec<Instruction> {
-        // First, move source into rax, regardless of what it is.
+        // First, move source into scratch1, regardless of what it is.
         let instructions = vec![
-            Instruction::move_to_rax(source),
-            // cmovnz rax into rcx
-            Instruction::cond_not_zero_register_transfer(RegisterId::Rax, RegisterId::Rcx),
-            // move rcx into destination only if condition flags are not equal. so do
+            Instruction::move_to_scratch1(source),
+            // cmovnz scratch1 into scratch2
+            Instruction::cond_not_zero_register_transfer(SCRATCH_REGS[0], SCRATCH_REGS[1]),
+            // move scratch2 into destination only if condition flags are not equal. so do
             // je skip_write
-            // move rcx into destination
+            // move scratch2 into destination
             // skip_write:
-            Instruction::make_mov(InstOpValue::make_rcx(), dest.clone()),
+            Instruction::make_mov(InstOpValue::make_scratch2(), dest.clone()),
             Instruction::make_je(label_name.clone()),
-            Instruction::make_mov(InstOpValue::make_rcx(), dest),
+            Instruction::make_mov(InstOpValue::make_scratch2(), dest),
             Instruction::Label(label_name.clone()),
         ];
 
@@ -277,21 +300,37 @@ impl Instruction {
         Instruction::make_cond_jump(CondCodeReq::Equal, label_name)
     }
 
-    pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Instruction {
-        assert!(arg_num < 6);
-        Instruction::make_mov(source, Location::make_arg_reg(arg_num))
+    pub fn move_arg(source: InstOpValue, arg_num: usize) -> Self {
+        if arg_num < ARGUMENT_REGISTERS.len() {
+            Self::move_to_arg_reg(source, arg_num)
+        } else {
+            Self::stack_push(source)
+        }
     }
 
-    pub fn push_stack_dummy() -> Instruction {
-        Instruction::stack_push(InstOpValue::make_int_immediate(0))
+    pub fn move_to_arg_reg(source: InstOpValue, arg_num: usize) -> Self {
+        assert!(arg_num < ARGUMENT_REGISTERS.len());
+        Self::make_mov(source, Location::make_arg_reg(arg_num))
+    }
+
+    pub fn move_to_reg(source: InstOpValue, id: RegisterId) -> Self {
+        Self::make_mov(source, Location::make_register(id))
+    }
+
+    pub fn push_stack_dummy() -> Self {
+        Self::stack_push(InstOpValue::make_int_immediate(0))
+    }
+
+    pub fn move_to_scratch1(source: InstOpValue) -> Instruction {
+        Instruction::make_mov(source, Location::make_scratch1())
+    }
+
+    pub fn move_to_scratch2(source: InstOpValue) -> Instruction {
+        Instruction::make_mov(source, Location::make_scratch2())
     }
 
     pub fn move_to_rax(source: InstOpValue) -> Instruction {
         Instruction::make_mov(source, Location::make_rax())
-    }
-
-    pub fn move_to_rcx(source: InstOpValue) -> Instruction {
-        Instruction::make_mov(source, Location::make_rcx())
     }
 
     pub fn rax_sign_extend() -> Instruction {
@@ -323,15 +362,19 @@ impl Instruction {
         }
     }
 
-    pub fn move_to_stack(source: InstOpValue, offset: i32) -> Vec<Instruction> {
-        Instruction::move_sequence(source, Location::make_stack_variable(offset))
-    }
-
     pub fn stack_push(source: InstOpValue) -> Instruction {
         Instruction::DataMovement {
             suffix: InstOpSize::QuadWord,
             inst: DataMoveInst::stack_push(source),
         }
+    }
+
+    pub fn stack_push_reg(id: RegisterId) -> Instruction {
+        Instruction::stack_push(InstOpValue::make_register(id))
+    }
+
+    pub fn stack_pop_reg(id: RegisterId) -> Instruction {
+        Instruction::stack_pop(Location::make_register(id))
     }
 
     pub fn stack_push_from_loc(source: Location) -> Instruction {
@@ -384,7 +427,8 @@ impl Instruction {
         Instruction::cond_register_transfer(CondCodeReq::NotZero, source, dest)
     }
 
-    // movq $0,
+    // movq $0, %rax
+    // For functions returning 0 (like void main)
     pub fn zero_rax() -> Instruction {
         Instruction::make_mov(InstOpValue::make_int_immediate(0), Location::make_rax())
     }
@@ -466,31 +510,80 @@ impl Instruction {
         Self::take_div_result(dest, false)
     }
 
-    pub fn test_rax() -> Instruction {
+    pub fn test_scratch1() -> Instruction {
         Instruction::CompareTest {
             op: ComparisonOp::Test,
-            source_2: InstOpValue::make_rax(),
-            source_1: InstOpValue::make_rax(),
+            source_2: InstOpValue::make_scratch1(),
+            source_1: InstOpValue::make_scratch1(),
         }
     }
 
-    pub fn test_rax_rcx() -> Instruction {
+    pub fn test_scratch1_scratch2() -> Instruction {
         Instruction::CompareTest {
             op: ComparisonOp::Test,
-            source_2: InstOpValue::make_rax(),
-            source_1: InstOpValue::make_rcx(),
+            source_2: InstOpValue::make_scratch1(),
+            source_1: InstOpValue::make_scratch2(),
         }
     }
 
-    pub fn cmp_rcx_rax() -> Instruction {
+    pub fn cmp_scratch2_scratch1() -> Instruction {
         Instruction::CompareTest {
             op: ComparisonOp::Compare,
-            source_2: InstOpValue::make_rcx(),
-            source_1: InstOpValue::make_rax(),
+            source_2: InstOpValue::make_scratch2(),
+            source_1: InstOpValue::make_scratch1(),
         }
     }
 
-    pub fn load_string(source: Location, dest: Location) -> Instruction {
+    pub fn load_to_reg(source: Location, reg: Register) -> Instruction {
+        Instruction::ArithOp {
+            suffix: InstOpSize::QuadWord,
+            inst: ArithOpInst::Binary {
+                op: BinaryOp::LoadEffectiveAddr,
+                source: source.to_inst_op_value(),
+                dest: reg.to_location(),
+            },
+        }
+    }
+
+    pub fn load_to_arg_reg(source: Location, arg_num: usize) -> Self {
+        assert!(arg_num < ARGUMENT_REGISTERS.len());
+        Self::load_to_reg(source, Register::make(ARGUMENT_REGISTERS[arg_num]))
+    }
+
+    // Passes through scratch1 if needed.
+    // Can only load values from memory.
+    pub fn load_to_stack(source: Location) -> Vec<Self> {
+        match source {
+            Location::Register(reg) => vec![Self::load_to_reg(source, reg)],
+            Location::Memory(mem_loc) => vec![
+                Self::load_to_reg(mem_loc.to_location(), Register::make_scratch_1()),
+                Self::stack_push(InstOpValue::make_scratch1()),
+            ],
+        }
+    }
+
+    pub fn load_arg(source: Location, arg_num: usize) -> Vec<Self> {
+        if arg_num < ARGUMENT_REGISTERS.len() {
+            vec![Self::load_to_arg_reg(source, arg_num)]
+        } else {
+            Self::load_to_stack(source)
+        }
+    }
+
+    // pub fn load_string_arg_reg(source: Location, arg_num: usize) -> Instruction {
+    //     Self::load_to_arg_reg(source, arg_num)
+    // }
+
+    // pass through scratch1
+    // pub fn push_string_stack(source: Location) -> Vec<Instruction> {
+    //     // load string into scratch1, push onto stack
+    //     vec![
+    //         Self::load_string(source, Location::make_scratch1()),
+    //         Instruction::stack_push(InstOpValue::make_scratch1()),
+    //     ]
+    // }
+
+    pub fn load_arr_base(source: Location, dest: Location) -> Instruction {
         Instruction::ArithOp {
             suffix: InstOpSize::QuadWord,
             inst: ArithOpInst::Binary {
@@ -499,19 +592,6 @@ impl Instruction {
                 dest,
             },
         }
-    }
-
-    pub fn load_string_arg_reg(source: Location, arg_num: usize) -> Instruction {
-        Self::load_string(source, Location::make_arg_reg(arg_num))
-    }
-
-    // pass through %rax
-    pub fn push_string_stack(source: Location) -> Vec<Instruction> {
-        // load string into %rax, push onto stack
-        vec![
-            Self::load_string(source, Location::make_rax()),
-            Instruction::stack_push(InstOpValue::make_rax()),
-        ]
     }
 }
 
@@ -741,13 +821,13 @@ pub enum DirectiveInst {
 }
 
 impl DirectiveInst {
-    pub fn from_variable_def(table: &mut AsmLookupTable, var: SsaVariable) -> DirectiveInst {
+    pub fn from_variable_def(table: &mut StackManager, var: SsaVariable) -> DirectiveInst {
         table.save_constant_val(var.clone());
         DirectiveInst::VarAlloc { var }
     }
 
     pub fn from_array_def(
-        table: &mut AsmLookupTable,
+        table: &mut StackManager,
         arr: SsaVariable,
         size: usize,
     ) -> DirectiveInst {
@@ -759,7 +839,7 @@ impl DirectiveInst {
     }
 
     pub fn from_string_assign(
-        table: &mut AsmLookupTable,
+        table: &mut StackManager,
         var: SsaVariable,
         value: String,
     ) -> DirectiveInst {

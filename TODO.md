@@ -65,6 +65,15 @@
 -   [ ] bring back MethodBody?
 -   [ ] Saving callee/caller-saved registers will require stack pushes, and we need 16-byte alignment for that
 
+-   [ ] Improve upon:
+    -   [ ] saving caller-saved registers
+    -   [ ] callee-saved registers as well
+    -   [ ] and argument registers
+    -   [ ] does liveness info help?
+-   [ ] block layout -- no explicit jumps, just fallthrough to next block right below in assembly. either conditional and True or unconditional. DFS?
+-   [ ] conditional flags, when encounter an op just check if it matches conditional
+-   [ ] int vs long vs bool for register usage; don't do quadword everywhere
+
 ## Failing private tests
 
 for all private tests, we have a custom regression capturing the same behavior, which should make it easier to debug
@@ -141,6 +150,9 @@ for all private tests, we have a custom regression capturing the same behavior, 
 -   [x] Update gitignore once test folder layout finalized
 
 # Register allocation
+
+-   [ ] better assignment of colors to registers
+-   [ ] precoloring?
 
 # Testing infra
 

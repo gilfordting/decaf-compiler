@@ -389,7 +389,7 @@ impl ToX86 for MemoryLocation {
                     val.to_string()
                 }
             }
-            MemoryOffset::GlobalLabel(label) => label.name,
+            MemoryOffset::GlobalLabel(var) => var.to_string(),
         };
         let base_index_scale = match (self.base, self.index, self.scale) {
             (None, None, None) => "".to_string(),
