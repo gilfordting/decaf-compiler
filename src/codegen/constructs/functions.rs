@@ -445,7 +445,7 @@ fn parallelize_moves(moves: Vec<(usize, usize)>) -> Vec<Instruction> {
     let mut status: Vec<MoveStatus> = vec![MoveStatus::ToMove; ARGUMENT_REGISTERS.len()];
     let mut moves = moves.clone();
     let mut instructions = Vec::new();
-    for i in 0..status.len() {
+    for i in 0..moves.len() {
         if status[i] == MoveStatus::ToMove {
             let (source, dest) = moves[i];
             move_one(i, source, dest, &mut status, &mut moves, &mut instructions);
