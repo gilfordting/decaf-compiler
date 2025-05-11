@@ -1,5 +1,3 @@
-use petgraph::visit::Data;
-
 use crate::ast::convert::AstGeneration;
 use crate::ast::types::AstProgram;
 use crate::cfg::builder::CfgBuilder;
@@ -152,11 +150,6 @@ impl Compiler {
         let _ = ssa.to_graphviz("ssa.dot");
 
         ssa
-        // let mut dataflow_optimizer = DataflowOptimizer::new(ssa);
-        // let optimized_ssa = dataflow_optimizer.optimize();
-        // let _ = optimized_ssa.to_graphviz("ssa.dot");
-
-        // optimized_ssa
     }
 
     fn make_unoptimized_ssa(&self) -> Result<SsaProgram, String> {
@@ -166,26 +159,55 @@ impl Compiler {
         }
     }
 
-    fn unoptimized_ssa_to_regalloc_ir(&self, ssa: SsaProgram) -> SsaRegProgram {
-        let mut ssa = ssa.clone();
-        let _ = ssa.to_graphviz("de_ssa.dot");
-        let mut optimizer = DataflowOptimizer::new(ssa);
-        let mut optimized_ssa = optimizer.optimize();
-        let _ = optimized_ssa.to_graphviz("dataflow_de_ssa.dot");
-        optimized_ssa.de_ssa();
-        let de_ssa = optimized_ssa.to_reg_form();
-        // de_ssa.remove_unused_vars();
-        let regalloc_ir = de_ssa.allocate_registers();
-        let _ = regalloc_ir.to_graphviz("regalloc_ir.dot");
-        regalloc_ir
+    fn unoptimized_ssa_to_dataflow_ssa(&self, program: SsaProgram) -> SsaProgram {
+        let mut optimizer = DataflowOptimizer::new(program);
+        let dataflow_ssa = optimizer.optimize();
+        let _ = dataflow_ssa.to_graphviz("dataflow_ssa.dot");
+
+        dataflow_ssa
     }
 
-    fn make_regalloc_ir(&self) -> Result<SsaRegProgram, String> {
+    fn make_dataflow_ssa(&self) -> Result<SsaProgram, String> {
         match self.make_unoptimized_ssa() {
-            Ok(ssa) => Ok(self.unoptimized_ssa_to_regalloc_ir(ssa)),
-            Err(err_str) => Err(err_str),
+            Ok(ssa_program) => Ok(self.unoptimized_ssa_to_dataflow_ssa(ssa_program)),
+            Err(e) => Err(e),
         }
     }
+
+    fn dataflow_ssa_to_empty_regalloc_ir(&self, dataflow_ssa: SsaProgram) -> SsaRegProgram {
+        let mut dataflow_ssa = dataflow_ssa.clone();
+        dataflow_ssa.de_ssa();
+        dataflow_ssa.to_reg_form()
+        // de_ssa.remove_unused_vars();
+        // let regalloc_ir = de_ssa.allocate_registers();
+        // let _ = regalloc_ir.to_graphviz("regalloc_ir.dot");
+        // regalloc_ir
+    }
+
+    fn make_empty_regalloc_ir(&self) -> Result<SsaRegProgram, String> {
+        match self.make_dataflow_ssa() {
+            Ok(ssa_prog) => Ok(self.dataflow_ssa_to_empty_regalloc_ir(ssa_prog)),
+            Err(e) => Err(e),
+        }
+    }
+
+    fn empty_regalloc_ir_to_tagged_regalloc_ir(&self, empty: SsaRegProgram) -> SsaRegProgram {
+        empty.allocate_registers()
+    }
+
+    fn make_tagged_regalloc_ir(&self) -> Result<SsaRegProgram, String> {
+        match self.make_empty_regalloc_ir() {
+            Ok(ssa_prog) => Ok(self.empty_regalloc_ir_to_tagged_regalloc_ir(ssa_prog)),
+            Err(e) => Err(e),
+        }
+    }
+
+    // fn make_regalloc_ir(&self) -> Result<SsaRegProgram, String> {
+    //     match self.make_unoptimized_ssa() {
+    //         Ok(ssa) => Ok(self.unoptimized_ssa_to_regalloc_ir(ssa)),
+    //         Err(err_str) => Err(err_str),
+    //     }
+    // }
 
     // For use in next part. Returns all 3 IRs (AST, IR, CFG) as a String; if has_error is true, some prefix of the conversions failed and the String also has the error output.
     pub fn make_all_ir_output_err_str(&self) -> (String, bool) {
@@ -230,7 +252,9 @@ impl Compiler {
         let ssa = self.cfg2_to_unoptimized_ssa(final_cfg);
 
         // Convert to regalloc IR
-        let _ = self.unoptimized_ssa_to_regalloc_ir(ssa);
+        let dataflow_ssa = self.unoptimized_ssa_to_dataflow_ssa(ssa);
+        let empty_ralloc_ir = self.dataflow_ssa_to_empty_regalloc_ir(dataflow_ssa);
+        let tagged_ralloc_ir = self.empty_regalloc_ir_to_tagged_regalloc_ir(empty_ralloc_ir);
 
         // We run all the above methods because they also generate visualizations as they go
 
@@ -240,7 +264,7 @@ impl Compiler {
     // takes input, turns it into assembly program (output 1) and err messages (output 2) to be written to standard error
     // TODO: make this return the assembly program
     pub fn assemble(&self) -> Result<String, String> {
-        match self.make_regalloc_ir() {
+        match self.make_tagged_regalloc_ir() {
             Ok(ssa) => {
                 let program = ssa.to_program();
                 Ok(program.to_x86())
