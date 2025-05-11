@@ -316,10 +316,8 @@ impl AssembleProgram for SsaRegProgram {
                                     cond_code,
                                     true_label.clone(),
                                 ));
-                                instructions.push(Instruction::make_cond_jump(
-                                    cond_code.opposite(),
-                                    false_label.clone(),
-                                ));
+                                instructions
+                                    .push(Instruction::jump_to_label(Label { name: false_label }));
                             } else {
                                 // No associated source op, so it's just a literal? We need to read the register.
                                 // Load the condition variable into scratch1

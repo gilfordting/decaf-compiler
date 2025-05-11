@@ -272,20 +272,29 @@ fn compare_op_sequence(
     let mut instructions = Vec::new();
     // Do cmp directly on the operands.
     // TODO: (memory, memory) and (immediate, immediate) is not allowed for compare instruction.
-    instructions.extend(match (left.clone(), right.clone()) {
+    // if we have like a < b
+    // then
+    instructions.extend(match (right.clone(), left.clone()) {
         (
             InstOpValue::Writable(Location::Memory(_)),
             InstOpValue::Writable(Location::Memory(_)),
         )
-        | (InstOpValue::Constant(_), InstOpValue::Constant(_)) => {
+        | (_, InstOpValue::Constant(_)) => {
             // Need to move one into a scratch register first.
             vec![
-                Instruction::make_mov(right, Location::make_scratch1()),
-                Instruction::compare(left, InstOpValue::make_scratch1()),
+                Instruction::make_mov(left, Location::make_scratch1()),
+                Instruction::compare(right, InstOpValue::make_scratch1()),
             ]
         }
+        // The right value can't be an immediate.
+        // (_, InstOpValue::Constant(_)) => {
+        //     vec![
+        //         Instruction::make_mov(right, Location::make_scratch1()),
+        //         Instruction::compare(left, InstOpValue::make_scratch1()),
+        //     ]
+        // }
         _ => {
-            vec![Instruction::compare(left, right)]
+            vec![Instruction::compare(right, left)]
         }
     });
     if let Some((block_cond_var, cond_op)) = block_conditional {

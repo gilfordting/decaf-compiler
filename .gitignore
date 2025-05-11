@@ -6,9 +6,7 @@
 # Ignore Mac files, cargo compile folder, CFG visualization, temp assembly files, temp output files, temp Decaf files
 **/.DS_Store
 target/
-cfg*.dot
-*ssa.dot
-regalloc_ir.dot
+*.dot
 /*.S
 /*.out
 /*.dcf
