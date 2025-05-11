@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use crate::codegen::types::labels::Label;
 use crate::codegen::types::locations::{Location, StackManager};
 use crate::codegen::types::registers::{Register, CALLEE_SAVED_REGISTERS, CALLER_SAVED_REGISTERS};
@@ -9,6 +7,7 @@ use crate::ssa::types::SsaVariable;
 use super::super::types::instructions::{InstOpValue, Instruction};
 use super::super::types::registers::ARGUMENT_REGISTERS;
 
+// Uses caller_shuffle_sequence.
 pub fn assemble_method_call(
     table: &mut StackManager,
     dest: Option<SsaRegVariable>,
@@ -25,131 +24,57 @@ pub fn assemble_method_call(
         },
     };
 
+    // Overall workflow:
+    // Save the caller-saved registers, to the stack.
+    // Do the caller shuffle sequence.
+
     // ------ Caller-saved registers ------
     // Just save all the registers to the stack, do the function call stuff, and restore all of them.
     instructions.push(Instruction::Comment(String::from(
         "save caller-saved registers to the stack",
     )));
-    // There's an edge case here: what do we do if, for example, x needs to go in the first argument register, but it's clobbered by another argument register?
-    // Specifically, x is the first argument. But right now, it's stored in %rcx or something.
-
-    // As we go through and push our caller-saved registers to the stack, we also need to check if they interfere with any of our method's arguments.
-    // The solution: for these variables, just load them from the stack into the necessary register.
-    let mut arg_regs_in_use = HashMap::new();
-    // We need to gather information that is usable when we actually push caller-saved registers to the stack.
-    // We'll keep a mapping of register ID to variable name. So when we push to the stack, we can distinguish between just a regular push and a legitimate saving of a variable that's clobbered.
-    for arg in args.clone() {
-        match arg {
-            SsaRegValue::Variable(var) => {
-                if let Some(id) = var.dest_reg {
-                    if id.is_caller_saved() {
-                        arg_regs_in_use.insert(id, var.ssa_var);
-                    }
-                }
-            }
-            SsaRegValue::Literal(_) => {}
-        }
-    }
     // If we have an odd number of caller-saved registers, push the dummy one *first*.
+    let mut num_caller_saved_stack_pushes = CALLER_SAVED_REGISTERS.len();
     if CALLER_SAVED_REGISTERS.len() % 2 == 1 {
         instructions.push(Instruction::push_stack_dummy());
-        table.allocate_dummy_var();
+        num_caller_saved_stack_pushes += 1;
     }
-    // After calculating this, we push caller-saved registers to the stack.
     for id in CALLER_SAVED_REGISTERS {
         instructions.push(Instruction::stack_push_reg(id));
-        if let Some(var) = arg_regs_in_use.get(&id) {
-            table.allocate_var(var.clone()); // for looking up the location of the variable later
-        } else {
-            table.allocate_dummy_var();
-        }
     }
-
-    // ------ Function arguments ------
-
-    // Because all argument registers are caller-saved, our function arguments are *already* on the stack.
-    // we can just retrieve them as we see fit.
-    instructions.push(Instruction::Comment(String::from(
-        "moving function arguments to registers",
-    )));
-    // If we are going to push to the stack an odd number of times, we should push a dummy variable first.
-    // This maintains stack pointer alignment. We should do it first, not last.
-    let mut num_stack_pushes = 0;
-    if args.clone().len() % 2 == 1 && args.clone().len() > ARGUMENT_REGISTERS.len() {
-        instructions.push(Instruction::push_stack_dummy());
-        table.allocate_dummy_var();
-        num_stack_pushes += 1;
-    }
-
-    let mut handle_arg = |arg: &SsaRegValue, arg_num: usize| -> Vec<Instruction> {
-        let mut instructions = Vec::new();
-        match arg {
-            SsaRegValue::Variable(var) => {
-                let (source, is_numeric) = var.to_location(table);
-                if is_numeric {
-                    instructions.push(Instruction::move_arg(source.to_inst_op_value(), arg_num));
-                } else {
-                    instructions.extend(Instruction::load_arg(source, arg_num));
-                }
-            }
-            SsaRegValue::Literal(lit) => {
-                let imm_val = lit.to_value();
-                instructions.push(Instruction::move_arg(imm_val, arg_num));
-            }
-        };
-        if arg_num >= ARGUMENT_REGISTERS.len() {
-            table.allocate_dummy_var(); // if pushed to stack, update table
-            num_stack_pushes += 1;
-        }
-
-        instructions
-    };
-
-    // TODO: what about strings, they need to be loaded in first
-    // Now pass arguments into the function.
-    // Be careful -- if it's a string, we load it in. We don't `mov` it.
-    // First handle the first 6 arguments that go in registers
-    for (arg_num, arg) in args
-        .clone()
+    table.allocate_pushed_vars(num_caller_saved_stack_pushes);
+    // Next, shuffle things around so all arg_sources are in the right place.
+    // Our SsaRegValues should either have a register assigned, or already be assigned a memory location.
+    let arg_sources = args
         .iter()
-        .enumerate()
-        .take(ARGUMENT_REGISTERS.len())
-    {
-        instructions.extend(handle_arg(arg, arg_num));
-    }
-
-    // Then handle any remaining arguments in reverse order for stack
-    for (arg_num, arg) in args
-        .clone()
-        .iter()
-        .enumerate()
-        .skip(ARGUMENT_REGISTERS.len())
-        .rev()
-    {
-        instructions.extend(handle_arg(arg, arg_num));
-    }
+        .map(|val| val.to_inst_op_value(table.clone()))
+        .collect();
+    let (shuffle_instructions, num_shuffle_stack_pushes) = caller_shuffle_sequence(arg_sources);
+    instructions.extend(shuffle_instructions);
+    table.allocate_pushed_vars(num_shuffle_stack_pushes);
 
     // ----- Function calling -----
     // If we are using printf, we need to move 0 into %rax.
     if func_label.name.clone() == "printf" {
         instructions.push(Instruction::zero_rax())
+        // this gets restored from caller-saved registers, though. so we're chilling.
+        // also, it will contain the function's return value.
     }
     // Call the function!
     instructions.push(Instruction::call_func(func_label.clone()));
 
     // ------ Cleaning up ------
 
-    // The called function will reset the stack pointer to be what it was right before the `call` instruction. But before we do anything, we need to get rid of all of the stack space from pushing arguments onto the stack.
+    // The called function will reset the stack pointer to be what it was right before the `call` instruction. But before we do anything, we need to get rid of all of the stack space from pushing arguments onto the stack and
     instructions.push(Instruction::Comment(String::from(
         "restoring stack pointer to before pushing function arguments on stack",
     )));
 
-    // And then update the stack pointer next
-    instructions.push(Instruction::dealloc_stack_var_space(num_stack_pushes));
-    // And update our table.
-    for _ in 0..num_stack_pushes {
-        table.deallocate_latest();
-    }
+    // And then update the stack pointer next to account for the stack pushes we did
+    instructions.push(Instruction::dealloc_stack_var_space(
+        num_shuffle_stack_pushes,
+    ));
+    table.deallocate_latest();
 
     // Use the return value; move from %rax to destination location.
     // %rax will get overwritten if we just naively restore caller-saved registers first.
@@ -173,18 +98,18 @@ pub fn assemble_method_call(
     // Pop in opposite order.
     for id in CALLER_SAVED_REGISTERS.iter().rev() {
         instructions.push(Instruction::stack_pop(Location::make_register(*id)));
-        table.deallocate_latest();
     }
 
-    // If we pushed an odd number of registers, we need to pop the dummy variable
-    // to maintain stack alignment
+    // If we pushed an odd number of registers, we need to pop the dummy variable to maintain stack alignment
     if CALLER_SAVED_REGISTERS.len() % 2 == 1 {
         instructions.push(Instruction::Comment(
             "also handle the dummy variable that was pushed".to_string(),
         ));
         instructions.push(Instruction::dealloc_stack_var_space(1));
-        table.deallocate_latest();
     }
+
+    // Deallocate the group of caller-saved
+    table.deallocate_latest();
 
     // Now move scratch3 to the return location, if it exists.
     if let Some(var) = dest {
@@ -229,7 +154,9 @@ pub fn assemble_function_body_setup(
     // An example: x, y are local variables that need to be allocated. x got assigned to register %rsi, while y got assigned to register %rdi.
     // But the value of x comes from %rdi (first argument); the value of y comes from %rsi (second argument).
     // Naive register movement will destroy one value before the other one can be read.
-    // To solve this issue, we push all argument registers to the stack. Then, when we need to move these values to their destination locations (regs or memory locations), we just read from there.
+    // To solve this issue, we first determine the destinations of the first 6 values.
+    // Make a graph that's
+    // push all argument registers to the stack. Then, when we need to move these values to their destination locations (regs or memory locations), we just read from there.
     // But what if some of the argument *variables* get put on the stack? like func(int a, int b), and inside the body of `func` the mapping of `a` is to a memory location.
 
     // So the order of doing things is:
@@ -340,9 +267,12 @@ pub fn assemble_function_body_setup(
             ));
         }
         let source = if arg_idx < ARGUMENT_REGISTERS.len() {
-            InstOpValue::make_stack_variable((arg_idx * 8) as i32)
+            InstOpValue::make_stack_variable((arg_idx * 8) as i32, arg.is_string(table))
         } else {
-            InstOpValue::make_stack_base_variable(get_arg_stack_base_offset(arg_idx))
+            InstOpValue::make_stack_base_variable(
+                get_arg_stack_base_offset(arg_idx),
+                arg.is_string(table),
+            )
         };
         // let source = InstOpValue::make_stack_variable(get_arg_stack_offset(arg_idx));
         let dest = if let Some(id) = arg.dest_reg {
@@ -416,7 +346,7 @@ pub fn assemble_function_body_cleanup(
             "moving return value into %rax",
         )));
         instructions.push(Instruction::make_mov(
-            val.to_inst_op_value(table),
+            val.to_inst_op_value(table.clone()),
             Location::make_rax(),
         ));
     } else if method_name == "main" {
@@ -433,7 +363,7 @@ pub fn assemble_function_body_cleanup(
         "restoring stack to base + offset from callee-saved".to_string(),
     ));
     instructions.push(Instruction::load_to_reg(
-        Location::make_stack_base_variable(-8 * CALLEE_SAVED_REGISTERS.len() as i32),
+        Location::make_stack_base_variable(-8 * CALLEE_SAVED_REGISTERS.len() as i32, false),
         Register::make_rsp(),
     ));
 
@@ -456,6 +386,196 @@ pub fn assemble_function_body_cleanup(
     // This will restore the stack pointer for us!
     instructions.extend(Instruction::post_call_ritual());
     instructions.push(Instruction::func_return());
+
+    instructions
+}
+
+#[derive(Debug, Clone, Eq, PartialEq, Hash)]
+
+enum MoveStatus {
+    ToMove,
+    BeingMoved,
+    Moved,
+}
+
+fn move_one(
+    move_num: usize,
+    source: usize,
+    dest: usize,
+    status: &mut Vec<MoveStatus>,
+    moves: &mut Vec<(usize, usize)>,
+    instructions: &mut Vec<Instruction>,
+) {
+    if source == dest {
+        return;
+    }
+    status[move_num] = MoveStatus::BeingMoved;
+    for (other_move_num, (other_source, other_dest)) in moves.clone().iter().enumerate() {
+        if *other_source == dest {
+            match status[other_move_num] {
+                MoveStatus::ToMove => move_one(
+                    other_move_num,
+                    *other_source,
+                    *other_dest,
+                    status,
+                    moves,
+                    instructions,
+                ),
+                MoveStatus::BeingMoved => {
+                    instructions.push(Instruction::move_to_scratch1(
+                        InstOpValue::make_arg_register(*other_source),
+                    ));
+                    moves[other_move_num].0 = usize::MAX;
+                }
+                MoveStatus::Moved => {}
+            }
+        }
+    }
+    instructions.push(Instruction::move_arg(
+        InstOpValue::make_arg_register(source),
+        dest,
+    ));
+    status[move_num] = MoveStatus::Moved
+}
+
+// https://compiler.club/parallel-moves/
+// moving registers "in parallel" with temp = scratch1
+// usize's are argument index
+fn parallelize_moves(moves: Vec<(usize, usize)>) -> Vec<Instruction> {
+    let mut status: Vec<MoveStatus> = vec![MoveStatus::ToMove; ARGUMENT_REGISTERS.len()];
+    let mut moves = moves.clone();
+    let mut instructions = Vec::new();
+    for i in 0..status.len() {
+        if status[i] == MoveStatus::ToMove {
+            let (source, dest) = moves[i];
+            move_one(i, source, dest, &mut status, &mut moves, &mut instructions);
+        }
+    }
+    instructions
+}
+// Both assume that if args needs to go in a memory location, it's already been computed and stored in the Location.
+
+// This is used for function callers: taking readable locations and placing them into the designated argument registers and memory locations (pushing to the stack).
+// What's passed in is the arg value sources, in order: each is designated a location where it originates from.
+// This should only manipulate the stack at the *very end*, or otherwise shift the ones that are passed in.
+// This will shift the stack by a certain amount. We return the number of times it was pushed to.
+// The only stuff this pushes to the stack is argument values past the 6th.
+pub fn caller_shuffle_sequence(arg_sources: Vec<InstOpValue>) -> (Vec<Instruction>, usize) {
+    let mut instructions = Vec::new();
+
+    // if the value goes *into memory*, we won't overwrite anything. It's not a destructive operation.
+    // But here, we need to push to the stack. This corresponds to the >= 6 registers.
+    // In the case of the caller, this is pushing to the stack.
+    // So we also need to keep track of the stack offset.
+    // Because we are pushing to the stack, we also need to be careful about stack pointer alignment.
+    // But we don't need to keep track of what values are where, because the callee gets it from the base pointer.
+
+    // First, we take care of anything going to memory (being pushed to the stack): immediate -> memory, register -> memory and memory -> memory
+    let mut num_stack_pushes = 0;
+    // Stack pointer alignment.
+    if arg_sources.len() % 2 == 1 && arg_sources.len() > ARGUMENT_REGISTERS.len() {
+        num_stack_pushes += 1;
+        instructions.push(Instruction::push_stack_dummy());
+    }
+    for source in arg_sources.iter().skip(ARGUMENT_REGISTERS.len()) {
+        instructions.push(Instruction::stack_push(match source.clone() {
+            InstOpValue::Writable(Location::Memory(mem_loc)) => mem_loc
+                .shift_stack_var(8 * (num_stack_pushes as i32))
+                .to_inst_op_value(),
+            _ => source.clone(),
+        }));
+        num_stack_pushes += 1;
+    }
+
+    // register-to-register moves
+    let mut moves = Vec::new();
+    // register -> register moves
+    // create an edge in the graph
+    for (source, loc) in arg_sources
+        .iter()
+        .take(ARGUMENT_REGISTERS.len())
+        .enumerate()
+    {
+        if let InstOpValue::Writable(Location::Register(register)) = loc {
+            moves.push((source, register.arg_index().unwrap()));
+        }
+    }
+    instructions.extend(parallelize_moves(moves));
+
+    // last is memory-to-register -- and immediate-to-register
+    // anything but register
+    // but we need to be careful! one of these might be a string, and we do not move those. we *load* them.
+    for (arg_num, source) in arg_sources
+        .iter()
+        .take(ARGUMENT_REGISTERS.len())
+        .enumerate()
+    {
+        match source {
+            InstOpValue::Writable(location) => match location {
+                Location::Register(_) => continue,
+                Location::Memory(mem_loc) => instructions.push(if mem_loc.is_string {
+                    Instruction::load_to_arg_reg(mem_loc.to_location(), arg_num)
+                } else {
+                    Instruction::move_to_arg_reg(mem_loc.to_inst_op_value(), arg_num)
+                }),
+            },
+            _ => instructions.push(Instruction::move_to_arg_reg(source.clone(), arg_num)),
+        }
+    }
+
+    (instructions, num_stack_pushes)
+}
+
+// TODO: finish this, clean it up, etc.
+// This is used for function callees: taking argument values and placing them in readable locations in our scope.
+// What's passed in is the arguments, in order: each is designated a location where it should end up at
+// This should not manipulate the stack at all. All locations are precomputed.
+// So if a argument needs to go on the stack, its placement needs to be pre-allocated.
+pub fn callee_shuffle_sequence(arg_dests: Vec<Location>) -> Vec<Instruction> {
+    let mut instructions = Vec::new();
+
+    // if the value goes *into memory*, we won't overwrite anything -- this is space that has already been allocated by StackManager.
+    // Here we take care of register-to-memory moves.
+    for (arg_num, dest) in arg_dests.iter().enumerate().take(ARGUMENT_REGISTERS.len()) {
+        if let Location::Memory(_) = dest {
+            instructions.push(Instruction::make_mov(
+                InstOpValue::make_arg_register(arg_num),
+                dest.clone(),
+            ));
+        }
+    }
+
+    // register-to-register moves
+    let mut moves = Vec::new();
+    // register -> register moves
+    // create an edge in the graph
+    for (source, loc) in arg_dests.iter().take(ARGUMENT_REGISTERS.len()).enumerate() {
+        if let Location::Register(dest_reg) = loc {
+            let dest = ARGUMENT_REGISTERS
+                .iter()
+                .position(|x| *x == dest_reg.id)
+                .unwrap();
+            moves.push((source, dest));
+        }
+    }
+    instructions.extend(parallelize_moves(moves));
+
+    // Here we handle memory-to-register moves.
+    for (arg_stack_pos_offset, dest) in arg_dests.iter().skip(ARGUMENT_REGISTERS.len()).enumerate()
+    {
+        let offset = 16 + 8 * (arg_stack_pos_offset as i32);
+        let source = InstOpValue::make_stack_base_variable(offset, dest.is_string());
+        match dest {
+            // This is when the argument comes from the stack, and we need to move it into the destination register.
+            Location::Register(reg) => {
+                instructions.push(Instruction::move_to_reg(source, reg.id));
+            }
+            // Or, it could be a memory-to-memory move.
+            Location::Memory(_) => {
+                instructions.extend(Instruction::move_sequence(source, dest.clone()));
+            }
+        }
+    }
 
     instructions
 }

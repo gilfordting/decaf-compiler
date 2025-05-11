@@ -105,6 +105,10 @@ impl Register {
         }
     }
 
+    pub fn arg_index(&self) -> Option<usize> {
+        self.id.arg_index()
+    }
+
     pub fn make_scratch_1() -> Self {
         Register::make(SCRATCH_REGS[0])
     }

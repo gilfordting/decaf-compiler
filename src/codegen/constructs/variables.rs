@@ -14,7 +14,7 @@ pub fn assemble_assign(
 ) -> Vec<Instruction> {
     let (dest, is_numeric) = dest.to_location(table);
     assert!(is_numeric);
-    Instruction::move_sequence(source.to_inst_op_value(table), dest)
+    Instruction::move_sequence(source.to_inst_op_value(table.clone()), dest)
 }
 
 // table.get_num_var_location will return either the base address or the string label
@@ -30,7 +30,9 @@ pub fn assemble_array_read(
     let mut instructions = Vec::new();
 
     // Move index into scratch2; use scratch2 for addressing scheme; mem location to array location
-    instructions.push(Instruction::move_to_scratch2(index.to_inst_op_value(table)));
+    instructions.push(Instruction::move_to_scratch2(
+        index.to_inst_op_value(table.clone()),
+    ));
 
     // If array is a *local* array, we need to work with the base address first.
     let (dest, is_numeric) = dest.to_location(table);
@@ -76,10 +78,12 @@ pub fn assemble_array_write(
     let mut instructions = Vec::new();
 
     // move index into scratch2
-    instructions.push(Instruction::move_to_scratch2(index.to_inst_op_value(table)));
+    instructions.push(Instruction::move_to_scratch2(
+        index.to_inst_op_value(table.clone()),
+    ));
 
     // If array is a *local* array, we need to work with the base address first.
-    let source = value.to_inst_op_value(table);
+    let source = value.to_inst_op_value(table.clone());
     instructions.extend(
         // If global, just use the name
         if arr.is_global(table) {

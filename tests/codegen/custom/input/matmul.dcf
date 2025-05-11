@@ -1,0 +1,36 @@
+import printf;
+// Size of arrays are 128 * 128
+int A[16384], B[16384], C[16384];
+
+// Turns i, j index pair into single index (row-major order).
+int index(int i, int j) {
+    return i * 128 + j;
+}
+
+void main() {
+    int i, j, k;
+    // Initialize arrays A and B
+    for (i = 0; i < 128; i++) {
+        for (j = 0; j < 128; j++) {
+            A[index(i,j)] = i + j;
+            B[index(i,j)] = i - j;
+            C[index(i,j)] = 0;
+        }
+    }
+
+    // Perform matrix multiplication C = A * B
+    for (i = 0; i < 128; i++) {
+        for (j = 0; j < 128; j++) {
+            for (k = 0; k < 128; k++) {
+                C[index(i,j)] += A[index(i,k)] * B[index(k,j)];
+            }
+        }
+    }
+
+    // Print all values
+    for (i = 0; i < 128; i++) {
+        for (j = 0; j < 128; j++) {
+            printf("C[%d][%d] = %d\n", i, j, C[index(i,j)]);
+        }
+    }
+}

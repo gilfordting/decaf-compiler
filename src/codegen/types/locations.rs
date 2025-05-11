@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::{regalloc::types::SsaRegVariable, ssa::types::SsaVariable};
+use crate::ssa::types::SsaVariable;
 
 use super::{
     instructions::InstOpValue,
@@ -62,17 +62,17 @@ impl Location {
     }
 
     // Global constants
-    pub fn make_global_constant(var: SsaVariable) -> Location {
-        Location::Memory(MemoryLocation::make_global(var))
+    pub fn make_global_constant(var: SsaVariable, is_string: bool) -> Location {
+        Location::Memory(MemoryLocation::make_global(var, is_string))
     }
 
     // Local variables
-    pub fn make_stack_variable(offset: i32) -> Location {
-        Location::Memory(MemoryLocation::make_offset_stack(offset))
+    pub fn make_stack_variable(offset: i32, is_string: bool) -> Location {
+        Location::Memory(MemoryLocation::make_offset_stack(offset, is_string))
     }
 
-    pub fn make_stack_base_variable(offset: i32) -> Location {
-        Location::Memory(MemoryLocation::make_offset_stack_base(offset))
+    pub fn make_stack_base_variable(offset: i32, is_string: bool) -> Location {
+        Location::Memory(MemoryLocation::make_offset_stack_base(offset, is_string))
     }
 
     // Array indexing -- assumes index is stored in scratch2
@@ -95,6 +95,13 @@ impl Location {
 
     pub fn to_inst_op_value(&self) -> InstOpValue {
         InstOpValue::Writable(self.clone())
+    }
+
+    pub fn is_string(&self) -> bool {
+        match self {
+            Location::Register(_) => false,
+            Location::Memory(mem_loc) => mem_loc.is_string,
+        }
     }
 }
 
@@ -217,7 +224,7 @@ impl StackManager {
         }
         // First, check if this is a global constant
         if self.constant_vals.contains(&var) {
-            return Location::make_global_constant(var);
+            return Location::make_global_constant(var, false);
         }
         // Find the index of the variable group this index is in; it might be in the past
         let group_index = *self
@@ -240,7 +247,7 @@ impl StackManager {
         };
         // println!("internally, we have this: {:#?}", self.var_groups);
         // println!("{} had stack location -{}", var, 8 * total_offset);
-        Location::make_stack_variable(8 * total_offset as i32)
+        Location::make_stack_variable(8 * total_offset as i32, false)
     }
 
     pub fn get_string_var_location(&self, var: SsaVariable) -> Location {
@@ -361,16 +368,5 @@ impl SsaVariable {
 
     pub fn is_string(&self, table: &StackManager) -> bool {
         table.constant_strings.contains(self)
-    }
-}
-
-impl SsaRegVariable {
-    pub fn is_global(&self, table: &StackManager) -> bool {
-        assert!(self.ssa_var.is_global);
-        self.ssa_var.is_global(table)
-    }
-
-    pub fn is_string(&self, table: &StackManager) -> bool {
-        self.ssa_var.is_string(table)
     }
 }

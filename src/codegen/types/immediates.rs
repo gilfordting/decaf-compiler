@@ -22,6 +22,10 @@ impl Immediate {
             value,
         }
     }
+
+    pub fn to_inst_op_value(&self) -> InstOpValue {
+        InstOpValue::Constant(*self)
+    }
 }
 
 impl CfgLiteral {

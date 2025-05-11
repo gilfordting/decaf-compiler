@@ -44,6 +44,14 @@ impl InstOpValue {
         InstOpValue::Writable(Location::make_register(id))
     }
 
+    pub fn make_arg_register(arg_num: usize) -> InstOpValue {
+        if arg_num == usize::MAX {
+            return Self::make_scratch1();
+        }
+        assert!(arg_num < ARGUMENT_REGISTERS.len());
+        Self::make_register(ARGUMENT_REGISTERS[arg_num])
+    }
+
     pub fn make_scratch1() -> InstOpValue {
         InstOpValue::Writable(Location::make_scratch1())
     }
@@ -81,16 +89,16 @@ impl InstOpValue {
     }
 
     // global constants
-    pub fn make_global_constant(var: SsaVariable) -> InstOpValue {
-        InstOpValue::Writable(Location::make_global_constant(var))
+    pub fn make_global_constant(var: SsaVariable, is_string: bool) -> InstOpValue {
+        InstOpValue::Writable(Location::make_global_constant(var, is_string))
     }
 
-    pub fn make_stack_variable(offset: i32) -> InstOpValue {
-        InstOpValue::Writable(Location::make_stack_variable(offset))
+    pub fn make_stack_variable(offset: i32, is_string: bool) -> InstOpValue {
+        InstOpValue::Writable(Location::make_stack_variable(offset, is_string))
     }
 
-    pub fn make_stack_base_variable(offset: i32) -> InstOpValue {
-        InstOpValue::Writable(Location::make_stack_base_variable(offset))
+    pub fn make_stack_base_variable(offset: i32, is_string: bool) -> InstOpValue {
+        InstOpValue::Writable(Location::make_stack_base_variable(offset, is_string))
     }
 
     pub fn make_const_array_pos(arr: SsaVariable) -> InstOpValue {
@@ -105,6 +113,13 @@ impl InstOpValue {
     // `name` is variable name referring to string literal in SSA
     pub fn make_string(var: SsaVariable) -> InstOpValue {
         InstOpValue::Writable(Location::make_string(var))
+    }
+
+    pub fn is_string(&self) -> bool {
+        match self {
+            InstOpValue::Writable(location) => location.is_string(),
+            InstOpValue::Constant(_) => false,
+        }
     }
 }
 
