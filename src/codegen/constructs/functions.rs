@@ -276,10 +276,7 @@ pub fn assemble_function_body_setup(
         .filter(|arg| arg.dest_reg.is_none())
         .map(|arg| arg.ssa_var.clone())
         .collect();
-    // println!(
-    //     "Arguments that need to go on the stack: {:#?}",
-    //     arg_stack_dests
-    // );
+
     table.allocate_vars(arg_stack_dests.clone());
     let num_vars = arg_stack_dests.len();
     instructions.push(Instruction::Comment(format!(
@@ -293,14 +290,24 @@ pub fn assemble_function_body_setup(
         instructions.push(Instruction::push_stack_dummy());
     }
 
-    // Next, push all the argument registers to the stack (reverse order)!
+    // Next, push all the argument values to the stack if they came from registers (reverse order).
     instructions.push(Instruction::Comment(
         "Pushing values of argument registers to the stack".to_string(),
     ));
-    for id in ARGUMENT_REGISTERS.iter().rev() {
+
+    // Dummy variable for stack pointer alignment.
+    let num_arg_vals_from_regs = ARGUMENT_REGISTERS.len().min(all_args.len());
+    let dummy_needed_arg_val = num_arg_vals_from_regs % 2 == 1;
+    let mut arg_reg_val_section_size = num_arg_vals_from_regs;
+    if dummy_needed_arg_val {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+        arg_reg_val_section_size += 1;
+    }
+    for id in ARGUMENT_REGISTERS.iter().take(num_arg_vals_from_regs).rev() {
         instructions.push(Instruction::stack_push_reg(*id));
     }
-    table.allocate_pushed_vars(ARGUMENT_REGISTERS.len());
+    table.allocate_pushed_vars(num_arg_vals_from_regs);
 
     // Helper function to calculate base offset for arg vars pushed to the stack
     let get_arg_stack_base_offset = |arg_idx: usize| {
@@ -310,7 +317,7 @@ pub fn assemble_function_body_setup(
 
     instructions.push(Instruction::Comment(format!(
         "Register section size: {}",
-        ARGUMENT_REGISTERS.len()
+        arg_reg_val_section_size
     )));
     instructions.push(Instruction::Comment(format!(
         "Stack dest section size: {}",
@@ -352,8 +359,11 @@ pub fn assemble_function_body_setup(
     //     "Deallocate the space that was used for argument values".to_string(),
     // ));
     table.deallocate_latest();
+    if dummy_needed_arg_val {
+        table.deallocate_latest();
+    }
     instructions.push(Instruction::dealloc_stack_var_space(
-        ARGUMENT_REGISTERS.len(),
+        arg_reg_val_section_size,
     ));
 
     // Only down here do we allocate space for variables and arrays, once all our arg registers have the right values.
