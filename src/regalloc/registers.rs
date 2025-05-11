@@ -26,7 +26,10 @@ pub static REGALLOC_REGS: [RegisterId; 11] = [
     RegisterId::Rdi,
     RegisterId::R8,
     RegisterId::R9,
-    RegisterId::R10,
-    RegisterId::R11,
-    RegisterId::R12,
+    // RegisterId::R10,
+    // RegisterId::R11,
+    // RegisterId::R12,
+    RegisterId::R13,
+    RegisterId::R14,
+    RegisterId::R15,
 ];

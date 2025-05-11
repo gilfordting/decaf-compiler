@@ -227,7 +227,7 @@ impl SsaRegProgram {
         while let Some(block_idx) = worklist.pop_front() {
             // Remove from in_worklist set
             in_worklist.remove(&block_idx);
-            
+
             let node_idx = NodeIndex::new(block_idx);
             let block = self.graph.node_weight(node_idx).unwrap();
             // Get successors, and their live in sets.
@@ -252,7 +252,7 @@ impl SsaRegProgram {
                 live_ins.insert(block_idx, new_in.clone());
                 live_outs.insert(block_idx, new_out.clone());
                 result.insert(block_idx, (new_in, new_out));
-                
+
                 // Add predecessors back to worklist (not successors)
                 for pred in self.graph.neighbors_directed(node_idx, Direction::Incoming) {
                     let pred_idx = pred.index();
@@ -266,7 +266,6 @@ impl SsaRegProgram {
                 result.insert(block_idx, (new_in, new_out));
             }
         }
-        
         println!("result: {:#?}", result);
         result
     }
