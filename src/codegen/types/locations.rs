@@ -244,6 +244,7 @@ impl StackManager {
     }
 
     pub fn get_string_var_location(&self, var: SsaVariable) -> Location {
+        println!("Getting string var location for {}", var);
         assert!(self.constant_strings.contains(&var));
         Location::make_string(var)
     }
@@ -351,7 +352,7 @@ impl SsaVariable {
     }
 
     pub fn is_string(&self, table: &StackManager) -> bool {
-        table.constant_vals.contains(self) || table.constant_strings.contains(self)
+        table.constant_strings.contains(self)
     }
 }
 

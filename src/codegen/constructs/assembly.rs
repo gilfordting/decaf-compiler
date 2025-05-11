@@ -457,6 +457,7 @@ impl AssembleProgram for SsaRegProgram {
         for instruction in globals_block.instructions {
             defs.push(match instruction {
                 SsaRegInstruction::StringAssign { dest, value } => {
+                    println!("String assign: {} = {}", dest, value);
                     DirectiveInst::from_string_assign(&mut stack_info, dest, value)
                 }
                 SsaRegInstruction::VariableDef(cfg_variable) => {
