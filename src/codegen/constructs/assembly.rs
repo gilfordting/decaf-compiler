@@ -272,36 +272,65 @@ fn assemble_function_body_setup(
         instructions.push(Instruction::stack_push_reg(*id));
     }
 
-    // Helper function to calculate stack offset for argument values
-    // Returns offset in bytes from current stack pointer
-    // Stack layout (from high to low addresses):
-    // - arg registers (6 slots, 8 bytes each)
-    // - arg stack destinations
-    // - remaining args (arg7+)
-    let get_arg_stack_offset = |arg_idx: usize| {
-        if arg_idx < ARGUMENT_REGISTERS.len() {
-            // Argument was in a register, so it's in the first section
-            // Offset = (num registers - 1 - arg_idx) * 8 since we pushed in reverse
-            // TODO: this needs to be fixed if we're not using quadwords.
-            (arg_idx * 8) as i32
-        } else {
-            // Argument was passed on stack originally
-            // Need to skip past register section and stack dest section
-            let reg_section_size = ARGUMENT_REGISTERS.len() * 8;
-            let stack_dest_section_size = arg_stack_dests.len() * 8;
-            let callee_saved_section_size = CALLEE_SAVED_REGISTERS.len() * 8;
-            // Then the offset is the distance from arg7
-            let stack_arg_offset = (arg_idx - ARGUMENT_REGISTERS.len()) * 8;
-            (reg_section_size
-                + stack_dest_section_size
-                + callee_saved_section_size
-                + stack_arg_offset) as i32
-        }
+    // Helper function to calculate base offset for arg vars pushed to the stack
+    let get_arg_stack_base_offset = |arg_idx: usize| {
+        assert!(arg_idx >= ARGUMENT_REGISTERS.len());
+        16 + ((arg_idx - ARGUMENT_REGISTERS.len()) as i32) * 8
+        // if arg_idx < ARGUMENT_REGISTERS.len() {
+        //     // Argument was in a register, so it's in the first section
+        //     // Offset = (num registers - 1 - arg_idx) * 8 since we pushed in reverse
+        //     // TODO: this needs to be fixed if we're not using quadwords.
+        //     (arg_idx * 8) as i32
+        // } else {
+        //     // Argument was passed on stack originally
+        //     // Need to skip past register section and stack dest section
+        //     let reg_section_size = (ARGUMENT_REGISTERS.len() * 8) as i32;
+        //     let stack_dest_section_size = (arg_stack_dests.len() * 8) as i32;
+        //     let callee_saved_section_size = (CALLEE_SAVED_REGISTERS.len() * 8) as i32;
+        //     // Then the offset is
+        //     let stack_arg_offset = (ARGUMENT_REGISTERS.len() as i32 - 1 - (arg_idx as i32)) * 8;
+
+        //     // instructions.push(Instruction::Comment(format!(
+        //     //     "Stack arg offset size: {}",
+        //     //     arg_idx + 1 - ARGUMENT_REGISTERS.len(),
+        //     // )));
+        //     reg_section_size
+        //         + stack_dest_section_size
+        //         + callee_saved_section_size
+        //         + stack_arg_offset
+        // }
     };
+
+    instructions.push(Instruction::Comment(format!(
+        "Register section size: {}",
+        ARGUMENT_REGISTERS.len()
+    )));
+    instructions.push(Instruction::Comment(format!(
+        "Stack dest section size: {}",
+        arg_stack_dests.len(),
+    )));
+    instructions.push(Instruction::Comment(format!(
+        "Callee saved section size: {}",
+        CALLEE_SAVED_REGISTERS.len(),
+    )));
+
+    instructions.push(Instruction::Comment(
+        "function call prep: move values to arg registers".to_string(),
+    ));
 
     // Then we move values into the proper locations.
     for (arg_idx, arg) in all_args.iter().enumerate() {
-        let source = InstOpValue::make_stack_variable(get_arg_stack_offset(arg_idx));
+        if arg_idx == ARGUMENT_REGISTERS.len() {
+            instructions.push(Instruction::Comment(
+                "function call prep: move values to arg registers".to_string(),
+            ));
+        }
+        let source = if arg_idx < ARGUMENT_REGISTERS.len() {
+            InstOpValue::make_stack_variable((arg_idx * 8) as i32)
+        } else {
+            InstOpValue::make_stack_base_variable(get_arg_stack_base_offset(arg_idx))
+        };
+        // let source = InstOpValue::make_stack_variable(get_arg_stack_offset(arg_idx));
         let dest = if let Some(id) = arg.dest_reg {
             Location::make_register(id)
         } else {
