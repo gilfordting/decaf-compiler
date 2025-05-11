@@ -160,7 +160,13 @@ impl SsaRegProgram {
     (graph, idx_to_var)
     */
 
-    fn interference_graph(&self) -> (VecVecGraph, HashMap<usize, SsaVariable>, HashSet<(usize, usize)>) {
+    fn interference_graph(
+        &self,
+    ) -> (
+        VecVecGraph,
+        HashMap<usize, SsaVariable>,
+        HashSet<(usize, usize)>,
+    ) {
         // Get liveness info for each block
         let liveness_info = self.analyze_liveness();
 
@@ -260,29 +266,33 @@ impl SsaRegProgram {
     // First return is number of colors; second return is a mapping from variable -> color index. Color index < # colors.
     fn register_coloring(&self) -> (usize, HashMap<SsaVariable, usize>) {
         let (graph, idx_to_var, added_edges) = self.interference_graph();
-        
+
         // Print graph for debugging
         println!("Interference graph:");
-        
+
         for (node_idx, var) in &idx_to_var {
             // Collect neighbors
             let mut neighbors = Vec::new();
-            
+
             for (other_idx, other_var) in &idx_to_var {
                 if node_idx == other_idx {
                     continue; // Skip self
                 }
-                
+
                 // Check if there's an edge using the same edge canonicalization as in the original code
-                let (min, max) = if node_idx < other_idx { (*node_idx, *other_idx) } else { (*other_idx, *node_idx) };
+                let (min, max) = if node_idx < other_idx {
+                    (*node_idx, *other_idx)
+                } else {
+                    (*other_idx, *node_idx)
+                };
                 if added_edges.contains(&(min, max)) {
                     neighbors.push(other_var.to_string());
                 }
             }
-            
+
             println!("  {} -> [{}]", var, neighbors.join(", "));
         }
-        
+
         // Use the best algorithm for now
         let coloring = color_rlf(&graph);
         if coloring.is_empty() {
@@ -318,10 +328,10 @@ impl SsaRegProgram {
         Some(reg_map)
     }
 
-    pub fn optimize(&self) -> SsaRegProgram {
+    pub fn allocate_registers(&self) -> SsaRegProgram {
         let mut result = self.clone();
         // While we have register pressure > 12, keep optimizing.
-        /* 
+        /*
         while let Some((ssa_var, spill_loc, reload_locs)) = result.find_best_spill_location() {
             result = result.insert_spills_reloads(ssa_var, spill_loc, reload_locs);
         }
@@ -330,7 +340,7 @@ impl SsaRegProgram {
         // let regalloc_result = result.try_register_assignment();
         let regalloc_result: (usize, HashMap<SsaVariable, usize>) = result.register_coloring();
         // Print register assignment for debugging
-        /* 
+        /*
         if let Some(assignment) = &regalloc_result {
             println!("Register assignment:");
             for (var, reg) in assignment.iter() {
@@ -346,7 +356,7 @@ impl SsaRegProgram {
         for (var, color) in regalloc_result.1.iter() {
             if color < &REGALLOC_REGS.len() {
                 reg_assignment.insert(var.clone(), REGALLOC_REGS[*color]);
-            } 
+            }
         }
 
         result = result.tag_with_registers(reg_assignment);

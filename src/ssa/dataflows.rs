@@ -1,7 +1,5 @@
-use crate::{ir::types::*, ssa::types::*, cfg_v2::types::CfgEdgeType};
+use crate::{ir::types::*, ssa::types::*};
 use std::collections::{HashMap, HashSet};
-use petgraph::visit::EdgeRef;
-
 
 pub struct DataflowOptimizer {
     ssa_program: SsaProgram,
@@ -13,11 +11,10 @@ impl DataflowOptimizer {
     }
 
     pub fn optimize(&mut self) -> SsaProgram {
-
         for _ in 0..15 {
             println!("running global copy propagation");
             self.run_global_copy_propagation();
-            println!("running common subexpression elimination");   
+            println!("running common subexpression elimination");
             self.run_common_subexpression_elimination();
             println!("running dead code elimination");
             self.run_dead_code_elimination();
@@ -34,12 +31,12 @@ impl DataflowOptimizer {
         let mut worklist: Vec<usize> = (0..self.ssa_program.graph.node_count()).collect();
         let mut constant_table: HashMap<String, SsaValue> = HashMap::new();
         let mut changed = true;
-        
+
         for _ in 0..10 {
             changed = false;
             println!("worklist: {:?}", worklist);
 
-            let mut i  = 0;
+            let mut i = 0;
             while i < worklist.len() {
                 let block_idx = worklist[i];
                 let node_idx = petgraph::graph::NodeIndex::new(block_idx);
@@ -54,57 +51,77 @@ impl DataflowOptimizer {
                             let dest_str = dest.to_string();
                             match source {
                                 SsaValue::Literal(literal) => {
-                                    constant_table.insert(dest_str, SsaValue::Literal(literal.clone()));
+                                    constant_table
+                                        .insert(dest_str, SsaValue::Literal(literal.clone()));
                                 }
                                 SsaValue::Variable(variable) => {
                                     let var_str = variable.to_string();
                                     if let Some(literal) = constant_table.get(&var_str).cloned() {
                                         constant_table.insert(dest_str, literal.clone());
-                                        *instruction = SsaInstruction::Assign { dest: dest.clone(), source: literal };
+                                        *instruction = SsaInstruction::Assign {
+                                            dest: dest.clone(),
+                                            source: literal,
+                                        };
                                     }
                                 }
                             }
-                        },
-                        SsaInstruction::BinaryOp { dest, left, right, op } => {
+                        }
+                        SsaInstruction::BinaryOp {
+                            dest,
+                            left,
+                            right,
+                            op,
+                        } => {
                             if dest.is_global {
                                 continue;
                             }
-                            let dest_str = dest.to_string(); 
+                            let dest_str = dest.to_string();
                             // Get literal values for left and right if they exist
                             let left_literal = match left {
                                 SsaValue::Literal(lit) => Some(lit.clone()),
                                 SsaValue::Variable(var) => {
                                     let var_str = var.to_string();
-                                    if let Some(SsaValue::Literal(lit)) = constant_table.get(&var_str) {
+                                    if let Some(SsaValue::Literal(lit)) =
+                                        constant_table.get(&var_str)
+                                    {
                                         Some(lit.clone())
                                     } else {
                                         None
                                     }
                                 }
                             };
-                            
+
                             let right_literal = match right {
                                 SsaValue::Literal(lit) => Some(lit.clone()),
                                 SsaValue::Variable(var) => {
                                     let var_str = var.to_string();
-                                    if let Some(SsaValue::Literal(lit)) = constant_table.get(&var_str) {
+                                    if let Some(SsaValue::Literal(lit)) =
+                                        constant_table.get(&var_str)
+                                    {
                                         Some(lit.clone())
                                     } else {
                                         None
                                     }
                                 }
                             };
-                            
+
                             // If both operands are literals, evaluate the expression
-                            if let (Some(left_lit), Some(right_lit)) = (left_literal, right_literal) {
-                                // Evaluate binary operations at compile time when both operands are constants                                
-                                if let Some(result) = Self::evaluate_binary_op(op, &left_lit, &right_lit) {
-                                    constant_table.insert(dest_str, SsaValue::Literal(result.clone()));
-                                    *instruction = SsaInstruction::Assign { dest: dest.clone(), source: SsaValue::Literal(result) };
+                            if let (Some(left_lit), Some(right_lit)) = (left_literal, right_literal)
+                            {
+                                // Evaluate binary operations at compile time when both operands are constants
+                                if let Some(result) =
+                                    Self::evaluate_binary_op(op, &left_lit, &right_lit)
+                                {
+                                    constant_table
+                                        .insert(dest_str, SsaValue::Literal(result.clone()));
+                                    *instruction = SsaInstruction::Assign {
+                                        dest: dest.clone(),
+                                        source: SsaValue::Literal(result),
+                                    };
                                     changed = true;
                                 }
                             }
-                        },
+                        }
                         _ => {}
                     }
                 }
@@ -117,7 +134,7 @@ impl DataflowOptimizer {
                             block.conditional = None;
                             let mut edges_to_remove = Vec::new();
                             let mut edges_to_add = Vec::new();
-                            
+
                             // Collect the outgoing edges
                             let outgoing_edges: Vec<_> = self.ssa_program.graph.edges_directed(node_idx, petgraph::Direction::Outgoing).collect();
 
@@ -143,12 +160,12 @@ impl DataflowOptimizer {
                                     }
                                 }
                             }
-                            
+
                             // Apply all the edge removals
                             for edge_id in edges_to_remove {
                                 self.ssa_program.graph.remove_edge(edge_id);
                             }
-                            
+
                             // Apply all the edge additions
                             for (source, target, edge_type) in edges_to_add {
                                 self.ssa_program.graph.add_edge(source, target, edge_type);
@@ -162,7 +179,11 @@ impl DataflowOptimizer {
         }
     }
 
-    pub fn evaluate_binary_op(op: &IrBinaryOperator, left: &CfgLiteral, right: &CfgLiteral) -> Option<CfgLiteral> {
+    pub fn evaluate_binary_op(
+        op: &IrBinaryOperator,
+        left: &CfgLiteral,
+        right: &CfgLiteral,
+    ) -> Option<CfgLiteral> {
         match op {
             IrBinaryOperator::Arithmetic(arith_op) => match arith_op {
                 IrArithmeticOp::Add => match (left, right) {
@@ -182,20 +203,36 @@ impl DataflowOptimizer {
                 },
                 IrArithmeticOp::Divide => match (left, right) {
                     (CfgLiteral::Int(l), CfgLiteral::Int(r)) => {
-                        if *r == 0 { None } else { Some(CfgLiteral::Int(l / r)) }
-                    },
+                        if *r == 0 {
+                            None
+                        } else {
+                            Some(CfgLiteral::Int(l / r))
+                        }
+                    }
                     (CfgLiteral::Long(l), CfgLiteral::Long(r)) => {
-                        if *r == 0 { None } else { Some(CfgLiteral::Long(l / r)) }
-                    },
+                        if *r == 0 {
+                            None
+                        } else {
+                            Some(CfgLiteral::Long(l / r))
+                        }
+                    }
                     _ => None,
                 },
                 IrArithmeticOp::Modulo => match (left, right) {
                     (CfgLiteral::Int(l), CfgLiteral::Int(r)) => {
-                        if *r == 0 { None } else { Some(CfgLiteral::Int(l % r)) }
-                    },
+                        if *r == 0 {
+                            None
+                        } else {
+                            Some(CfgLiteral::Int(l % r))
+                        }
+                    }
                     (CfgLiteral::Long(l), CfgLiteral::Long(r)) => {
-                        if *r == 0 { None } else { Some(CfgLiteral::Long(l % r)) }
-                    },
+                        if *r == 0 {
+                            None
+                        } else {
+                            Some(CfgLiteral::Long(l % r))
+                        }
+                    }
                     _ => None,
                 },
             },
@@ -624,7 +661,6 @@ impl DataflowOptimizer {
         let mut visited: HashSet<usize> = HashSet::new();
         let mut worklist: Vec<usize> = Vec::new();
 
-
         // Compute dominators first
         // Compute dominators using petgraph's built-in functionality
         let dominators = {
@@ -633,32 +669,32 @@ impl DataflowOptimizer {
                 petgraph::graph::NodeIndex::new(self.ssa_program.globals_entry),
                 petgraph::graph::NodeIndex::new(self.ssa_program.main_entry),
             ];
-            
+
             // Use petgraph's dominators algorithm
             let dom = petgraph::algo::dominators::simple_fast(&*graph, start_nodes[1]);
-            
+
             // Convert to our expected format: HashMap<usize, HashSet<usize>>
             let mut dom_map: HashMap<usize, HashSet<usize>> = HashMap::new();
-            
+
             for node_idx in graph.node_indices() {
                 let idx = node_idx.index();
                 let mut dominators = HashSet::new();
-                
+
                 // Add all dominators for this node
                 let mut current = Some(node_idx);
                 while let Some(dom_node) = current {
                     dominators.insert(dom_node.index());
                     current = dom.immediate_dominator(dom_node);
                 }
-                
+
                 dom_map.insert(idx, dominators);
             }
-            
+
             dom_map
         };
-        
+
         let mut expression_table: HashMap<String, (SsaVariable, usize)> = HashMap::new(); // stringified expression -> (variable, block_idx)
-        // Initialize worklist with the entry points
+                                                                                          // Initialize worklist with the entry points
         worklist.push(self.ssa_program.globals_entry);
         worklist.push(self.ssa_program.main_entry);
 
@@ -681,7 +717,14 @@ impl DataflowOptimizer {
 
             let mut new_instructions = Vec::new();
             for (i, inst) in instructions.iter().enumerate() {
-                if let SsaInstruction::BinaryOp {dest,  op, left, right, .. } = inst {
+                if let SsaInstruction::BinaryOp {
+                    dest,
+                    op,
+                    left,
+                    right,
+                    ..
+                } = inst
+                {
                     if dest.is_global {
                         new_instructions.push(inst.clone());
                         continue;
@@ -693,7 +736,7 @@ impl DataflowOptimizer {
                             continue;
                         }
                     }
-                    
+
                     // Skip if right operand is a global variable
                     if let SsaValue::Variable(right_var) = right {
                         if right_var.is_global {
@@ -715,7 +758,7 @@ impl DataflowOptimizer {
                     }
                     // Add this expression to the table
                     new_instructions.push(inst.clone());
-                    expression_table.insert(expr_str, (dest.clone(), block_idx));    
+                    expression_table.insert(expr_str, (dest.clone(), block_idx));
                 } else {
                     new_instructions.push(inst.clone());
                 }
@@ -782,63 +825,63 @@ impl DataflowOptimizer {
                 } else {
                     false
                 }
-            },
+            }
             SsaInstruction::StringAssign { dest, .. } => {
                 if dest.is_global {
                     true
                 } else {
                     false
                 }
-            },
+            }
             SsaInstruction::ArrayRead { dest, .. } => {
                 if dest.is_global {
                     true
                 } else {
                     false
                 }
-            },
+            }
             SsaInstruction::VariableDef(var) => {
                 if var.is_global {
                     true
                 } else {
                     false
                 }
-            },
+            }
             SsaInstruction::ArrayDef { arr, .. } => {
                 if arr.is_global {
                     true
                 } else {
                     false
                 }
-            },
+            }
             SsaInstruction::ArgumentDef { var, .. } => {
                 if var.is_global {
                     true
                 } else {
                     false
                 }
-            },
+            }
             SsaInstruction::Phi { dest, .. } => {
                 if dest.is_global {
                     true
                 } else {
                     false
                 }
-            },
+            }
             SsaInstruction::BinaryOp { dest, .. } => {
                 if dest.is_global {
                     true
                 } else {
                     false
                 }
-            },
+            }
             SsaInstruction::Cast { dest, .. } => {
                 if dest.is_global {
                     true
                 } else {
                     false
                 }
-            },
+            }
             _ => false,
         }
     }
@@ -965,4 +1008,4 @@ impl DataflowOptimizer {
         }
         None
     }
-}   
+}

@@ -1,3 +1,5 @@
+use petgraph::visit::Data;
+
 use crate::ast::convert::AstGeneration;
 use crate::ast::types::AstProgram;
 use crate::cfg::builder::CfgBuilder;
@@ -168,9 +170,12 @@ impl Compiler {
         let mut ssa = ssa.clone();
         ssa.de_ssa();
         let _ = ssa.to_graphviz("de_ssa.dot");
-        let de_ssa = ssa.to_reg_form();
+        let mut optimizer = DataflowOptimizer::new(ssa);
+        let optimized_de_ssa = optimizer.optimize();
+        let _ = optimized_de_ssa.to_graphviz("dataflow_de_ssa.dot");
+        let de_ssa = optimized_de_ssa.to_reg_form();
         // de_ssa.remove_unused_vars();
-        let regalloc_ir = de_ssa.optimize();
+        let regalloc_ir = de_ssa.allocate_registers();
         let _ = regalloc_ir.to_graphviz("regalloc_ir.dot");
         regalloc_ir
     }
