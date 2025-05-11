@@ -23,15 +23,15 @@ pub static CALLEE_SAVED_REGISTERS: [RegisterId; 5] = [
 ];
 
 pub static CALLER_SAVED_REGISTERS: [RegisterId; 9] = [
+    RegisterId::Rax, // accumulator
+    RegisterId::Rdi, // destination index
+    RegisterId::Rsi, // source index
+    RegisterId::Rdx, // data
+    RegisterId::Rcx, // counter
     RegisterId::R8,  // general purpose
     RegisterId::R9,  // general purpose
     RegisterId::R10, // general purpose
     RegisterId::R11, // general purpose
-    RegisterId::Rax, // accumulator
-    RegisterId::Rsi, // source index
-    RegisterId::Rdi, // destination index
-    RegisterId::Rdx, // data
-    RegisterId::Rcx, // counter
 ];
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]

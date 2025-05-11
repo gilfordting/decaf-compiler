@@ -2,8 +2,9 @@ use std::collections::HashMap;
 
 use crate::codegen::types::labels::Label;
 use crate::codegen::types::locations::{Location, StackManager};
-use crate::codegen::types::registers::CALLER_SAVED_REGISTERS;
+use crate::codegen::types::registers::{Register, CALLEE_SAVED_REGISTERS, CALLER_SAVED_REGISTERS};
 use crate::regalloc::types::{SsaRegValue, SsaRegVariable};
+use crate::ssa::types::SsaVariable;
 
 use super::super::types::instructions::{InstOpValue, Instruction};
 use super::super::types::registers::ARGUMENT_REGISTERS;
@@ -204,124 +205,247 @@ pub fn assemble_method_call(
     instructions
 }
 
-// Generates a sequence of x86 instructions that correspond to a function call.
-// Places the first 6 integer/pointer parameters in registers %rdi, %rsi, %rdx, %rcx, %r8, %r9; other parameters are pushed onto the stack.
-// Will save and restore the registers specified in `regs_to_save`. These must all be caller-saved registers.
-// Moves the return value to `dest_location`.
+pub fn assemble_function_body_setup(
+    table: &mut StackManager,
+    all_args: Vec<SsaRegVariable>, // in the same order they were passed in
+    all_vars: Vec<SsaRegVariable>,
+    arrays: Vec<(SsaVariable, usize)>,
+) -> Vec<Instruction> {
+    let mut instructions = Vec::new();
 
-// Before this function, the stack pointer must be 16-byte aligned. Guaranteed to return back to the original stack pointer after this.
+    // First, perform the pre-call ritual
+    instructions.extend(Instruction::pre_call_ritual());
+    // This will realign the stack pointer, since `call` already made it an odd offset (by pushing return address)
 
-// // TODO: figure out how to deal with moving one list of registers to the next
-// // Function calls: all we have to do is move the arguments in the right place and call the function.
-// fn function_caller_sequence(
-//     table: &mut StackManager,
-//     func_label: Label,
-//     dest: Option<SsaRegVariable>,
-//     args: Vec<MethodCallArg>,
-// ) -> Vec<Instruction> {
-//     let mut instructions = Vec::new();
-//     // Move arguments into their respective places (registers or stack).
-//     // TODO past phase 3: check if already in the right place (i.e. don't move %rax to %rax)
-//     // this can be done with peephole?
+    // ------ Allocating space on the stack for variables ------
+    // We can have arguments, regular variables, and arrays.
+    // Arguments come in the argument registers, and then the rest come from the top down in the stack.
+    // Arrays always get allocated on the stack.
+    // And we also need to deal with callee-saved registers.
 
-//     // Function call needs to use ARGUMENT_REGISTERS.
-//     // So take our current ones, and just put them onto the stack.
-//     for id in ARGUMENT_REGISTERS {}
+    // So how do we ensure that everything gets to the right location?
+    // In particular, the argument registers might be assigned to some of these variables, so like x needs to go in %rdi.
+    // But we can't just naively move things from register to register -- this might destroy a register's value before we need it.
+    // An example: x, y are local variables that need to be allocated. x got assigned to register %rsi, while y got assigned to register %rdi.
+    // But the value of x comes from %rdi (first argument); the value of y comes from %rsi (second argument).
+    // Naive register movement will destroy one value before the other one can be read.
+    // To solve this issue, we push all argument registers to the stack. Then, when we need to move these values to their destination locations (regs or memory locations), we just read from there.
+    // But what if some of the argument *variables* get put on the stack? like func(int a, int b), and inside the body of `func` the mapping of `a` is to a memory location.
 
-//     // Store function arguments in registers and stack
-//     // If we store stuff on the stack, record how many times we pushed.
-//     let mut stack_pushes = Vec::new();
-//     for (i, arg) in args.iter().enumerate() {
-//         if i < ARGUMENT_REGISTERS.len() {
-//             if i == 0 {
-//                 instructions.push(Instruction::Comment(format!(
-//                     "storing {} function arguments in registers",
-//                     args.len().min(ARGUMENT_REGISTERS.len())
-//                 )));
-//             }
-//             // Move variables/immediates into argument registers
-//             instructions.push(match arg {
-//                 MethodCallArg::Literal(imm) => {
-//                     Instruction::move_to_arg_reg(InstOpValue::Constant(*imm), i)
-//                 }
-//                 MethodCallArg::Variable(var) => {
-//                     if table.is_string(var.clone()) {
-//                         let string_loc = table.get_string_var_location(var.clone());
-//                         Instruction::load_string_arg_reg(string_loc, i)
-//                     } else {
-//                         let var_loc = table.get_num_var_location(var.clone());
-//                         Instruction::move_to_arg_reg(InstOpValue::Writable(var_loc.clone()), i)
-//                     }
-//                 }
-//             });
-//             continue;
-//         }
-//         if i == args.len() - 1 {
-//             instructions.push(Instruction::Comment(format!(
-//                 "storing {} function arguments on stack",
-//                 args.len() - ARGUMENT_REGISTERS.len()
-//             )));
-//         }
-//         // If we have more than 6 arguments, we push them to the stack in REVERSE order.
-//         stack_pushes.push(arg.clone());
-//     }
+    // So the order of doing things is:
+    // push all the callee-saved registers.
+    // find out all the argument variables that need to put on the stack, and push those first.
+    // Then push all the argument registers.
+    // This means stack from top down is:
+    // arg_1 (reg)
+    // arg_2 (reg)
+    // ...
+    // arg_x (x being at most 6)
+    // ---- arg_vars have explicit names, so any ordering is fine bc we can look up the locations with the name (arg num actually irrelevant)
+    // arg_stack_var_x
+    // ...
+    // arg_stack_var_1
+    // ----- callee-saved registers
+    // callee_saved_1
+    // callee_saved_2
+    // ...
+    // callee_saved_x
+    // ----- this last section does not exist if the number of arguments used is <= 6.
+    // arg_7
+    // arg_8
+    // ...
 
-//     // Whenever we push onto the stack, we need to allocate a dummy var in the table; this keeps our memory locations consistent with the stack pointer changes from `push` instructions.
+    // First: save callee-saved registers
+    instructions.push(Instruction::Comment(
+        "saving callee-saved registers to the stack".to_string(),
+    ));
+    for id in CALLEE_SAVED_REGISTERS {
+        instructions.push(Instruction::stack_push_reg(id));
+    }
+    // Allocating space for callee-saved registers
+    table.allocate_pushed_vars(CALLEE_SAVED_REGISTERS.len());
+    // If there is an odd number of callee-saved registers, we need to push a dummy variable to maintain stack pointer alignment.
+    if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+    }
 
-//     // If we have an odd number of extra stack pushes, we need to push 0 for stack pointer alignment reasons. We need to do this *first* (the called function accesses arguments from the top of the stack going down).
-//     let mut num_stack_pushes = stack_pushes.len();
-//     if stack_pushes.len() % 2 == 1 {
-//         instructions.push(Instruction::push_stack_dummy());
-//         table.allocate_dummy_var();
-//         num_stack_pushes += 1;
-//     }
-//     for arg in stack_pushes.iter().rev() {
-//         instructions.extend(match arg {
-//             MethodCallArg::Literal(imm) => {
-//                 vec![Instruction::stack_push(InstOpValue::Constant(*imm))]
-//             }
-//             MethodCallArg::Variable(var_name) => {
-//                 if table.is_string(var_name.clone()) {
-//                     let string_loc = table.get_string_var_location(var_name.clone());
-//                     Instruction::push_string_stack(string_loc)
-//                 } else {
-//                     let var_loc = table.get_num_var_location(var_name.clone());
-//                     vec![Instruction::stack_push_from_loc(var_loc)]
-//                 }
-//             }
-//         });
-//         table.allocate_dummy_var();
-//     }
+    // Filter down to arg values whose destination is the stack, and make space for them.
+    let arg_stack_dests: Vec<SsaVariable> = all_args
+        .iter()
+        .filter(|arg| arg.dest_reg.is_none())
+        .map(|arg| arg.ssa_var.clone())
+        .collect();
+    // println!(
+    //     "Arguments that need to go on the stack: {:#?}",
+    //     arg_stack_dests
+    // );
+    table.allocate_vars(arg_stack_dests.clone());
+    let num_vars = arg_stack_dests.len();
+    instructions.push(Instruction::Comment(format!(
+        "Allocating space for {} local variables",
+        num_vars
+    )));
+    instructions.push(Instruction::alloc_stack_var_space(num_vars));
+    // Deal with dummy variables
+    if arg_stack_dests.len() % 2 == 1 {
+        table.allocate_dummy_var();
+        instructions.push(Instruction::push_stack_dummy());
+    }
 
-//     // If we are using printf, we need to move 0 into %rax.
-//     if func_label.name.clone() == "printf" {
-//         instructions.push(Instruction::zero_rax())
-//     }
+    // Next, push all the argument registers to the stack (reverse order)!
+    instructions.push(Instruction::Comment(
+        "Pushing values of argument registers to the stack".to_string(),
+    ));
+    for id in ARGUMENT_REGISTERS.iter().rev() {
+        instructions.push(Instruction::stack_push_reg(*id));
+    }
+    table.allocate_pushed_vars(ARGUMENT_REGISTERS.len());
 
-//     // Call the function!
-//     instructions.push(Instruction::call_func(func_label.clone()));
+    // Helper function to calculate base offset for arg vars pushed to the stack
+    let get_arg_stack_base_offset = |arg_idx: usize| {
+        assert!(arg_idx >= ARGUMENT_REGISTERS.len());
+        16 + ((arg_idx - ARGUMENT_REGISTERS.len()) as i32) * 8
+    };
 
-//     // The called function will reset the stack pointer to be what it was right before the `call` instruction. But before we do anything, we need to get rid of all of the stack space from pushing arguments onto the stack.
-//     // TODO: extra instruction when num_stack_pushes = 0
-//     instructions.push(Instruction::Comment(String::from(
-//         "restoring stack pointer to before pushing function arguments on stack",
-//     )));
-//     // Update the table
-//     for _ in 0..num_stack_pushes {
-//         table.deallocate_latest();
-//     }
-//     // And then update the stack pointer
-//     instructions.push(Instruction::dealloc_stack_var_space(num_stack_pushes));
+    instructions.push(Instruction::Comment(format!(
+        "Register section size: {}",
+        ARGUMENT_REGISTERS.len()
+    )));
+    instructions.push(Instruction::Comment(format!(
+        "Stack dest section size: {}",
+        arg_stack_dests.len(),
+    )));
+    instructions.push(Instruction::Comment(format!(
+        "Callee saved section size: {}",
+        CALLEE_SAVED_REGISTERS.len(),
+    )));
 
-//     // Use the return value; move from %rax to destination location
-//     if let Some(loc) = dest_location {
-//         instructions.push(Instruction::reg_to_location(RegisterId::Rax, loc));
-//     }
+    instructions.push(Instruction::Comment(
+        "function call prep: move values to arg registers".to_string(),
+    ));
 
-//     // Restore our caller-saved registers. We need to pop in *opposite* order.
-//     for reg_id in regs_to_save.iter().rev() {
-//         instructions.push(Instruction::stack_pop(Location::make_register(*reg_id)));
-//     }
+    // Then we move values into the proper locations.
+    for (arg_idx, arg) in all_args.iter().enumerate() {
+        if arg_idx == ARGUMENT_REGISTERS.len() {
+            instructions.push(Instruction::Comment(
+                "function call prep: move values to stack".to_string(),
+            ));
+        }
+        let source = if arg_idx < ARGUMENT_REGISTERS.len() {
+            InstOpValue::make_stack_variable((arg_idx * 8) as i32)
+        } else {
+            InstOpValue::make_stack_base_variable(get_arg_stack_base_offset(arg_idx))
+        };
+        // let source = InstOpValue::make_stack_variable(get_arg_stack_offset(arg_idx));
+        let dest = if let Some(id) = arg.dest_reg {
+            Location::make_register(id)
+        } else {
+            // println!("{} needs to go on the stack", arg.ssa_var);
+            table.get_num_var_location(arg.ssa_var.clone())
+        };
+        instructions.extend(Instruction::move_sequence(source, dest));
+    }
 
-//     instructions
-// }
+    // Remove the argument registers from the stack.
+    // instructions.push(Instruction::Comment(
+    //     "Deallocate the space that was used for argument values".to_string(),
+    // ));
+    table.deallocate_latest();
+    instructions.push(Instruction::dealloc_stack_var_space(
+        ARGUMENT_REGISTERS.len(),
+    ));
+
+    // Only down here do we allocate space for variables and arrays, once all our arg registers have the right values.
+    // First, we allocate space for variables.
+    // Regular variables are allocated on the stack if they don't have a destination register.
+    let stack_vars: Vec<SsaVariable> = all_vars
+        .iter()
+        .filter(|var| var.dest_reg.is_none())
+        .map(|var| var.ssa_var.clone())
+        .collect();
+    table.allocate_vars(stack_vars.clone());
+    // for var in stack_vars.clone() {
+    //     println!("{}  needs to go on the stack", var);
+    // }
+    // for var in table.var_bindings() {
+    //     println!("{}  has been allocated on the stack", var);
+    // }
+
+    // Arrays are always allocated on the stack.
+    let total_array_vars = arrays.iter().map(|(_, size)| size).sum::<usize>();
+    for (arr, length) in arrays {
+        table.allocate_array(arr, length);
+    }
+    instructions.push(Instruction::Comment(
+        "Allocating space on the stack for variables and arrays".to_string(),
+    ));
+    let total_num_vars = stack_vars.len() + total_array_vars;
+    // In real assembly we just have one instruction.
+    instructions.push(Instruction::alloc_stack_var_space(total_num_vars));
+    // If there was an odd number of variables, we need to add a dummy, for stack alignment.
+    if total_num_vars % 2 == 1 {
+        instructions.push(Instruction::push_stack_dummy());
+        table.allocate_dummy_var();
+    }
+
+    instructions
+}
+
+pub fn assemble_function_body_cleanup(
+    table: &mut StackManager,
+    return_val: Option<SsaRegValue>,
+    method_name: String,
+) -> Vec<Instruction> {
+    let mut instructions = Vec::new();
+    // void main() must store $0 in %rax, according to C convention
+    // here, we also don't need to deallocate dummies because we were called by an external source; we need to deallocate the first one because of the precall ritual, but `call` was external and we did not see it
+    if let Some(val) = return_val {
+        // Move return value into %rax
+        instructions.push(Instruction::Comment(String::from(
+            "moving return value into %rax",
+        )));
+        instructions.push(Instruction::make_mov(
+            val.to_inst_op_value(table),
+            Location::make_rax(),
+        ));
+    } else if method_name == "main" {
+        instructions.push(Instruction::Comment(String::from(
+            "C convention: main must return 0",
+        )));
+        instructions.push(Instruction::zero_rax());
+    }
+
+    // Let's set %rsp to be correct first -- should be %rbp and then offset by the number of callee-saved registers.
+    // TODO: if we want a more complicated scheme, our StackManager should keep track of this info. I think.
+    // Also, in the function prologue, we exit. And the StackManager is no longer relevant. So we don't have to update it in this last section.
+    instructions.push(Instruction::Comment(
+        "restoring stack to base + offset from callee-saved".to_string(),
+    ));
+    instructions.push(Instruction::load_to_reg(
+        Location::make_stack_base_variable(-8 * CALLEE_SAVED_REGISTERS.len() as i32),
+        Register::make_rsp(),
+    ));
+
+    // stack pointer already stored in rbp, so no need to deallocate space
+    // there should be nothing after return, so we don't need to do table cleanup either?
+    instructions.push(Instruction::Comment(
+        "restoring callee-saved registers".to_string(),
+    ));
+    // Restore callee-saved registers, in reverse order
+    for id in CALLEE_SAVED_REGISTERS.iter().rev() {
+        instructions.push(Instruction::stack_pop_reg(*id));
+    }
+
+    // If there is an odd number of callee-saved registers, we must have pushed a dummy variable.
+    // if CALLEE_SAVED_REGISTERS.len() % 2 == 1 {
+    //     instructions.push(Instruction::dealloc_stack_var_space(1));
+    //     table.deallocate_latest();
+    // }
+
+    // This will restore the stack pointer for us!
+    instructions.extend(Instruction::post_call_ritual());
+    instructions.push(Instruction::func_return());
+
+    instructions
+}
