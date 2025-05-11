@@ -13,7 +13,6 @@ impl SsaRegVariable {
         let var = self.ssa_var.clone();
         if table.has_var_binding(var.clone()) {
             if var.is_string(table) {
-                println!("getting var location for string var {}", var);
                 return (table.get_string_var_location(var.clone()), false);
             }
             return (table.get_num_var_location(var.clone()), true);

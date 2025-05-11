@@ -2,6 +2,8 @@ use std::{fmt::Display, fs::File, io::Write, path::Path};
 
 use petgraph::visit::{EdgeRef, IntoNodeReferences};
 
+use crate::codegen::types::instructions::{self, Instruction};
+
 use super::types::{SsaRegInstruction, SsaRegProgram, SsaRegValue, SsaRegVariable};
 
 impl Display for SsaRegVariable {
@@ -111,12 +113,43 @@ impl SsaRegProgram {
                 block.method_name.clone().unwrap_or("global".to_string())
             );
             label.push_str("\\n");
-            // Add instructions
+            // Add argument definitions
             for instruction in block.instructions.clone() {
-                label.push_str(&instruction.to_string().replace("\"", "\\\""));
-                label.push_str("\\n");
-                if matches!(instruction, SsaRegInstruction::Return(_)) {
-                    break;
+                if let SsaRegInstruction::ArgumentDef { .. } = instruction {
+                    label.push_str(&instruction.to_string().replace("\"", "\\\""));
+                    label.push_str("\\n");
+                }
+            }
+
+            // Add variable definitions
+            for instruction in block.instructions.clone() {
+                if let SsaRegInstruction::VariableDef(_) = instruction {
+                    label.push_str(&instruction.to_string().replace("\"", "\\\""));
+                    label.push_str("\\n");
+                }
+            }
+
+            // Add array definitions
+            for instruction in block.instructions.clone() {
+                if let SsaRegInstruction::ArrayDef { .. } = instruction {
+                    label.push_str(&instruction.to_string().replace("\"", "\\\""));
+                    label.push_str("\\n");
+                }
+            }
+
+            // Add remaining instructions
+            for instruction in block.instructions.clone() {
+                match instruction {
+                    SsaRegInstruction::ArgumentDef { .. }
+                    | SsaRegInstruction::VariableDef(_)
+                    | SsaRegInstruction::ArrayDef { .. } => continue,
+                    _ => {
+                        label.push_str(&instruction.to_string().replace("\"", "\\\""));
+                        label.push_str("\\n");
+                        if matches!(instruction, SsaRegInstruction::Return(_)) {
+                            break;
+                        }
+                    }
                 }
             }
 

@@ -244,7 +244,6 @@ impl StackManager {
     }
 
     pub fn get_string_var_location(&self, var: SsaVariable) -> Location {
-        println!("Getting string var location for {}", var);
         assert!(self.constant_strings.contains(&var));
         Location::make_string(var)
     }
@@ -280,6 +279,7 @@ impl StackManager {
                 "Regular variable {} already has a location binding",
                 var
             );
+            println!("Allocating variable {}", var);
         }
 
         // Create new group and add to var_groups
@@ -343,6 +343,14 @@ impl StackManager {
         }
         // println!("done deallocating latest!");
         num_vars
+    }
+
+    pub fn var_bindings(&self) -> Vec<SsaVariable> {
+        let mut vars = Vec::new();
+        for (var, _) in &self.locations {
+            vars.push(var.clone());
+        }
+        vars
     }
 }
 
