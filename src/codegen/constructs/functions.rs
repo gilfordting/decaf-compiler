@@ -468,13 +468,16 @@ pub fn caller_shuffle_sequence(arg_sources: Vec<InstOpValue>) -> (Vec<Instructio
     // But we don't need to keep track of what values are where, because the callee gets it from the base pointer.
 
     // First, we take care of anything going to memory (being pushed to the stack): immediate -> memory, register -> memory and memory -> memory
+    instructions.push(Instruction::Comment(
+        "arguments with destination of the stack get pushed first".to_string(),
+    ));
     let mut num_stack_pushes = 0;
     // Stack pointer alignment.
     if arg_sources.len() % 2 == 1 && arg_sources.len() > ARGUMENT_REGISTERS.len() {
         num_stack_pushes += 1;
         instructions.push(Instruction::push_stack_dummy());
     }
-    for source in arg_sources.iter().skip(ARGUMENT_REGISTERS.len()) {
+    for source in arg_sources.iter().skip(ARGUMENT_REGISTERS.len()).rev() {
         instructions.push(Instruction::stack_push(match source.clone() {
             InstOpValue::Writable(Location::Memory(mem_loc)) => mem_loc
                 .shift_stack_var(8 * (num_stack_pushes as i32))
