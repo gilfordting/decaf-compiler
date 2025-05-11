@@ -142,9 +142,19 @@ impl std::fmt::Display for SsaVariable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self.origin {
             CfgVarOrigin::Canonical(name) => {
-                write!(f, "{}_{}.{}", name, self.id, self.sequence_number)
-            }
-            CfgVarOrigin::Temp => write!(f, "temp{}.{}", self.id, self.sequence_number),
+                if self.sequence_number == usize::MAX {
+                    write!(f, "{}_{}_temp", name, self.id)
+                } else {
+                    write!(f, "{}_{}.{}", name, self.id, self.sequence_number)
+                }
+            },
+            CfgVarOrigin::Temp => {
+                if self.sequence_number == usize::MAX {
+                    write!(f, "temp{}_temp", self.id)
+                } else {
+                    write!(f, "temp{}.{}", self.id, self.sequence_number)
+                }
+            },
             CfgVarOrigin::String => {
                 assert_eq!(self.sequence_number, 0);
                 write!(f, "format_str_{}", self.id)
