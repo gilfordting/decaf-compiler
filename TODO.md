@@ -32,7 +32,7 @@
 -   [x] types-20: b = a[a]; // cannot use int[] as index gives Method 'main' parameter 'a' cannot be an array
 -   [x] types-31: errors here should be int[], long[] etc
 -   [x] numeric negation is 0 - expr
--   [ ] logical negation is expr == false
+-   [x] logical negation is expr == false
 
 ## Testing
 
@@ -55,7 +55,7 @@
 -   [ ] Conditional ops use a global counter for labels to give stuff unique names
 -   [ ] clean up comments
 -   [ ] CfgIrCast is useless rn
--   [ ] do we need BlockLabelMapping at all?
+-   [x] do we need BlockLabelMapping at all?
 -   [ ] control dropped error; Exit instruction?
 -   [ ] caller, callee-saved registers
 -   [ ] magic numbers like 8 will mess up the 64-byte change thing later
@@ -64,15 +64,6 @@
 -   [ ] do we handle out of bounds indexing?
 -   [ ] bring back MethodBody?
 -   [ ] Saving callee/caller-saved registers will require stack pushes, and we need 16-byte alignment for that
-
--   [ ] Improve upon:
-    -   [ ] saving caller-saved registers
-    -   [ ] callee-saved registers as well
-    -   [ ] and argument registers
-    -   [ ] does liveness info help?
--   [ ] block layout -- no explicit jumps, just fallthrough to next block right below in assembly. either conditional and True or unconditional. DFS?
--   [ ] conditional flags, when encounter an op just check if it matches conditional
--   [ ] int vs long vs bool for register usage; don't do quadword everywhere
 
 ## Failing private tests
 
@@ -150,9 +141,6 @@ for all private tests, we have a custom regression capturing the same behavior, 
 -   [x] Update gitignore once test folder layout finalized
 
 # Register allocation
-
--   [ ] better assignment of colors to registers
--   [ ] precoloring?
 
 # Testing infra
 
