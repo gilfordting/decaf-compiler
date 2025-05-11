@@ -1,5 +1,7 @@
 use crate::cfg_v2::types::CfgLiteral;
 
+use super::instructions::InstOpValue;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Immediate {
     pub size: ImmediateSize,
@@ -35,6 +37,10 @@ impl CfgLiteral {
             ),
         };
         Immediate { size, value }
+    }
+
+    pub fn to_value(&self) -> InstOpValue {
+        InstOpValue::Constant(self.to_immediate())
     }
 }
 

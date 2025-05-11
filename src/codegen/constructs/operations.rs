@@ -1,62 +1,117 @@
 use crate::{
-    cfg_v2::types::CfgVarType,
     codegen::{
         traits::ToX86,
         types::{
             instructions::*,
-            locations::{AsmLookupTable, Location},
+            locations::{Location, StackManager},
+            registers::RegisterId,
         },
     },
     ir::types::*,
-    ssa::types::{SsaValue, SsaVariable},
+    regalloc::types::{SsaRegValue, SsaRegVariable},
+    ssa::types::SsaVariable,
 };
 
 // scuffed but works
 static mut COND_LABEL_COUNTER: usize = 0;
 
-// new functions underneath
-
 pub fn assemble_binop(
-    table: &mut AsmLookupTable,
-    dest: SsaVariable,
+    table: &mut StackManager,
+    dest: SsaRegVariable,
     op: IrBinaryOperator,
-    left: SsaValue,
-    right: SsaValue,
+    left: SsaRegValue,
+    right: SsaRegValue,
 ) -> Vec<Instruction> {
-    let left_val = left.to_inst_op_value(table);
-    let right_val = right.to_inst_op_value(table);
     let mut instructions = vec![Instruction::Comment(format!(
         "binary operation result for variable {}",
         dest.clone()
     ))];
-    let dest_location = table.get_num_var_location(dest.clone());
+
     instructions.extend(match op.clone() {
-        IrBinaryOperator::Arithmetic(op) => {
-            arith_inst_sequence(&op, &dest_location, &left_val, &right_val)
-        }
-        IrBinaryOperator::Logical(op) => {
-            logical_op_sequence(&op, &dest_location, &left_val, &right_val)
-        }
-        IrBinaryOperator::Comparison(op) => {
-            compare_op_sequence(&op, &dest_location, &left_val, &right_val)
-        }
+        IrBinaryOperator::Arithmetic(op) => arith_inst_sequence(table, &op, dest, left, right),
+        IrBinaryOperator::Logical(op) => logical_op_sequence(table, &op, dest, left, right),
+        IrBinaryOperator::Comparison(op) => compare_op_sequence(table, &op, dest, left, right),
     });
+
     instructions
 }
 
 // will overwrite %rax and %rdx if op is Divide or Modulo
+// so first, we need to save rax and rdx
 fn arith_inst_sequence(
+    table: &mut StackManager,
     op: &IrArithmeticOp,
-    dest_location: &Location,
-    left: &InstOpValue,
-    right: &InstOpValue,
+    dest: SsaRegVariable,
+    left: SsaRegValue,
+    right: SsaRegValue,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
-    // If we need to do division, logic is different
+    // If we need to do division, logic is different!
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
+        // Push rax and rdx to the stack -- do this *before* evaluating the locations and InstOpValues, because those could be on the stack
+        let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
+            if let SsaRegValue::Variable(SsaRegVariable {
+                dest_reg: Some(reg_id),
+                ssa_var,
+            }) = val
+            {
+                if *reg_id == clobbered_id {
+                    Some(ssa_var.clone())
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        };
+        for clobbered_id in [RegisterId::Rax, RegisterId::Rdx] {
+            instructions.push(Instruction::stack_push(InstOpValue::make_register(
+                clobbered_id,
+            )));
+            let mut conflict = false;
+            for val in [left.clone(), right.clone()] {
+                if let Some(var) = is_clobbered(&val, clobbered_id) {
+                    table.allocate_var(var);
+                    conflict = true;
+                    break;
+                }
+            }
+            if !conflict {
+                table.allocate_dummy_var();
+            }
+        }
+
+        // instructions.push(Instruction::stack_push(InstOpValue::make_rax()));
+        // instructions.push(Instruction::stack_push(InstOpValue::make_rdx()));
+        // table.allocate_dummy_var();
+        // table.allocate_dummy_var();
+        // let mut mapping = HashMap::new();
+        // mapping.insert(RegisterId::Rax, InstOpValue::make_rax());
+        // mapping.insert(RegisterId::Rdx, InstOpValue::make_rdx());
+        // // If either of left or right are rax or rdx, we also push them to the stack.
+        // let mut num_pushes = 0;
+        // for val in [left.clone(), right.clone()] {
+        //     if let SsaRegValue::Variable(SsaRegVariable {
+        //         dest_reg: Some(reg_id),
+        //         ssa_var,
+        //     }) = val
+        //     {
+        //         if let Some(op_value) = mapping.get(&reg_id) {
+        //             instructions.push(Instruction::Comment(format!(
+        //                 "{:?} was clobbered by {}, so we push it to the stack",
+        //                 reg_id, ssa_var
+        //             )));
+        //             instructions.push(Instruction::stack_push(op_value.clone()));
+        //             table.allocate_var(ssa_var);
+        //             num_pushes += 1;
+        //         }
+        //     }
+        // }
+        let left = left.to_inst_op_value(table);
+        let right = right.to_inst_op_value(table);
         instructions.push(Instruction::Comment(format!(
             "{} <- {} divop {}",
-            dest_location.to_x86(),
+            dest,
             left.to_x86(),
             right.to_x86(),
         )));
@@ -64,25 +119,51 @@ fn arith_inst_sequence(
         instructions.push(Instruction::move_to_rax(left.clone()));
         // Sign-extend %rax into %rdx:%rax
         instructions.push(Instruction::rax_sign_extend());
-        // Move the right source into %rcx
-        instructions.push(Instruction::move_to_rcx(right.clone()));
-        // Use idiv, dividing %rax by %rcx
-        instructions.push(Instruction::idivide(InstOpValue::make_rcx()));
+        // Move the right source into scratch1
+        instructions.push(Instruction::move_to_scratch1(right.clone()));
+        // Use idiv, dividing %rax by scratch1
+        instructions.push(Instruction::idivide(InstOpValue::make_scratch1()));
+        // If the dest location is clobbered by %rax or %rdx, we'll set it correctly here but then it will be overwritten by the call to idiv.
+        // So let's just move the result to a scratch register.
         // Take %rax for quotient and %rdx for remainder
         instructions.push(match op {
-            IrArithmeticOp::Divide => Instruction::take_quotient(dest_location.clone()),
-            IrArithmeticOp::Modulo => Instruction::take_remainder(dest_location.clone()),
+            IrArithmeticOp::Divide => Instruction::take_quotient(Location::make_scratch1()),
+            IrArithmeticOp::Modulo => Instruction::take_remainder(Location::make_scratch1()),
             _ => unreachable!(),
         });
+        // If there was any clobbering, we need to take stuff off the stack.
+        // for _ in 0..num_pushes {
+        //     table.deallocate_latest();
+        // }
+        // instructions.push(Instruction::dealloc_stack_var_space(num_pushes));
+
+        // Pop rax and rdx from the stack -- reverse order!
+        instructions.push(Instruction::stack_pop(Location::make_rdx()));
+        instructions.push(Instruction::stack_pop(Location::make_rax()));
+        table.deallocate_latest();
+        table.deallocate_latest();
+
+        // We calculate the dest location and move into it at the very end, after popping rax and rdx from the stack. This is because the destination location might be clobbered by rax or rdx.
+        let (dest_location, is_numeric) = dest.to_location(table);
+        assert!(is_numeric);
+        instructions.extend(Instruction::move_sequence(
+            InstOpValue::make_scratch1(),
+            dest_location,
+        ));
         return instructions;
     }
 
+    let (dest_location, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
+    let left = left.to_inst_op_value(table);
+    let right = right.to_inst_op_value(table);
+
     // Otherwise, we don't need to modify any locations beyond what was passed in.
-    // Move the left operand into %rax
-    instructions.push(Instruction::move_to_rax(left.clone()));
-    // Move the right operand into %rcx
-    instructions.push(Instruction::move_to_rcx(right.clone()));
-    // Perform the instruction on rax and rcx -- result stored in rax
+    // Move the left operand into scratch1
+    instructions.push(Instruction::move_to_scratch1(left.clone()));
+    // Move the right operand into scratch2
+    instructions.push(Instruction::move_to_scratch2(right.clone()));
+    // Perform the instruction on scratch1 and scratch2 -- result stored in scratch1
     instructions.push(Instruction::ArithOp {
         suffix: InstOpSize::QuadWord,
         inst: ArithOpInst::Binary {
@@ -92,13 +173,13 @@ fn arith_inst_sequence(
                 IrArithmeticOp::Multiply => BinaryOp::Multiply,
                 _ => unreachable!(), // div and modulo already covered
             },
-            source: InstOpValue::make_rcx(),
-            dest: Location::make_rax(),
+            source: InstOpValue::make_scratch2(),
+            dest: Location::make_scratch1(),
         },
     });
-    // Move rax to dest location
+    // Move scratch1 to dest location
     instructions.push(Instruction::make_mov(
-        InstOpValue::make_rax(),
+        InstOpValue::make_scratch1(),
         dest_location.clone(),
     ));
 
@@ -106,19 +187,25 @@ fn arith_inst_sequence(
 }
 
 // Left and right must contain boolean values, so either 0 or 1.
-// Overwrites rax and rcx.
+// Uses scratch1 and scratch2.
 fn logical_op_sequence(
+    table: &mut StackManager,
     op: &IrLogicalOp,
-    dest_location: &Location,
-    left: &InstOpValue,
-    right: &InstOpValue,
+    dest: SsaRegVariable,
+    left: SsaRegValue,
+    right: SsaRegValue,
 ) -> Vec<Instruction> {
     // let mut instructions = Vec::new();
+    let (dest_location, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
+    let left = left.to_inst_op_value(table);
+    let right = right.to_inst_op_value(table);
+
     let mut instructions = vec![
-        // Move left into rax, and right into rcx.
-        Instruction::move_to_rax(left.clone()),
-        Instruction::move_to_rcx(right.clone()),
-        // Perform either AND or OR on rax, rcx
+        // Move left into scratch1, and right into scratch2.
+        Instruction::move_to_scratch1(left.clone()),
+        Instruction::move_to_scratch2(right.clone()),
+        // Perform either AND or OR on scratch1, scratch2
         Instruction::ArithOp {
             suffix: InstOpSize::QuadWord,
             inst: ArithOpInst::Binary {
@@ -126,16 +213,16 @@ fn logical_op_sequence(
                     IrLogicalOp::And => BinaryOp::BitwiseAnd,
                     IrLogicalOp::Or => BinaryOp::BitwiseOr,
                 },
-                source: InstOpValue::make_rcx(),
-                dest: Location::make_rax(),
+                source: InstOpValue::make_scratch2(),
+                dest: Location::make_scratch1(),
             },
         },
     ];
 
-    // Test the result: rax, rax
-    instructions.push(Instruction::test_rax());
+    // Test the result: scratch1, scratch1
+    instructions.push(Instruction::test_scratch1());
 
-    // Move $1 (true) into destination, only if rax was 1 (true)
+    // Move $1 (true) into destination, only if scratch1 was 1 (true)
 
     // cmovnz $1, dest
     instructions.extend(Instruction::cmovnz_sequence(
@@ -157,35 +244,28 @@ fn logical_op_sequence(
         COND_LABEL_COUNTER += 1;
     }
 
-    // // Move in 0 if zero, and 1 if nonzero
-    // instructions.push(Instruction::Conditional(CondInst::Move {
-    //     req: CondCodeReq::Zero,
-    //     source: InstOpValue::Constant(Immediate { value: 0 }),
-    //     dest: dest_location.clone(),
-    // }));
-
-    // instructions.push(Instruction::Conditional(CondInst::Move {
-    //     req: CondCodeReq::NotZero,
-    //     source: InstOpValue::Constant(Immediate { value: 1 }),
-    //     dest: dest_location.clone(),
-    // }));
-
     instructions
 }
 
-// uses rax and rcx
+// uses scratch1 and scratch2
 fn compare_op_sequence(
+    table: &mut StackManager,
     op: &IrComparisonOp,
-    dest_location: &Location,
-    left: &InstOpValue,
-    right: &InstOpValue,
+    dest: SsaRegVariable,
+    left: SsaRegValue,
+    right: SsaRegValue,
 ) -> Vec<Instruction> {
+    let (dest_location, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
+    let left = left.to_inst_op_value(table);
+    let right = right.to_inst_op_value(table);
+
     let mut instructions = Vec::new();
-    // Move left into rax, and right into rcx.
-    instructions.push(Instruction::move_to_rax(left.clone()));
-    instructions.push(Instruction::move_to_rcx(right.clone()));
+    // Move left into scratch1, and right into scratch2.
+    instructions.push(Instruction::move_to_scratch1(left.clone()));
+    instructions.push(Instruction::move_to_scratch2(right.clone()));
     // do cmp on S2 and S1
-    instructions.push(Instruction::cmp_rcx_rax());
+    instructions.push(Instruction::cmp_scratch2_scratch1());
 
     let code = match op {
         IrComparisonOp::LessThan => CondCodeReq::Less,
@@ -218,58 +298,16 @@ fn compare_op_sequence(
     }
 
     instructions
-
-    // instructions.push(Instruction::Conditional(CondInst::Move {
-    //     req: match op {
-    //         IrComparisonOp::LessThan => CondCodeReq::Less,
-    //         IrComparisonOp::LessThanEqual => CondCodeReq::LessEqual,
-    //         IrComparisonOp::GreaterThan => CondCodeReq::Greater,
-    //         IrComparisonOp::GreaterThanEqual => CondCodeReq::GreaterEqual,
-    //         IrComparisonOp::Equal => CondCodeReq::Equal,
-    //         IrComparisonOp::NotEqual => CondCodeReq::NotEqual,
-    //     },
-    //     source: InstOpValue::Constant(Immediate { value: 1 }),
-    //     dest: dest_location.clone(),
-    // }));
 }
 
 // Not useful right now that everything is 64-bit
 // Long -> int cast needs to work!
 pub fn assemble_cast(
-    table: &mut AsmLookupTable,
-    dest: SsaVariable,
-    source: SsaValue,
+    table: &mut StackManager,
+    dest: SsaRegVariable,
+    source: SsaRegValue,
 ) -> Vec<Instruction> {
-    if matches!(dest.var_type, CfgVarType::Int) && matches!(source.get_type(), CfgVarType::Long) {
-        let mut instructions = Vec::new();
-        // instructions.extend(Instruction::move_sequence(
-        //     source.to_inst_op_value(table),
-        //     Location::make_rax(),
-        // ));
-        // // movl %eax to %eax
-        // instructions.push(Instruction::DataMovement {
-        //     suffix: InstOpSize::DoubleWord,
-        //     inst: DataMoveInst::Move {
-        //         source: InstOpValue::make_eax(),
-        //         dest: Location::make_eax(),
-        //     },
-        // });
-        // // movl %eax to the destination
-        // instructions.push(Instruction::DataMovement {
-        //     suffix: InstOpSize::DoubleWord,
-        //     inst: DataMoveInst::Move {
-        //         source: InstOpValue::make_eax(),
-        //         dest: table.get_num_var_location(dest.clone()),
-        //     },
-        // });
-        instructions.extend(Instruction::move_sequence(
-            source.to_inst_op_value(table),
-            table.get_num_var_location(dest),
-        ));
-        return instructions;
-    }
-    Instruction::move_sequence(
-        source.to_inst_op_value(table),
-        table.get_num_var_location(dest.clone()),
-    )
+    let (dest, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
+    Instruction::move_sequence(source.to_inst_op_value(table), dest)
 }

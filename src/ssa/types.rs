@@ -1,6 +1,6 @@
-use std::collections::{HashMap, HashSet};
-use petgraph::graph::DiGraph;
 use crate::cfg_v2::types::*;
+use petgraph::graph::DiGraph;
+use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
 pub struct SsaProgram {
@@ -18,11 +18,17 @@ pub struct SsaBasicBlock {
     pub conditional: Option<SsaVariable>,
 }
 
+// This type can represent many things, depending on CfgVarOrigin's variant.
+// - String: a string from the .data section, which is identified with a *label*, format_str_x.
+// - FalloffErrorMessage: a string from the .data section, which has a unique label, {method_name}_control_drop_fmt_str
+// - Temp: fine to do register allocation on.
+// - Canonical: fine to do register allocation on, ONLY IF not global and not an array. (The latter is handled when converting to ArrayRead and ArrayWrite instructions.)
+
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
 pub struct SsaVariable {
     pub origin: CfgVarOrigin,
-    pub id: usize,  // Original id from CFG, representing scope/context
-    pub sequence_number: usize,  // New sequence number for SSA form
+    pub id: usize,              // Original id from CFG, representing scope/context
+    pub sequence_number: usize, // New sequence number for SSA form
     pub var_type: CfgVarType,
     pub is_global: bool,
 }

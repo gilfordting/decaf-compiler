@@ -1,7 +1,6 @@
+use crate::compiler::OptimizationTypes;
 use crate::{ir::types::*, ssa::types::*};
 use std::collections::{HashMap, HashSet};
-use crate::compiler::OptimizationTypes;
-
 
 pub struct DataflowOptimizer {
     ssa_program: SsaProgram,
@@ -14,11 +13,11 @@ impl DataflowOptimizer {
 
     pub fn optimize(&mut self) -> SsaProgram {
         for _ in 0..1 {
-            println!("running global copy propagation");
-            // self.run_global_copy_propagation();
-            println!("running common subexpression elimination");   
-            // self.run_common_subexpression_elimination();
-            println!("running dead code elimination");
+            // println!("running global copy propagation");
+            // // self.run_global_copy_propagation();
+            // println!("running common subexpression elimination");
+            // // self.run_common_subexpression_elimination();
+            // println!("running dead code elimination");
             // self.run_dead_code_elimination();
         }
         self.ssa_program.clone()
@@ -26,19 +25,19 @@ impl DataflowOptimizer {
 
     // NEED TO FIX FOR GLOBALS
     pub fn run_global_copy_propagation(&mut self) {
-        println!("inside global copy propagation");
+        // println!("inside global copy propagation");
         // slightly suspicious about the order it will process stuff in...
         // Initialize a worklist with all blocks in the program
         let mut worklist: Vec<usize> = (0..self.ssa_program.graph.node_count()).collect();
         let mut variable_origin: HashMap<String, SsaVariable> = HashMap::new();
         let mut changed = true;
-        
+
         // Continue processing until no more changes are made
         while changed {
             changed = false;
-            println!("worklist: {:?}", worklist);
-            println!("variable_origin: {:?}", variable_origin);
-            
+            // println!("worklist: {:?}", worklist);
+            // println!("variable_origin: {:?}", variable_origin);
+
             // Process each block in the worklist
             let mut i = 0;
             while i < worklist.len() {
@@ -46,7 +45,7 @@ impl DataflowOptimizer {
                 let node_idx = petgraph::graph::NodeIndex::new(block_idx);
                 let block = &mut self.ssa_program.graph[node_idx];
                 let mut block_changed = false;
-                
+
                 // Process each instruction in the block
                 for instruction in &mut block.instructions {
                     match instruction {
@@ -55,7 +54,7 @@ impl DataflowOptimizer {
                             if let SsaValue::Variable(src_var) = source {
                                 let src_var_str = src_var.to_string();
                                 let dest_str = dest.to_string();
-                                
+
                                 // If the source variable has a known origin, use that
                                 if let Some(origin) = variable_origin.get(&src_var_str) {
                                     if variable_origin.get(&dest_str) != Some(origin) {
@@ -70,13 +69,13 @@ impl DataflowOptimizer {
                                     }
                                 }
                             }
-                        },
+                        }
                         SsaInstruction::Phi { dest, sources } => {
                             // Handle phi nodes
                             // Check if all source variables have the same origin
                             let mut common_origin: Option<SsaVariable> = None;
                             let mut all_same_origin = true;
-                            
+
                             for (_, var) in sources {
                                 let var_str = var.to_string();
                                 if let Some(origin) = variable_origin.get(&var_str) {
@@ -94,7 +93,7 @@ impl DataflowOptimizer {
                                     break;
                                 }
                             }
-                            
+
                             let dest_str = dest.to_string();
                             // If all sources have the same origin, propagate that origin to the destination
                             if all_same_origin && common_origin.is_some() {
@@ -104,16 +103,16 @@ impl DataflowOptimizer {
                                     block_changed = true;
                                 }
                             }
-                        },
+                        }
                         // Add more instruction handling as needed
                         _ => {}
                     }
                 }
-                
+
                 // If this block changed, add its successors to the worklist
                 if block_changed {
                     changed = true;
-                    
+
                     // Add successors to the worklist if they're not already there
                     for successor in self.ssa_program.graph.neighbors(node_idx) {
                         let succ_idx = successor.index();
@@ -122,7 +121,7 @@ impl DataflowOptimizer {
                         }
                     }
                 }
-                
+
                 // Move to the next block in the worklist
                 i += 1;
             }
@@ -142,15 +141,15 @@ impl DataflowOptimizer {
                             }
                         }
                         new_instructions.push(instruction.clone());
-                    },  
+                    }
                     SsaInstruction::ArrayRead { dest, arr, index } => {
                         if let SsaValue::Variable(var) = index {
                             let var_str = var.to_string();
                             if let Some(origin) = variable_origin.get(&var_str) {
-                                new_instructions.push(SsaInstruction::ArrayRead { 
-                                    dest: dest.clone(), 
-                                    arr: arr.clone(), 
-                                    index: SsaValue::Variable(origin.clone()) 
+                                new_instructions.push(SsaInstruction::ArrayRead {
+                                    dest: dest.clone(),
+                                    arr: arr.clone(),
+                                    index: SsaValue::Variable(origin.clone()),
                                 });
                             } else {
                                 new_instructions.push(instruction.clone());
@@ -158,7 +157,7 @@ impl DataflowOptimizer {
                         } else {
                             new_instructions.push(instruction.clone());
                         }
-                    },
+                    }
                     SsaInstruction::ArrayWrite { arr, index, value } => {
                         let new_index = if let SsaValue::Variable(var) = index {
                             let var_str = var.to_string();
@@ -170,7 +169,7 @@ impl DataflowOptimizer {
                         } else {
                             index.clone()
                         };
-                        let new_value = if let SsaValue::Variable(var) = value {    
+                        let new_value = if let SsaValue::Variable(var) = value {
                             let var_str = var.to_string();
                             if let Some(origin) = variable_origin.get(&var_str) {
                                 SsaValue::Variable(origin.clone())
@@ -181,15 +180,15 @@ impl DataflowOptimizer {
                             value.clone()
                         };
 
-                        new_instructions.push(SsaInstruction::ArrayWrite { 
-                            arr: arr.clone(), 
-                            index: new_index, 
-                            value: new_value 
+                        new_instructions.push(SsaInstruction::ArrayWrite {
+                            arr: arr.clone(),
+                            index: new_index,
+                            value: new_value,
                         });
-                    },
+                    }
                     SsaInstruction::StringAssign { dest, value } => {
                         new_instructions.push(instruction.clone());
-                    },
+                    }
                     SsaInstruction::VariableDef(def_var) => {
                         // SUS CODE?
                         if let Some(origin) = variable_origin.get(&def_var.to_string()) {
@@ -199,14 +198,19 @@ impl DataflowOptimizer {
                             }
                         }
                         new_instructions.push(instruction.clone());
-                    },
+                    }
                     SsaInstruction::ArrayDef { arr, size } => {
                         new_instructions.push(instruction.clone());
-                    },
+                    }
                     SsaInstruction::ArgumentDef { var, arg_index } => {
                         new_instructions.push(instruction.clone());
-                    },
-                    SsaInstruction::BinaryOp { op, dest, left, right } => {
+                    }
+                    SsaInstruction::BinaryOp {
+                        op,
+                        dest,
+                        left,
+                        right,
+                    } => {
                         // Replace left if it has an origin
                         let new_left = if let SsaValue::Variable(var1) = left {
                             let var1_str = var1.to_string();
@@ -218,7 +222,7 @@ impl DataflowOptimizer {
                         } else {
                             left.clone()
                         };
-                        
+
                         // Replace right if it has an origin
                         let new_right = if let SsaValue::Variable(var2) = right {
                             let var2_str = var2.to_string();
@@ -230,76 +234,88 @@ impl DataflowOptimizer {
                         } else {
                             right.clone()
                         };
-                        
-                        new_instructions.push(SsaInstruction::BinaryOp { 
-                            op: op.clone(), 
-                            dest: dest.clone(), 
-                            left: new_left, 
-                            right: new_right 
+
+                        new_instructions.push(SsaInstruction::BinaryOp {
+                            op: op.clone(),
+                            dest: dest.clone(),
+                            left: new_left,
+                            right: new_right,
                         });
-                    },
+                    }
                     SsaInstruction::Cast { dest, source } => {
                         if let SsaValue::Variable(var) = source {
                             let var_str = var.to_string();
                             if let Some(origin) = variable_origin.get(&var_str) {
-                                new_instructions.push(SsaInstruction::Cast { 
-                                    dest: dest.clone(),  
-                                    source: SsaValue::Variable(origin.clone()) 
+                                new_instructions.push(SsaInstruction::Cast {
+                                    dest: dest.clone(),
+                                    source: SsaValue::Variable(origin.clone()),
                                 });
                                 continue;
                             }
                         }
-                        new_instructions.push(instruction.clone()); 
-                    },
-                    SsaInstruction::MethodCall { dest, method_name, args } => {
-                        let new_args = args.iter().map(|arg| {
-                            if let SsaValue::Variable(var) = arg {
-                                let var_str = var.to_string();
-                                if let Some(origin) = variable_origin.get(&var_str) {
-                                    SsaValue::Variable(origin.clone())
+                        new_instructions.push(instruction.clone());
+                    }
+                    SsaInstruction::MethodCall {
+                        dest,
+                        method_name,
+                        args,
+                    } => {
+                        let new_args = args
+                            .iter()
+                            .map(|arg| {
+                                if let SsaValue::Variable(var) = arg {
+                                    let var_str = var.to_string();
+                                    if let Some(origin) = variable_origin.get(&var_str) {
+                                        SsaValue::Variable(origin.clone())
+                                    } else {
+                                        arg.clone()
+                                    }
                                 } else {
                                     arg.clone()
                                 }
-                            } else {
-                                arg.clone()
-                            }
-                        }).collect();
-                        
-                        new_instructions.push(SsaInstruction::MethodCall { 
-                            dest: dest.clone(), 
-                            method_name: method_name.clone(), 
-                            args: new_args 
+                            })
+                            .collect();
+
+                        new_instructions.push(SsaInstruction::MethodCall {
+                            dest: dest.clone(),
+                            method_name: method_name.clone(),
+                            args: new_args,
                         });
-                    },
+                    }
                     SsaInstruction::Return(val) => {
                         if let Some(ret_value) = val {
                             if let SsaValue::Variable(var) = ret_value {
                                 let var_str = var.to_string();
                                 if let Some(origin) = variable_origin.get(&var_str) {
-                                    new_instructions.push(SsaInstruction::Return(Some(SsaValue::Variable(origin.clone()))));
+                                    new_instructions.push(SsaInstruction::Return(Some(
+                                        SsaValue::Variable(origin.clone()),
+                                    )));
                                     continue;
                                 }
                             }
                         }
                         new_instructions.push(instruction.clone());
-                    },
+                    }
                     SsaInstruction::Phi { dest, sources } => {
-                        let new_sources = sources.iter().map(|(index, var)| {
-                            let var_str = var.to_string();
-                            if let Some(origin) = variable_origin.get(&var_str) {
-                                (index.clone(), origin.clone())
-                            } else {
-                                (index.clone(), var.clone())
-                            }
-                        }).collect();
-                        new_instructions.push(SsaInstruction::Phi { 
-                            dest: dest.clone(), 
-                            sources: new_sources 
+                        let new_sources = sources
+                            .iter()
+                            .map(|(index, var)| {
+                                let var_str = var.to_string();
+                                if let Some(origin) = variable_origin.get(&var_str) {
+                                    (index.clone(), origin.clone())
+                                } else {
+                                    (index.clone(), var.clone())
+                                }
+                            })
+                            .collect();
+                        new_instructions.push(SsaInstruction::Phi {
+                            dest: dest.clone(),
+                            sources: new_sources,
                         });
-                    },
+                    }
                     SsaInstruction::ControlDroppedError(_) => {
                         new_instructions.push(instruction.clone());
-                    },
+                    }
                 }
             }
             block.instructions = new_instructions;
@@ -316,7 +332,7 @@ impl DataflowOptimizer {
     pub fn run_dead_code_elimination(&mut self) {
         let mut live_set: HashSet<(usize, usize)> = HashSet::new(); // (block_idx, instruction_idx)
         let mut worklist: Vec<SsaValue> = Vec::new();
-        
+
         // Phase 1: Mark - Seed the worklist with instructions that must execute
         for (block_idx, block) in self.ssa_program.graph.node_weights().enumerate() {
             for (inst_idx, inst) in block.instructions.iter().enumerate() {
@@ -329,17 +345,17 @@ impl DataflowOptimizer {
                 worklist.push(SsaValue::Variable(conditional.clone()));
             }
         }
-        
+
         // Propagate liveness backward over data-flow
         while !worklist.is_empty() {
             let val = worklist.pop().unwrap(); // an SSA value
-            
+
             if let SsaValue::Variable(var) = val {
                 // Find the defining instruction for this variable
                 let def_location = self.find_definition(&var);
                 // Print the variable and its definition location for debugging
                 // println!("Variable: {}, Definition location: {:?}", var, def_location);
-                
+
                 if let Some((def_block_idx, def_inst_idx)) = def_location {
                     // println!("def_block_idx: {}, def_inst_idx: {}", def_block_idx, def_inst_idx);
                     if !live_set.contains(&(def_block_idx, def_inst_idx)) {
@@ -351,22 +367,22 @@ impl DataflowOptimizer {
                 }
             }
         }
-        
+
         // Phase 2: Sweep - Remove dead instructions
         let mut new_program = self.ssa_program.clone();
-        
+
         for (block_idx, block) in new_program.graph.node_weights_mut().enumerate() {
             let mut live_instructions = Vec::new();
-            
+
             for (inst_idx, inst) in block.instructions.iter().enumerate() {
                 if live_set.contains(&(block_idx, inst_idx)) || !self.is_removable(inst) {
                     live_instructions.push(inst.clone());
                 }
             }
-            
+
             block.instructions = live_instructions;
         }
-        
+
         self.ssa_program = new_program;
     }
 
@@ -375,21 +391,21 @@ impl DataflowOptimizer {
         let mut worklist: Vec<usize> = Vec::new();
 
         let mut expression_table: HashMap<String, SsaVariable> = HashMap::new(); // stringified expression -> assign location
-        // Initialize worklist with the entry points
+                                                                                 // Initialize worklist with the entry points
         worklist.push(self.ssa_program.globals_entry);
         worklist.push(self.ssa_program.main_entry);
-        
+
         // Add all method entry points to the worklist
         for &entry_idx in self.ssa_program.method_entries.values() {
             worklist.push(entry_idx);
         }
-        
+
         // Process blocks in dominator tree order
         while let Some(block_idx) = worklist.pop() {
             if visited.contains(&block_idx) {
                 continue;
             }
-            
+
             visited.insert(block_idx);
 
             let node_idx = petgraph::graph::NodeIndex::new(block_idx);
@@ -398,7 +414,14 @@ impl DataflowOptimizer {
 
             let mut new_instructions = Vec::new();
             for (i, inst) in instructions.iter().enumerate() {
-                if let SsaInstruction::BinaryOp {dest,  op, left, right, .. } = inst {
+                if let SsaInstruction::BinaryOp {
+                    dest,
+                    op,
+                    left,
+                    right,
+                    ..
+                } = inst
+                {
                     let expr_str = Self::binary_expression_to_string(&inst);
                     if let Some(existing_expr) = expression_table.get(&expr_str) {
                         // can replace dest = expr with dest = existing_expr
@@ -409,13 +432,13 @@ impl DataflowOptimizer {
                         continue;
                     } else {
                         new_instructions.push(inst.clone());
-                        expression_table.insert(expr_str, dest.clone());    
+                        expression_table.insert(expr_str, dest.clone());
                     }
                 } else {
                     new_instructions.push(inst.clone());
                 }
             }
-            
+
             block.instructions = new_instructions;
             // Add successors to the worklist
             for successor in self.ssa_program.graph.neighbors(node_idx) {
@@ -427,20 +450,28 @@ impl DataflowOptimizer {
         }
 
         // Get all nodes from the program graph
-        
     }
 
     pub fn binary_expression_to_string(inst: &SsaInstruction) -> String {
         match inst {
-            SsaInstruction::BinaryOp { op, left, right, .. } => {
+            SsaInstruction::BinaryOp {
+                op, left, right, ..
+            } => {
                 // Check if the operation is commutative (addition and multiplication are commutative)
                 let is_commutative = match op {
-                    IrBinaryOperator::Arithmetic(IrArithmeticOp::Add) | IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply) | 
-                    IrBinaryOperator::Comparison(IrComparisonOp::Equal) | IrBinaryOperator::Comparison(IrComparisonOp::NotEqual) |
-                    IrBinaryOperator::Logical(IrLogicalOp::And) | IrBinaryOperator::Logical(IrLogicalOp::Or) => true,
-                    IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract) | IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide) | IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo) |
-                    IrBinaryOperator::Comparison(IrComparisonOp::LessThan) | IrBinaryOperator::Comparison(IrComparisonOp::GreaterThan) | IrBinaryOperator::Comparison(IrComparisonOp::LessThanEqual) | 
-                    IrBinaryOperator::Comparison(IrComparisonOp::GreaterThanEqual) => false,
+                    IrBinaryOperator::Arithmetic(IrArithmeticOp::Add)
+                    | IrBinaryOperator::Arithmetic(IrArithmeticOp::Multiply)
+                    | IrBinaryOperator::Comparison(IrComparisonOp::Equal)
+                    | IrBinaryOperator::Comparison(IrComparisonOp::NotEqual)
+                    | IrBinaryOperator::Logical(IrLogicalOp::And)
+                    | IrBinaryOperator::Logical(IrLogicalOp::Or) => true,
+                    IrBinaryOperator::Arithmetic(IrArithmeticOp::Subtract)
+                    | IrBinaryOperator::Arithmetic(IrArithmeticOp::Divide)
+                    | IrBinaryOperator::Arithmetic(IrArithmeticOp::Modulo)
+                    | IrBinaryOperator::Comparison(IrComparisonOp::LessThan)
+                    | IrBinaryOperator::Comparison(IrComparisonOp::GreaterThan)
+                    | IrBinaryOperator::Comparison(IrComparisonOp::LessThanEqual)
+                    | IrBinaryOperator::Comparison(IrComparisonOp::GreaterThanEqual) => false,
                 };
                 if is_commutative {
                     // weak order cannonicalization
@@ -453,11 +484,10 @@ impl DataflowOptimizer {
                     format!("({} {} {})", left.to_string(), op, right.to_string())
                 }
             }
-            _ => panic!("binary_expression_to_string called with non-BinaryOp instruction")
+            _ => panic!("binary_expression_to_string called with non-BinaryOp instruction"),
         }
     }
 
-    
     fn has_side_effect(&self, inst: &SsaInstruction) -> bool {
         match inst {
             SsaInstruction::ArrayWrite { .. } => true,
@@ -467,7 +497,7 @@ impl DataflowOptimizer {
             _ => false,
         }
     }
-    
+
     fn is_control_output(&self, inst: &SsaInstruction) -> bool {
         match inst {
             SsaInstruction::Return(_) => true,
@@ -475,7 +505,7 @@ impl DataflowOptimizer {
             _ => false,
         }
     }
-    
+
     fn is_removable(&self, inst: &SsaInstruction) -> bool {
         match inst {
             // These definitions should not be removed even if they're not used
@@ -486,10 +516,15 @@ impl DataflowOptimizer {
             _ => true,
         }
     }
-    
-    fn mark_live(&self, inst_loc: (usize, usize), live_set: &mut HashSet<(usize, usize)>, worklist: &mut Vec<SsaValue>) {
+
+    fn mark_live(
+        &self,
+        inst_loc: (usize, usize),
+        live_set: &mut HashSet<(usize, usize)>,
+        worklist: &mut Vec<SsaValue>,
+    ) {
         live_set.insert(inst_loc);
-        
+
         let (block_idx, inst_idx) = inst_loc;
         let node_idx = petgraph::graph::NodeIndex::new(block_idx);
         if let Some(block) = self.ssa_program.graph.node_weight(node_idx) {
@@ -499,86 +534,90 @@ impl DataflowOptimizer {
                 match inst {
                     SsaInstruction::Assign { source, .. } => {
                         worklist.push(source.clone());
-                    },
+                    }
                     SsaInstruction::ArrayRead { arr, index, .. } => {
                         worklist.push(SsaValue::Variable(arr.clone()));
                         worklist.push(index.clone());
-                    },
+                    }
                     SsaInstruction::ArrayWrite { arr, index, value } => {
                         worklist.push(SsaValue::Variable(arr.clone()));
                         worklist.push(index.clone());
                         worklist.push(value.clone());
-                    },
+                    }
                     SsaInstruction::BinaryOp { left, right, .. } => {
                         worklist.push(left.clone());
                         worklist.push(right.clone());
-                    },
+                    }
                     SsaInstruction::Cast { source, .. } => {
                         worklist.push(source.clone());
-                    },
+                    }
                     SsaInstruction::MethodCall { args, .. } => {
                         for arg in args {
                             worklist.push(arg.clone());
                         }
-                    },
+                    }
                     SsaInstruction::Return(Some(val)) => {
                         worklist.push(val.clone());
-                    },
+                    }
                     SsaInstruction::Phi { sources, .. } => {
                         for (_, var) in sources {
                             worklist.push(SsaValue::Variable(var.clone()));
                         }
-                    },
+                    }
                     _ => {}
                 }
             }
         }
     }
-    
+
     fn find_definition(&self, var: &SsaVariable) -> Option<(usize, usize)> {
         for (block_idx, block) in self.ssa_program.graph.node_weights().enumerate() {
             for (inst_idx, inst) in block.instructions.iter().enumerate() {
                 match inst {
-                    SsaInstruction::Assign { dest, .. } |
-                    SsaInstruction::ArrayRead { dest, .. } |
-                    SsaInstruction::BinaryOp { dest, .. } |
-                    SsaInstruction::Cast { dest, .. } |
-                    SsaInstruction::Phi { dest, .. } |
-                    SsaInstruction::StringAssign { dest, .. } => {
-                        if dest.id == var.id && 
-                           dest.sequence_number == var.sequence_number && 
-                           dest.origin == var.origin {
+                    SsaInstruction::Assign { dest, .. }
+                    | SsaInstruction::ArrayRead { dest, .. }
+                    | SsaInstruction::BinaryOp { dest, .. }
+                    | SsaInstruction::Cast { dest, .. }
+                    | SsaInstruction::Phi { dest, .. }
+                    | SsaInstruction::StringAssign { dest, .. } => {
+                        if dest.id == var.id
+                            && dest.sequence_number == var.sequence_number
+                            && dest.origin == var.origin
+                        {
                             return Some((block_idx, inst_idx));
                         }
-                    },
-                    /* 
+                    }
+                    /*
                     SsaInstruction::VariableDef(def_var) |
                     SsaInstruction::ArgumentDef { var: def_var, .. } => {
-                        if def_var.id == var.id && 
-                           def_var.sequence_number == var.sequence_number && 
+                        if def_var.id == var.id &&
+                           def_var.sequence_number == var.sequence_number &&
                            def_var.origin == var.origin {
                             return Some((block_idx, inst_idx));
                         }
                     },
                     SsaInstruction::ArrayDef { arr, .. } => {
-                        if arr.id == var.id && 
-                           arr.sequence_number == var.sequence_number && 
+                        if arr.id == var.id &&
+                           arr.sequence_number == var.sequence_number &&
                            arr.origin == var.origin {
                             return Some((block_idx, inst_idx));
                         }
                     },
                     */
-                    SsaInstruction::MethodCall { dest: Some(dest), .. } => {
-                        if dest.id == var.id && 
-                           dest.sequence_number == var.sequence_number && 
-                           dest.origin == var.origin {
+                    SsaInstruction::MethodCall {
+                        dest: Some(dest), ..
+                    } => {
+                        if dest.id == var.id
+                            && dest.sequence_number == var.sequence_number
+                            && dest.origin == var.origin
+                        {
                             return Some((block_idx, inst_idx));
                         }
-                    },
+                    }
                     _ => {}
                 }
             }
         }
         None
     }
-}   
+}

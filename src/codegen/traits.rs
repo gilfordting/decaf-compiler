@@ -4,7 +4,7 @@ use crate::codegen::types::instructions::Instruction;
 
 use super::types::{
     instructions::{DirectiveInst, InstOpSize},
-    locations::AsmLookupTable,
+    locations::StackManager,
     program::{AssemblyProgram, CodeBlock, CodeSection, DataSection},
 };
 
@@ -12,31 +12,29 @@ use super::types::{
 pub trait Assemble {
     fn to_inst_sequence(
         &self,
-        table: &mut AsmLookupTable,
+        table: &mut StackManager,
         method_entries: HashMap<String, usize>,
     ) -> Vec<Instruction>;
 }
 
 pub trait AssembleGlobal {
-    fn to_directive(&self, table: &mut AsmLookupTable) -> DirectiveInst;
+    fn to_directive(&self, table: &mut StackManager) -> DirectiveInst;
 }
 
 pub trait AssembleBlock {
     fn to_code_block(
         &self,
-        table: &mut AsmLookupTable,
+        table: StackManager,
         node_index: usize,
         method_entries: HashMap<String, usize>,
-        num_alloc_cumulative: usize,
-    ) -> (CodeBlock, usize, AsmLookupTable, bool, Option<String>);
+    ) -> (CodeBlock, StackManager, bool, Option<String>);
 }
 
 pub trait AssembleProgram {
-    fn gen_data_section(&self, table: &mut AsmLookupTable) -> DataSection;
+    fn gen_data_section(&self) -> (DataSection, StackManager);
     // returns the dropped methods
-    fn gen_code_section(&self, table: &mut AsmLookupTable) -> (CodeSection, Vec<String>);
-    fn de_ssa(&mut self);
-    fn to_program(&mut self) -> AssemblyProgram;
+    fn gen_code_section(&self, table: StackManager) -> (CodeSection, Vec<String>);
+    fn to_program(&self) -> AssemblyProgram;
 }
 
 // ToX86 operates on our codegen types; see generate.rs

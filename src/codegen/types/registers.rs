@@ -1,3 +1,7 @@
+use crate::regalloc::registers::SCRATCH_REGS;
+
+use super::locations::Location;
+
 // Static array of argument registers in the order they are used for function arguments
 pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
     RegisterId::Rdi, // First argument, index for memory addressing
@@ -8,29 +12,29 @@ pub static ARGUMENT_REGISTERS: [RegisterId; 6] = [
     RegisterId::R9,  // Sixth argument
 ];
 
-pub static CALLEE_SAVED_REGISTERS: [RegisterId; 6] = [
+pub static CALLEE_SAVED_REGISTERS: [RegisterId; 5] = [
     RegisterId::Rbx, // base pointer for memory addressing
-    RegisterId::Rbp, // base pointer for stack frame
+    // RegisterId::Rsp, // stack pointer; already saved and restored as part of function pre-call ritual
+    // RegisterId::Rbp, // base pointer for stack frame
     RegisterId::R12, // general purpose
     RegisterId::R13, // general purpose
     RegisterId::R14, // general purpose
     RegisterId::R15, // general purpose
 ];
 
-pub static CALLER_SAVED_REGISTERS: [RegisterId; 10] = [
-    RegisterId::Rax, // accumulator
-    RegisterId::Rcx, // counter
-    RegisterId::Rdx, // data
-    RegisterId::Rsi, // source index
-    RegisterId::Rdi, // destination index
-    RegisterId::Rsp, // stack pointer
+pub static CALLER_SAVED_REGISTERS: [RegisterId; 9] = [
     RegisterId::R8,  // general purpose
     RegisterId::R9,  // general purpose
     RegisterId::R10, // general purpose
     RegisterId::R11, // general purpose
+    RegisterId::Rax, // accumulator
+    RegisterId::Rsi, // source index
+    RegisterId::Rdi, // destination index
+    RegisterId::Rdx, // data
+    RegisterId::Rcx, // counter
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub enum RegisterId {
     Rax, // accumulator: arith ops; func return value; caller-saved
     Rcx, // counter: loop counters and shifts; func arg 4; caller-saved
@@ -59,6 +63,15 @@ impl RegisterId {
 
     pub fn is_callee_saved(&self) -> bool {
         CALLEE_SAVED_REGISTERS.contains(self)
+    }
+
+    pub fn arg_index(&self) -> Option<usize> {
+        for (i, id) in ARGUMENT_REGISTERS.iter().enumerate() {
+            if self == id {
+                return Some(i);
+            }
+        }
+        None
     }
 }
 
@@ -92,8 +105,24 @@ impl Register {
         }
     }
 
+    pub fn make_scratch_1() -> Self {
+        Register::make(SCRATCH_REGS[0])
+    }
+
+    pub fn make_scratch_2() -> Self {
+        Register::make(SCRATCH_REGS[1])
+    }
+
+    pub fn make_scratch_3() -> Self {
+        Register::make(SCRATCH_REGS[2])
+    }
+
     pub fn make_rax() -> Self {
         Register::make(RegisterId::Rax)
+    }
+
+    pub fn make_rdx() -> Self {
+        Register::make(RegisterId::Rdx)
     }
 
     pub fn make_eax() -> Self {
@@ -119,6 +148,10 @@ impl Register {
         Register::make(RegisterId::Rsp)
     }
 
+    pub fn make_rbp() -> Self {
+        Register::make(RegisterId::Rbp)
+    }
+
     pub fn make_rip() -> Self {
         Register::make(RegisterId::Rip)
     }
@@ -141,5 +174,9 @@ impl Register {
             id,
             size: RegisterSize::QuadWord,
         }
+    }
+
+    pub fn to_location(&self) -> Location {
+        Location::Register(*self)
     }
 }
