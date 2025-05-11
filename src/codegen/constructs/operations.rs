@@ -103,6 +103,10 @@ fn arith_inst_sequence(
             IrArithmeticOp::Modulo => Instruction::take_remainder(Location::make_scratch1()),
             _ => unreachable!(),
         });
+        instructions.extend(Instruction::move_sequence(
+            InstOpValue::make_scratch1(),
+            dest_location,
+        ));
         // If there was any clobbering, we need to take stuff off the stack.
         for _ in 0..num_pushes {
             table.deallocate_latest();
@@ -114,10 +118,6 @@ fn arith_inst_sequence(
         instructions.push(Instruction::stack_pop(Location::make_rax()));
         table.deallocate_latest();
         table.deallocate_latest();
-        instructions.extend(Instruction::move_sequence(
-            InstOpValue::make_scratch1(),
-            dest_location,
-        ));
         return instructions;
     }
 
