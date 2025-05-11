@@ -80,17 +80,12 @@ pub fn assemble_method_call(
         num_stack_pushes += 1;
     }
 
-    // TODO: what about strings, they need to be loaded in first
-    // Now pass arguments into the function.
-    // Be careful -- if it's a string, we load it in. We don't `mov` it.
-    for (arg_num, arg) in args.clone().iter().enumerate() {
+    let mut handle_arg = |arg: &SsaRegValue, arg_num: usize| -> Vec<Instruction> {
+        let mut instructions = Vec::new();
         match arg {
             SsaRegValue::Variable(var) => {
-                // This variable might have been stored on the stack.
-                // It also might be a string,
                 let (source, is_numeric) = var.to_location(table);
                 if is_numeric {
-                    // Can move to either stack or register
                     instructions.push(Instruction::move_arg(source.to_inst_op_value(), arg_num));
                 } else {
                     instructions.extend(Instruction::load_arg(source, arg_num));
@@ -101,11 +96,36 @@ pub fn assemble_method_call(
                 instructions.push(Instruction::move_arg(imm_val, arg_num));
             }
         };
-
         if arg_num >= ARGUMENT_REGISTERS.len() {
             table.allocate_dummy_var(); // if pushed to stack, update table
             num_stack_pushes += 1;
         }
+
+        instructions
+    };
+
+    // TODO: what about strings, they need to be loaded in first
+    // Now pass arguments into the function.
+    // Be careful -- if it's a string, we load it in. We don't `mov` it.
+    // First handle the first 6 arguments that go in registers
+    for (arg_num, arg) in args
+        .clone()
+        .iter()
+        .enumerate()
+        .take(ARGUMENT_REGISTERS.len())
+    {
+        instructions.extend(handle_arg(arg, arg_num));
+    }
+
+    // Then handle any remaining arguments in reverse order for stack
+    for (arg_num, arg) in args
+        .clone()
+        .iter()
+        .enumerate()
+        .skip(ARGUMENT_REGISTERS.len())
+        .rev()
+    {
+        instructions.extend(handle_arg(arg, arg_num));
     }
 
     // ----- Function calling -----
