@@ -306,6 +306,7 @@ impl SsaRegProgram {
         let (num_colors, color_map) = self.register_coloring();
 
         if num_colors > REGALLOC_REGS.len() {
+            // Identify variables that need to be spilled due to high connectivity
             return None;
         }
 
@@ -320,12 +321,16 @@ impl SsaRegProgram {
     pub fn optimize(&self) -> SsaRegProgram {
         let mut result = self.clone();
         // While we have register pressure > 12, keep optimizing.
+        /* 
         while let Some((ssa_var, spill_loc, reload_locs)) = result.find_best_spill_location() {
             result = result.insert_spills_reloads(ssa_var, spill_loc, reload_locs);
         }
+        */
         // Now we don't have any locations with register pressure > 12.
-        let regalloc_result = result.try_register_assignment();
+        // let regalloc_result = result.try_register_assignment();
+        let regalloc_result: (usize, HashMap<SsaVariable, usize>) = result.register_coloring();
         // Print register assignment for debugging
+        /* 
         if let Some(assignment) = &regalloc_result {
             println!("Register assignment:");
             for (var, reg) in assignment.iter() {
@@ -335,8 +340,15 @@ impl SsaRegProgram {
         if regalloc_result.is_none() {
             panic!("removed all locations with register pressure > num regs available, but could not color graph with less than num_regs colors")
         }
+        */
 
-        let reg_assignment = regalloc_result.unwrap();
+        let mut reg_assignment: HashMap<SsaVariable, RegisterId> = HashMap::new();
+        for (var, color) in regalloc_result.1.iter() {
+            if color < &REGALLOC_REGS.len() {
+                reg_assignment.insert(var.clone(), REGALLOC_REGS[*color]);
+            } 
+        }
+
         result = result.tag_with_registers(reg_assignment);
         result
     }
