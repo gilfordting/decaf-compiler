@@ -17,5 +17,5 @@ void main() {
     d = 4;
     e = 5;
     x = func(a, b, c, d, e);
-    printf("result of func () is %d, expected 15\n", x);
+    printf("result of func() is %d, expected 15\n", x);
 }
