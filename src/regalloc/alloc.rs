@@ -160,19 +160,12 @@ impl SsaRegProgram {
     (graph, idx_to_var)
     */
 
-    fn interference_graph(&self) -> (VecVecGraph, HashMap<usize, SsaVariable>) {
+    fn interference_graph(&self) -> (VecVecGraph, HashMap<usize, SsaVariable>, HashSet<(usize, usize)>) {
         // Get liveness info for each block
         let liveness_info = self.analyze_liveness();
 
         // We need all_vars to encapsulate all variables across all blocks.
         let all_vars = self.all_vars();
-
-        // // Count unique variables across all live_in and live_out sets
-        // let mut all_vars = HashSet::new();
-        // for (_, (live_in, live_out)) in liveness_info.clone() {
-        //     all_vars.extend(live_in.iter().cloned());
-        //     all_vars.extend(live_out.iter().cloned());
-        // }
 
         println!("All variables: {:#?}", all_vars);
 
@@ -218,20 +211,6 @@ impl SsaRegProgram {
             let mut live_vars = live_out.clone();
             // Iterate through the instructions in each block, in reverse order.
             for inst in block.instructions.iter().rev() {
-                // ok supposedly if you are doing ssa then u can just treat spills and reloads as uses and defs, respectively
-                // match inst {
-                // SsaRegInstruction::Spill(ssa_reg_variable) => todo!(),
-                // SsaRegInstruction::Reload(ssa_reg_variable) => {
-                //     // If we encounter a reload instruction while going backwards, the variable must *already* be in our live set.
-                //     // If this is not the case, we did not split a range.
-                //     // There must be some def-use chain that then gets turned into def spill reload use.
-                //     let inst_var = ssa_reg_variable.to_no_reg_form();
-                //     assert!(live_vars.contains(&inst_var));
-                //     // We explicitly remove it from our live set in order to split the liveness range.
-                //     live_vars.remove(&inst_var);
-                //     // But we don't add any edges to the interference graph.
-                // }
-                // _ => {
                 // If we encounter a regular def, it must intefere with everything in `live_vars`.
                 if let Some(inst_var) = inst.get_def() {
                     println!("{}", inst_var);
@@ -274,15 +253,36 @@ impl SsaRegProgram {
             }
         }
 
-        (graph, idx_to_var)
+        (graph, idx_to_var, added_edges)
     }
 
     // Returns an assignment of variables to colors.
     // First return is number of colors; second return is a mapping from variable -> color index. Color index < # colors.
     fn register_coloring(&self) -> (usize, HashMap<SsaVariable, usize>) {
-        let (graph, idx_to_var) = self.interference_graph();
-        // println!("graph: {:#?}", graph);
-
+        let (graph, idx_to_var, added_edges) = self.interference_graph();
+        
+        // Print graph for debugging
+        println!("Interference graph:");
+        
+        for (node_idx, var) in &idx_to_var {
+            // Collect neighbors
+            let mut neighbors = Vec::new();
+            
+            for (other_idx, other_var) in &idx_to_var {
+                if node_idx == other_idx {
+                    continue; // Skip self
+                }
+                
+                // Check if there's an edge using the same edge canonicalization as in the original code
+                let (min, max) = if node_idx < other_idx { (*node_idx, *other_idx) } else { (*other_idx, *node_idx) };
+                if added_edges.contains(&(min, max)) {
+                    neighbors.push(other_var.to_string());
+                }
+            }
+            
+            println!("  {} -> [{}]", var, neighbors.join(", "));
+        }
+        
         // Use the best algorithm for now
         let coloring = color_rlf(&graph);
         if coloring.is_empty() {

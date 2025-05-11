@@ -218,9 +218,16 @@ impl SsaRegProgram {
         }
 
         let mut result = HashMap::new();
+        // Track which blocks are already in the worklist to avoid duplicates
+        let mut in_worklist = HashSet::new();
+        for &idx in worklist.iter() {
+            in_worklist.insert(idx);
+        }
 
         while let Some(block_idx) = worklist.pop_front() {
-            // println!("popping block {}", block_idx);
+            // Remove from in_worklist set
+            in_worklist.remove(&block_idx);
+            
             let node_idx = NodeIndex::new(block_idx);
             let block = self.graph.node_weight(node_idx).unwrap();
             // Get successors, and their live in sets.
@@ -239,19 +246,27 @@ impl SsaRegProgram {
 
             let old_in = live_ins.get(&block_idx).unwrap().clone();
             let old_out = live_outs.get(&block_idx).unwrap().clone();
-            // If one of them changed, update the live sets and add successors back to worklist.
-            if new_in != old_in || new_out != old_out || result.get(&block_idx).is_none() {
-                // println!("block {} changed", block_idx);
-                // Add successors back to worklist
-                for succ in successors {
-                    worklist.push_back(succ);
-                }
+            // If liveness information changed, update sets and add predecessors to worklist
+            if new_in != old_in || new_out != old_out {
+                // Update the stored liveness information
                 live_ins.insert(block_idx, new_in.clone());
                 live_outs.insert(block_idx, new_out.clone());
                 result.insert(block_idx, (new_in, new_out));
+                
+                // Add predecessors back to worklist (not successors)
+                for pred in self.graph.neighbors_directed(node_idx, Direction::Incoming) {
+                    let pred_idx = pred.index();
+                    if !in_worklist.contains(&pred_idx) {
+                        worklist.push_back(pred_idx);
+                        in_worklist.insert(pred_idx);
+                    }
+                }
+            } else if !result.contains_key(&block_idx) {
+                // If no change but we haven't recorded this block yet, do so
+                result.insert(block_idx, (new_in, new_out));
             }
-            // No change? Big win
         }
+        
         println!("result: {:#?}", result);
         result
     }
