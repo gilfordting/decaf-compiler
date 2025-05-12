@@ -51,53 +51,73 @@ fn arith_inst_sequence(
     let mut instructions = Vec::new();
     // If we need to do division, logic is different!
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
-        // Push rax and rdx to the stack -- do this *before* evaluating the locations and InstOpValues, because those could be on the stack
-        let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
-            if let SsaRegValue::Variable(SsaRegVariable {
-                dest_reg: Some(reg_id),
-                ssa_var,
-            }) = val
-            {
-                if *reg_id == clobbered_id {
-                    Some(ssa_var.clone())
-                } else {
-                    None
-                }
-            } else {
-                None
-            }
-        };
-        for clobbered_id in [RegisterId::Rax, RegisterId::Rdx] {
-            instructions.push(Instruction::stack_push(InstOpValue::make_register(
-                clobbered_id,
-            )));
-            let mut conflict = false;
-            for val in [left.clone(), right.clone()] {
-                if let Some(var) = is_clobbered(&val, clobbered_id) {
-                    table.allocate_var(var);
-                    conflict = true;
-                    break;
-                }
-            }
-            if !conflict {
-                table.allocate_dummy_var();
-            }
-        }
-
+        // we need to have left and right end up in rax and rdx
+        // if we just push rax and rdx to the stack, we can restore them after
+        // but what if the destination is rax or rdx?
+        // then we should overwrite them
+        // so the workflow is:
+        // push rax and rdx
+        // move our values into the requisite registers:
+        // divisor (right) goes in scratch1 -- do this first, to avoid clobbering (right being %rax), for example
+        // dividend (left) goes in %rax
+        // gets sign extended to %rax:%rdx
+        // divide by scratch1
+        // rax has quotient, rdx has remainder
+        // move one of them to scratch1, which is our result
+        // result rax and rdx
+        // move scratch1 to our result
         let left = left.to_inst_op_value(table.clone());
         let right = right.to_inst_op_value(table.clone());
         instructions.push(Instruction::Comment(format!(
-            "{} <- {} divop {}",
+            "{} <- {:?} {} {}",
             dest,
+            op,
             left.to_x86(),
             right.to_x86(),
         )));
+        instructions.push(Instruction::stack_push_reg(RegisterId::Rax));
+        instructions.push(Instruction::stack_push_reg(RegisterId::Rdx));
+        table.allocate_dummy_var();
+        table.allocate_dummy_var();
+
+        // // Push rax and rdx to the stack -- do this *before* evaluating the locations and InstOpValues, because those could be on the stack
+        // let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
+        //     if let SsaRegValue::Variable(SsaRegVariable {
+        //         dest_reg: Some(reg_id),
+        //         ssa_var,
+        //     }) = val
+        //     {
+        //         if *reg_id == clobbered_id {
+        //             Some(ssa_var.clone())
+        //         } else {
+        //             None
+        //         }
+        //     } else {
+        //         None
+        //     }
+        // };
+        // for clobbered_id in [RegisterId::Rax, RegisterId::Rdx] {
+        //     instructions.push(Instruction::stack_push(InstOpValue::make_register(
+        //         clobbered_id,
+        //     )));
+        //     let mut conflict = false;
+        //     for val in [left.clone(), right.clone()] {
+        //         if let Some(var) = is_clobbered(&val, clobbered_id) {
+        //             table.allocate_var(var);
+        //             conflict = true;
+        //             break;
+        //         }
+        //     }
+        //     if !conflict {
+        //         table.allocate_dummy_var();
+        //     }
+        // }
+        // Move the right source into scratch1
+        instructions.push(Instruction::move_to_scratch1(right.clone()));
         // Here, we will need the idiv instruction, which will overwrite %rax and %rdx. Move the left operand into the %rax register.
         instructions.push(Instruction::move_to_rax(left.clone()));
         // Sign-extend %rax into %rdx:%rax
         instructions.push(Instruction::rax_sign_extend());
-        // Move the right source into scratch1
-        instructions.push(Instruction::move_to_scratch1(right.clone()));
         // Use idiv, dividing %rax by scratch1
         instructions.push(Instruction::idivide(InstOpValue::make_scratch1()));
         // If the dest location is clobbered by %rax or %rdx, we'll set it correctly here but then it will be overwritten by the call to idiv.
