@@ -10,6 +10,7 @@ use crate::{
     ir::types::*,
     regalloc::types::{SsaRegValue, SsaRegVariable},
     ssa::types::SsaVariable,
+    cfg_v2::types::CfgLiteral,
 };
 
 // scuffed but works
@@ -51,6 +52,74 @@ fn arith_inst_sequence(
     let mut instructions = Vec::new();
     // If we need to do division, logic is different!
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
+        // Check if right operand is a constant power of 2
+        let shift_amount = match &right {
+            SsaRegValue::Literal(CfgLiteral::Int(value)) if *value > 0 && (value & (value - 1)) == 0 => {
+                Some(value.trailing_zeros() as usize)
+            }
+            SsaRegValue::Literal(CfgLiteral::Long(value)) if *value > 0 && (value & (value - 1)) == 0 => {
+                Some(value.trailing_zeros() as usize)
+            }
+            _ => None
+        };
+
+        if let Some(shift_amount) = shift_amount {
+            // Move left operand into scratch1
+            instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table)));
+            
+            // For division, use arithmetic right shift
+            if matches!(op, IrArithmeticOp::Divide) {
+                instructions.push(Instruction::ArithOp {
+                    suffix: InstOpSize::QuadWord,
+                    inst: ArithOpInst::Shift {
+                        op: ShiftOp::ShiftRightArith,
+                        bits: shift_amount,
+                        dest: Location::make_scratch1(),
+                    },
+                });
+            } else {
+                // For modulo, we need to compute (x & (2^n - 1))
+                // First shift right to get the quotient
+                instructions.push(Instruction::ArithOp {
+                    suffix: InstOpSize::QuadWord,
+                    inst: ArithOpInst::Shift {
+                        op: ShiftOp::ShiftRightArith,
+                        bits: shift_amount,
+                        dest: Location::make_scratch1(),
+                    },
+                });
+                // Then shift left to get back the quotient * 2^n
+                instructions.push(Instruction::ArithOp {
+                    suffix: InstOpSize::QuadWord,
+                    inst: ArithOpInst::Shift {
+                        op: ShiftOp::ShiftLeft,
+                        bits: shift_amount,
+                        dest: Location::make_scratch1(),
+                    },
+                });
+                // Finally subtract from original to get remainder
+                instructions.push(Instruction::ArithOp {
+                    suffix: InstOpSize::QuadWord,
+                    inst: ArithOpInst::Binary {
+                        op: BinaryOp::Subtract,
+                        source: left.to_inst_op_value(table),
+                        dest: Location::make_scratch1(),
+                    },
+                });
+            }
+            
+            // Move result to destination
+            let (dest_location, is_numeric) = dest.to_location(table);
+            assert!(is_numeric);
+            instructions.push(Instruction::make_mov(
+                InstOpValue::make_scratch1(),
+                dest_location,
+            ));
+            
+            return instructions;
+        }
+        
+        // If not a power of 2, use regular division logic
         // Push rax and rdx to the stack -- do this *before* evaluating the locations and InstOpValues, because those could be on the stack
         let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
             if let SsaRegValue::Variable(SsaRegVariable {
