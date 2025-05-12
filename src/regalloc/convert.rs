@@ -14,8 +14,6 @@ use super::types::{
     SsaRegBasicBlock, SsaRegInstruction, SsaRegProgram, SsaRegValue, SsaRegVariable,
 };
 
-// Converts to and from Ssa/SsaReg types.
-
 // We need to convert from the de-SSA'd CFG to a pre-codegen CFG with register allocation.
 // How this works is: we first convert the de-SSA'd CFG to these types. All registers get set to None initially.
 // We run register allocation on these new types, which may or may not work.
@@ -33,6 +31,11 @@ impl SsaVariable {
             dest_reg: None,
         }
     }
+
+    // // Convenience function. Should only be used in one place, where we need to wrap and unwrap for the helper function.
+    // pub fn to_reg_value(&self) -> SsaRegValue {
+    //     SsaRegValue::Variable(self.to_reg_form())
+    // }
 
     // not global, not string.
     // array checked elsewhere.
@@ -131,8 +134,23 @@ impl SsaBasicBlock {
                 .conditional
                 .clone()
                 .map(|(var, op)| (var.to_reg_form(), op)),
-            loop_depth: self.loop_depth,
-            loop_header: self.loop_header,
+        }
+    }
+}
+
+impl SsaRegVariable {
+    pub fn to_no_reg_form(&self) -> SsaVariable {
+        self.ssa_var.clone()
+    }
+}
+
+impl SsaRegValue {
+    pub fn to_no_reg_form(&self) -> SsaValue {
+        match self {
+            SsaRegValue::Variable(ssa_reg_variable) => {
+                SsaValue::Variable(ssa_reg_variable.ssa_var.clone())
+            }
+            SsaRegValue::Literal(cfg_literal) => SsaValue::Literal(cfg_literal.clone()),
         }
     }
 }
@@ -170,13 +188,22 @@ impl SsaProgram {
     }
 }
 
-impl SsaRegValue {
-    pub fn to_no_reg_form(&self) -> SsaValue {
-        match self {
-            SsaRegValue::Variable(ssa_reg_variable) => {
-                SsaValue::Variable(ssa_reg_variable.ssa_var.clone())
-            }
-            SsaRegValue::Literal(cfg_literal) => SsaValue::Literal(cfg_literal.clone()),
-        }
-    }
-}
+// impl SsaRegProgram {
+//     pub fn remove_unused_vars(&mut self) {
+//         let all_vars = self.all_vars();
+//         for node_idx in self.graph.node_indices() {
+//             let block = self.graph.node_weight_mut(node_idx).unwrap();
+//             block.instructions.retain(|inst| {
+//                 match inst {
+//                     SsaRegInstruction::VariableDef(var) => all_vars.contains(&var.to_no_reg_form()),
+//                    //  SsaRegInstruction::ArrayDef { arr, .. } => all_vars.contains(arr),
+//                     _ => true,
+//                 }
+//                 // Keep instruction if it either:
+//                 // 1. Has no definition
+//                 // 2. Has a definition that is used somewhere
+//                 // inst.get_def().map_or(true, |def| all_vars.contains(&def))
+//             });
+//         }
+//     }
+// }

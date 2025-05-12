@@ -25,8 +25,6 @@ pub struct SsaRegBasicBlock {
     pub is_method_entry_block: bool,
     pub instructions: Vec<SsaRegInstruction>,
     pub conditional: Option<(SsaRegVariable, Option<IrComparisonOp>)>,
-    pub loop_depth: usize,
-    pub loop_header: usize,
 }
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
@@ -114,4 +112,38 @@ pub enum SsaRegInstruction {
     Return(Option<SsaRegValue>),
     // We convert to this form after doing de-SSA, so we should not have any phi instructions.
     ControlDroppedError(String),
+}
+
+impl SsaRegBasicBlock {
+    pub fn filter_var_defs(
+        &self,
+    ) -> (
+        Vec<SsaRegVariable>,       // arg defs
+        Vec<SsaRegVariable>,       // var defs
+        Vec<(SsaVariable, usize)>, // array defs
+    ) {
+        let mut args = Vec::new();
+        let mut var_defs = Vec::new();
+        let mut array_defs = Vec::new();
+        for inst in self.instructions.clone() {
+            match inst {
+                SsaRegInstruction::VariableDef(ssa_variable) => var_defs.push(ssa_variable),
+                SsaRegInstruction::ArrayDef { arr, size } => array_defs.push((arr, size)),
+                SsaRegInstruction::ArgumentDef { var, arg_index } => args.push((var, arg_index)),
+                _ => continue,
+            }
+        }
+
+        args.sort_by_key(|(_, idx)| *idx);
+        let arg_defs = args.into_iter().map(|(var, _)| var).collect();
+
+        (arg_defs, var_defs, array_defs)
+    }
+
+    pub fn block_label(&self, node_index: usize) -> String {
+        if let Some(name) = self.method_name.clone() {
+            return format!("{}_{}", name, node_index);
+        }
+        format!("block_{}", node_index)
+    }
 }

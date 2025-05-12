@@ -416,7 +416,7 @@ pub fn assemble_function_body_cleanup(
             "moving return value into %rax",
         )));
         instructions.push(Instruction::make_mov(
-            val.to_inst_op_value(table.clone()),
+            val.to_inst_op_value(table),
             Location::make_rax(),
         ));
     } else if method_name == "main" {
