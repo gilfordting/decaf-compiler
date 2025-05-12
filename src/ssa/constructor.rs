@@ -8,6 +8,7 @@ use crate::cfg_v2::types::*;
 use crate::ssa::types::*;
 
 /// Tracks the version stack for a variable during SSA conversion
+#[derive(Clone)]
 struct VersionStack {
     /// The current version number
     current_version: usize,
@@ -1076,6 +1077,7 @@ impl SsaConstructor {
 
         // e. Process children in dominator tree
         for child in dominators.immediately_dominated_by(block_idx) {
+            self.var_versions = self.var_versions.clone();
             self.process_block(child, ssa_program, dominators, processed_blocks);
         }
 
