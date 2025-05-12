@@ -12,9 +12,84 @@ use crate::{
     ssa::types::SsaVariable,
     cfg_v2::types::CfgLiteral,
 };
+use fastdivide::DividerU64;
 
 // scuffed but works
 static mut COND_LABEL_COUNTER: usize = 0;
+
+// Helper function to check if a value is a power of 2 and return its shift amount
+fn is_power_of_2(value: i64) -> Option<usize> {
+    if value > 0 && (value & (value - 1)) == 0 {
+        Some(value.trailing_zeros() as usize)
+    } else {
+        None
+    }
+}
+
+// Helper function to generate magic division instructions
+fn generate_magic_div_instructions(
+    table: &mut StackManager,
+    dest: SsaRegVariable,
+    left: SsaRegValue,
+    magic: u64,
+    shift: u8,
+) -> Vec<Instruction> {
+    let mut instructions = Vec::new();
+    
+    // Move left operand into scratch1
+    instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table)));
+    
+    // Multiply by magic number
+    instructions.push(Instruction::Comment(format!(
+        "Multiply by magic number: {}",
+        magic
+    )));
+    instructions.push(Instruction::ArithOp {
+        suffix: InstOpSize::QuadWord,
+        inst: ArithOpInst::Binary {
+            op: BinaryOp::Multiply,
+            source: InstOpValue::make_long_immediate(magic as i64),
+            dest: Location::make_scratch1(),
+        },
+    });
+
+    // If shift is 0, we're done
+    if shift == 0 {
+        instructions.push(Instruction::Comment("No shift needed (shift = 0)".to_string()));
+        // Move result to destination
+        let (dest_location, is_numeric) = dest.to_location(table);
+        assert!(is_numeric);
+        instructions.push(Instruction::make_mov(
+            InstOpValue::make_scratch1(),
+            dest_location,
+        ));
+        return instructions;
+    }
+
+    // For non-zero shifts, we need to do an arithmetic right shift
+    instructions.push(Instruction::Comment(format!(
+        "Arithmetic right shift by {}",
+        shift
+    )));
+    instructions.push(Instruction::ArithOp {
+        suffix: InstOpSize::QuadWord,
+        inst: ArithOpInst::Shift {
+            op: ShiftOp::ShiftRightArith,
+            bits: shift as usize,
+            dest: Location::make_scratch1(),
+        },
+    });
+
+    // Move result to destination
+    let (dest_location, is_numeric) = dest.to_location(table);
+    assert!(is_numeric);
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_scratch1(),
+        dest_location,
+    ));
+
+    instructions
+}
 
 pub fn assemble_binop(
     table: &mut StackManager,
@@ -53,59 +128,81 @@ fn arith_inst_sequence(
     // If we need to do division, logic is different!
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
         // Check if right operand is a constant power of 2
-        let shift_amount = match &right {
-            SsaRegValue::Literal(CfgLiteral::Int(value)) if *value > 0 && (value & (value - 1)) == 0 => {
-                Some(value.trailing_zeros() as usize)
-            }
-            SsaRegValue::Literal(CfgLiteral::Long(value)) if *value > 0 && (value & (value - 1)) == 0 => {
-                Some(value.trailing_zeros() as usize)
-            }
-            _ => None
-        };
+        if let SsaRegValue::Literal(CfgLiteral::Int(value)) = &right {
+            if let Some(shift_amount) = is_power_of_2(*value as i64) {
+                // For division by power of 2, use arithmetic right shift
+                if matches!(op, IrArithmeticOp::Divide) {
+                    // Move left operand into scratch1
+                    instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table)));
+                    
+                    // Do arithmetic right shift
+                    instructions.push(Instruction::ArithOp {
+                        suffix: InstOpSize::QuadWord,
+                        inst: ArithOpInst::Shift {
+                            op: ShiftOp::ShiftRightArith,
+                            bits: shift_amount,
+                            dest: Location::make_scratch1(),
+                        },
+                    });
 
-        if let Some(shift_amount) = shift_amount {
-            // Move left operand into scratch1
-            instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table)));
-            
-            // For division, use arithmetic right shift
-            if matches!(op, IrArithmeticOp::Divide) {
-                instructions.push(Instruction::ArithOp {
-                    suffix: InstOpSize::QuadWord,
-                    inst: ArithOpInst::Shift {
-                        op: ShiftOp::ShiftRightArith,
-                        bits: shift_amount,
-                        dest: Location::make_scratch1(),
-                    },
-                });
-            } else {
-                // For modulo by power of 2, we can use (x & (2^n - 1))
-                // Move the mask (2^n - 1) into scratch2
-                let mask = (1 << shift_amount) - 1;
-                instructions.push(Instruction::move_to_scratch2(InstOpValue::make_int_immediate(mask as i32)));
-                
-                // AND the value with the mask
-                instructions.push(Instruction::ArithOp {
-                    suffix: InstOpSize::QuadWord,
-                    inst: ArithOpInst::Binary {
-                        op: BinaryOp::BitwiseAnd,
-                        source: InstOpValue::make_scratch2(),
-                        dest: Location::make_scratch1(),
-                    },
-                });
+                    // Move result to destination
+                    let (dest_location, is_numeric) = dest.to_location(table);
+                    assert!(is_numeric);
+                    instructions.push(Instruction::make_mov(
+                        InstOpValue::make_scratch1(),
+                        dest_location,
+                    ));
+                    
+                    return instructions;
+                } else {
+                    // For modulo by power of 2, use bitwise AND with (2^n - 1)
+                    // Move left operand into scratch1
+                    instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table)));
+                    
+                    // AND with (2^n - 1)
+                    let mask = (1 << shift_amount) - 1;
+                    instructions.push(Instruction::ArithOp {
+                        suffix: InstOpSize::QuadWord,
+                        inst: ArithOpInst::Binary {
+                            op: BinaryOp::BitwiseAnd,
+                            source: InstOpValue::make_int_immediate(mask as i32),
+                            dest: Location::make_scratch1(),
+                        },
+                    });
+
+                    // Move result to destination
+                    let (dest_location, is_numeric) = dest.to_location(table);
+                    assert!(is_numeric);
+                    instructions.push(Instruction::make_mov(
+                        InstOpValue::make_scratch1(),
+                        dest_location,
+                    ));
+                    
+                    return instructions;
+                }
             }
-            
-            // Move result to destination
-            let (dest_location, is_numeric) = dest.to_location(table);
-            assert!(is_numeric);
-            instructions.push(Instruction::make_mov(
-                InstOpValue::make_scratch1(),
-                dest_location,
-            ));
-            
-            return instructions;
         }
-        
-        // If not a power of 2, use regular division logic
+
+        // Try magic division for non-power-of-2 divisors
+        if let SsaRegValue::Literal(CfgLiteral::Int(divisor)) = &right {
+            if *divisor > 0 {
+                let divider = DividerU64::divide_by(*divisor as u64);
+                if let DividerU64::Fast { magic, shift } = divider {
+                    let mut instructions = Vec::new();
+                    instructions.push(Instruction::Comment(format!(
+                        "Magic division for divisor {}: magic={}, shift={}",
+                        divisor, magic, shift
+                    )));
+                    instructions.extend(generate_magic_div_instructions(table, dest, left, magic, shift));
+                    return instructions;
+                }
+            }
+        }
+
+        // Add comment indicating normal division path
+        instructions.push(Instruction::Comment(String::from("Using normal division")));
+
+        // If not a power of 2 or magic division not applicable, use regular division logic
         // Push rax and rdx to the stack -- do this *before* evaluating the locations and InstOpValues, because those could be on the stack
         let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
             if let SsaRegValue::Variable(SsaRegVariable {

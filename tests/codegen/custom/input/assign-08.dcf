@@ -1,0 +1,42 @@
+import printf;
+
+void main() {
+    // Test division with non-constant folded values
+    int i, result;
+    int divisor2, divisor3, divisor4, divisor5, divisor6, divisor7;
+    
+    // Initialize divisors to prevent constant folding
+    divisor2 = 2;
+    divisor3 = 3;
+    divisor4 = 4;
+    divisor5 = 5;
+    divisor6 = 6;
+    divisor7 = 7;
+    
+    // Use a loop to generate a non-constant value
+    result = 100;
+    for (i = 0; i < 5; i += 1) {
+        result += i;
+    }
+    
+    // Now divide result by various divisors
+    printf("Initial value: %d\n", result);
+    
+    result /= divisor2;
+    printf("After dividing by 2: %d\n", result);
+    
+    result /= divisor3;
+    printf("After dividing by 3: %d\n", result);
+    
+    result /= divisor4;
+    printf("After dividing by 4: %d\n", result);
+    
+    result /= divisor5;
+    printf("After dividing by 5: %d\n", result);
+    
+    result /= divisor6;
+    printf("After dividing by 6: %d\n", result);
+    
+    result /= divisor7;
+    printf("After dividing by 7: %d\n", result);
+}

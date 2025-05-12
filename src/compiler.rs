@@ -270,6 +270,7 @@ impl Compiler {
     // takes input, turns it into assembly program (output 1) and err messages (output 2) to be written to standard error
     // TODO: make this return the assembly program
     pub fn assemble(&self) -> Result<String, String> {
+        println!("Assembling...");
         match self.make_tagged_regalloc_ir() {
             Ok(ssa) => {
                 let program = ssa.to_program();
