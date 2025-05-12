@@ -107,7 +107,7 @@ impl SsaRegProgram {
             if temp_var1 == temp_var2 {
                 return; // Don't add self-loops
             }
-            println!("adding edge from {} to {}", var1, var2);
+            // println!("adding edge from {} to {}", var1, var2);
             let node1 = var_to_node[&temp_var1];
             let node2 = var_to_node[&temp_var2];
             
@@ -124,8 +124,8 @@ impl SsaRegProgram {
 
         // First, add edges between variables that are in the *same* live set.
         for (i, (live_in, live_out)) in liveness_info.clone() {
-            // println!("block {}: live_in: {:#?}", i, live_in);
-            // println!("block {}: live_out: {:#?}", i, live_out);
+            // // println!("block {}: live_in: {:#?}", i, live_in);
+            // // println!("block {}: live_out: {:#?}", i, live_out);
             for live_set in [live_in, live_out] {
                 // Iterate over all pairs of variables in live_set, and add an edge between them.
                 for var1 in &live_set {
@@ -153,7 +153,7 @@ impl SsaRegProgram {
                     if spilled_variables.contains(&inst_var) {
                         continue;
                     }
-                    // println!("{}", inst_var);
+                    // // println!("{}", inst_var);
                     
                     // Add the corresponding edges to our interference graph.
                     for live_var in &live_vars {
@@ -202,14 +202,14 @@ impl SsaRegProgram {
         let mut coalesced_graph = graph.clone();
         let mut coalesced_vars = HashSet::new();
         let mut modified = false;
-        // println!("variable mapping: {:#?}", variable_mapping);
+        // // println!("variable mapping: {:#?}", variable_mapping);
         
         // Track which nodes have been removed
         let mut removed_nodes = HashSet::new();
 
         // Iterate through all blocks and instructions to find move-related instructions
-        // println!("Coalescing interference graph");
-        // println!("current graph: {:#?}", coalesced_graph);
+        // // println!("Coalescing interference graph");
+        // // println!("current graph: {:#?}", coalesced_graph);
         for block_idx in self.graph.node_indices() {
             let block = self.graph.node_weight(block_idx).unwrap();
             
@@ -233,7 +233,7 @@ impl SsaRegProgram {
                         variable_mapping.insert(dest_var.clone(), temp_var.clone());
                         temp_var = src_var.clone();
                         loop {
-                            // println!("temp_var: {:#?}", temp_var);
+                            // // println!("temp_var: {:#?}", temp_var);
                             if variable_mapping[&temp_var] == temp_var.clone() {
                                 break;
                             }
@@ -251,7 +251,7 @@ impl SsaRegProgram {
                         if !var_to_node.contains_key(dest_var) || !var_to_node.contains_key(src_var) {
                             continue;
                         }
-                        println!("src_var: {:#?}", src_var);
+                        // println!("src_var: {:#?}", src_var);
                         let dest_node = var_to_node[dest_var];
                         let src_node = var_to_node[src_var];
                         
@@ -261,10 +261,10 @@ impl SsaRegProgram {
                         }
                         
                         // Print debugging information
-                        println!("src node at index {} which is var {} exists: {}", 
-                                 src_node.index(), 
-                                 1, 
-                                 !removed_nodes.contains(&src_node.index()));
+                        // println!("src node at index {} which is var {} exists: {}", 
+                        //          src_node.index(), 
+                        //          1, 
+                        //          !removed_nodes.contains(&src_node.index()));
                         let src_var = node_to_var[&src_node.index()].clone();
                         // Check if these variables interfere
                         if !coalesced_graph.contains_edge(dest_node, src_node) { 
@@ -285,7 +285,7 @@ impl SsaRegProgram {
                             // This is a simplified heuristic - more sophisticated ones could be used
                             if union_neighbors < REGALLOC_REGS.len() {  // K is the number of available registers
                                 // Mark these variables as candidates for coalescing
-                                println!("coalescing {} into {}", dest_var, src_var);
+                                // println!("coalescing {} into {}", dest_var, src_var);
                                 coalesced_vars.insert((dest_var.clone(), src_var.clone()));
                                 variable_mapping.insert(dest_var.clone(), src_var.clone());
                                 
@@ -294,15 +294,15 @@ impl SsaRegProgram {
                                     if removed_nodes.contains(&neighbor.index()) {
                                         continue;
                                     }
-                                    println!("adding edge from {} to {}", src_node.index(), neighbor.index());
-                                    println!("src node at index {} which is var {} exists: {}", 
-                                        src_node.index(), 
-                                        node_to_var[&src_node.index()], 
-                                        !removed_nodes.contains(&src_node.index()));
-                                    println!("neighbor at index {} which is var {} exists: {}", 
-                                        neighbor.index(), 
-                                        node_to_var[&neighbor.index()], 
-                                        !removed_nodes.contains(&neighbor.index()));
+                                    // println!("adding edge from {} to {}", src_node.index(), neighbor.index());
+                                    // println!("src node at index {} which is var {} exists: {}", 
+                                    //     src_node.index(), 
+                                    //     node_to_var[&src_node.index()], 
+                                    //     !removed_nodes.contains(&src_node.index()));
+                                    // println!("neighbor at index {} which is var {} exists: {}", 
+                                    //     neighbor.index(), 
+                                    //     node_to_var[&neighbor.index()], 
+                                    //     !removed_nodes.contains(&neighbor.index()));
                                         
                                     if coalesced_graph.node_weight(neighbor).is_some() {
                                         coalesced_graph.update_edge(src_node, neighbor, ());
@@ -318,7 +318,7 @@ impl SsaRegProgram {
                                     coalesced_graph.remove_edge(edge_id);
                                 }
                                 // Remove the dest node itself
-                                println!("removing node {}", dest_node.index());
+                                // println!("removing node {}", dest_node.index());
                                 coalesced_graph.remove_node(dest_node);
                                 // Mark the node as removed in our tracking
                                 removed_nodes.insert(dest_node.index());
@@ -339,7 +339,7 @@ impl SsaRegProgram {
         let mut index_stack: Vec<usize> = Vec::new();
         // Simplify the graph by removing edges that are not needed
         let mut simplified_graph = graph.clone();
-        println!("simplified graph: {:#?}", simplified_graph);
+        // println!("simplified graph: {:#?}", simplified_graph);
         
         // Keep track of removed node indices to avoid querying them later
         let mut removed_indices = HashSet::new();
@@ -373,13 +373,13 @@ impl SsaRegProgram {
                     simplified_graph.remove_edge(edge_id);
                 }
                 // Remove the node itself after removing all its edges
-                println!("removing node {}", node_idx.index());
+                // println!("removing node {}", node_idx.index());
                 simplified_graph.remove_node(node_idx);
                 // Add this index to our tracking set
                 removed_indices.insert(node_idx.index());
                 // The node weight check will still return false because the node's storage slot
                 // still exists in the graph, but we should rely on our removed_indices set instead
-                println!("node {} removed, tracking: {}", node_idx.index(), removed_indices.contains(&node_idx.index()));
+                // println!("node {} removed, tracking: {}", node_idx.index(), removed_indices.contains(&node_idx.index()));
             }
             
             if !graph_changed {
@@ -403,7 +403,7 @@ impl SsaRegProgram {
                         simplified_graph.remove_edge(edge_id);
                     }
                     index_stack.push(node_idx.index());
-                    println!("pushing node {} to index stack", node_idx.index());
+                    // println!("pushing node {} to index stack", node_idx.index());
                     simplified_graph.remove_node(node_idx);
                     removed_indices.insert(node_idx.index());
                     spilled_vars.insert(node_idx);
@@ -426,20 +426,20 @@ impl SsaRegProgram {
         for var in all_vars {
             variable_mapping.insert(var.clone(), var.clone());
         }
-        println!("variable mapping: {:#?}", variable_mapping);
+        // println!("variable mapping: {:#?}", variable_mapping);
         // Set a maximum number of iterations to prevent infinite loops
         let max_iterations = 10;
         let mut iteration = 0;
         
         loop {
             iteration += 1;
-            println!("Iteration {}/{} - {} spilled variables", iteration, max_iterations, spilled_variables.len());
+            // println!("Iteration {}/{} - {} spilled variables", iteration, max_iterations, spilled_variables.len());
             
             // Try to coalesce moves
             let mut try_coalesce = false;
             while try_coalesce {
                 let (interference_graph, var_to_node, node_to_var, added_edges) = self.interference_graph(&mut variable_mapping, &spilled_variables);
-                println!("node_to_var: {:#?}", node_to_var);
+                // println!("node_to_var: {:#?}", node_to_var);
                 let (coalesced_graph, modified) = self.coalesce_interference_graph(interference_graph, &mut variable_mapping, &var_to_node, &node_to_var);
                 try_coalesce = modified;
             }
@@ -447,7 +447,7 @@ impl SsaRegProgram {
             // Build the graph after coalescing
             let (coalesced_graph, node_to_var, idx_to_var, added_edges) = self.interference_graph(&mut variable_mapping, &spilled_variables);
             // let (coalesced_graph, _) = self.coalesce_interference_graph(interference_graph, &mut variable_mapping, &node_to_var, &idx_to_var);
-            println!("coalesced graph: {:#?}", coalesced_graph);
+            // println!("coalesced graph: {:#?}", coalesced_graph);
             
             // Calculate spill costs
             let spill_costs = self.compute_spill_costs();
@@ -459,7 +459,7 @@ impl SsaRegProgram {
             let mut removed_node_indices = HashSet::new();
             
             // Now try to color the graph by popping nodes from the stack
-            println!("index stack: {:#?}", index_stack);
+            // println!("index stack: {:#?}", index_stack);
             let mut colored_nodes: HashMap<usize, usize> = HashMap::new();
             let mut new_spilled_vars: HashSet<SsaVariable> = HashSet::new();
             
@@ -468,7 +468,7 @@ impl SsaRegProgram {
             while let Some(node_idx) = index_stack.pop() {
                 // Skip if we've already processed this node
                 if removed_node_indices.contains(&node_idx) {
-                    println!("node {} already processed", node_idx);
+                    // println!("node {} already processed", node_idx);
                     continue;
                 }
                 
@@ -482,12 +482,12 @@ impl SsaRegProgram {
 
                     has_debug_neighbor = true;
                     let neighbor_var = idx_to_var[&neighbor_idx].clone();
-                    println!("INVESTIGATING: var {} has neighbor {}", var, neighbor_var);
+                    // println!("INVESTIGATING: var {} has neighbor {}", var, neighbor_var);
                     
 
                     // If the neighbor is already colored, mark its color as used
                     if let Some(color) = colored_nodes.get(&neighbor_idx) {
-                        println!("neighbor {} has color {}", neighbor_var, color);
+                        // println!("neighbor {} has color {}", neighbor_var, color);
                         used_colors.insert(*color);
                     }
                 }
@@ -498,7 +498,7 @@ impl SsaRegProgram {
                     if !used_colors.contains(&color) {
                         available_color = Some(color);
                         if var.to_string() == "temp121.2" || var.to_string() == "x_39.2" || has_debug_neighbor {
-                            println!("COLORING:coloring with var {} with color {}", var, color);
+                            // println!("COLORING:coloring with var {} with color {}", var, color);
                         }
                         break;
                     }
@@ -526,13 +526,13 @@ impl SsaRegProgram {
             
             // Add newly spilled variables to the global set
             if !new_spilled_vars.is_empty() {
-                println!("Spilling {} variables in this iteration", new_spilled_vars.len());
+                // println!("Spilling {} variables in this iteration", new_spilled_vars.len());
                 spilled_variables.extend(new_spilled_vars);
                 continue; // Try coloring again with the new spilled vars
             }
             
             // Convert the coloring to the expected format
-            // println!("variable mapping: {:#?}", variable_mapping);
+            // // println!("variable mapping: {:#?}", variable_mapping);
             let mut result = HashMap::new();
             for (node_idx, color) in colored_nodes.clone() {
                 if let Some(var) = idx_to_var.get(&node_idx) {
@@ -576,13 +576,13 @@ impl SsaRegProgram {
             
             // if we needed to spill at all, try another iteration
             if spilled_variables.len() > 0 && iteration < max_iterations {
-                println!("Only colored {}/{} variables, trying another iteration", 
-                         result.len(), var_count - spilled_variables.len());
+                // println!("Only colored {}/{} variables, trying another iteration", 
+                //         result.len(), var_count - spilled_variables.len());
                 continue;
             }
             
-            println!("Successfully colored {}/{} variables, {} spilled", 
-                     result.len(), var_count, spilled_variables.len());
+            // println!("Successfully colored {}/{} variables, {} spilled", 
+            //          result.len(), var_count, spilled_variables.len());
             return (num_colors, result);
         }
     }
@@ -596,9 +596,9 @@ impl SsaRegProgram {
                 reg_assignment.insert(var.clone(), REGALLOC_REGS[*color]);
             }
         }
-        println!("Register assignment:");
+        // println!("Register assignment:");
         for (var, reg) in reg_assignment.iter() {
-            println!("  {} -> {:?}", var, reg);
+            // println!("  {} -> {:?}", var, reg);
         }
         result = result.tag_with_registers(reg_assignment);
         result
