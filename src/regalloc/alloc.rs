@@ -216,6 +216,9 @@ impl SsaRegProgram {
             for inst in &block.instructions {
                 if let SsaRegInstruction::Assign { dest, source } = inst {
                     if let SsaRegValue::Variable(src_var) = source {
+                        if src_var.ssa_var.is_global || dest.ssa_var.is_global {
+                            continue;
+                        }
                         // Found a move instruction: dest = src_var
                         let mut dest_var = &dest.ssa_var;
                         let mut src_var = &src_var.ssa_var;
@@ -230,6 +233,7 @@ impl SsaRegProgram {
                         variable_mapping.insert(dest_var.clone(), temp_var.clone());
                         temp_var = src_var.clone();
                         loop {
+                            println!("temp_var: {:#?}", temp_var);
                             if variable_mapping[&temp_var] == temp_var.clone() {
                                 break;
                             }
@@ -422,7 +426,7 @@ impl SsaRegProgram {
         for var in all_vars {
             variable_mapping.insert(var.clone(), var.clone());
         }
-        
+        println!("variable mapping: {:#?}", variable_mapping);
         // Set a maximum number of iterations to prevent infinite loops
         let max_iterations = 10;
         let mut iteration = 0;
