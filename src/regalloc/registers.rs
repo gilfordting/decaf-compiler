@@ -17,7 +17,7 @@ pub static SCRATCH_REGS: [RegisterId; 3] = [
     RegisterId::R12, // Not caller-saved
 ];
 
-pub static REGALLOC_REGS: [RegisterId; 9] = [
+pub static REGALLOC_REGS: [RegisterId; 11] = [
     RegisterId::Rcx,
     RegisterId::Rbx,
     RegisterId::Rsi,
@@ -30,6 +30,6 @@ pub static REGALLOC_REGS: [RegisterId; 9] = [
     RegisterId::R13,
     RegisterId::R14,
     RegisterId::R15,
-    // RegisterId::Rax,
-    // RegisterId::Rdx,
+    RegisterId::Rax,
+    RegisterId::Rdx,
 ];
