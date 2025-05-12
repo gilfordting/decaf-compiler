@@ -1,6 +1,6 @@
 import printf;
 // Size of arrays are 64 * 64
-long A[4096], B[4096], C[4096];
+int A[4096], B[4096], C[4096];
 
 // Turns i, j index pair into single index (row-major order).
 int index(int i, int j) {
