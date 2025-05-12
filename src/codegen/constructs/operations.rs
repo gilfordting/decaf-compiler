@@ -110,8 +110,8 @@ fn arith_inst_sequence(
         //         }
         //     }
         // }
-        let left = left.to_inst_op_value(table);
-        let right = right.to_inst_op_value(table);
+        let left = left.to_inst_op_value(table.clone());
+        let right = right.to_inst_op_value(table.clone());
         instructions.push(Instruction::Comment(format!(
             "{} <- {} divop {}",
             dest,
@@ -158,8 +158,8 @@ fn arith_inst_sequence(
 
     let (dest_location, is_numeric) = dest.to_location(table);
     assert!(is_numeric);
-    let left = left.to_inst_op_value(table);
-    let right = right.to_inst_op_value(table);
+    let left = left.to_inst_op_value(table.clone());
+    let right = right.to_inst_op_value(table.clone());
 
     // The arithmetic x86 instructions operate on `source` and `dest`, and change `dest` in-place.
     // The only disallowed things are immediate and immediate, and memory and memory.
@@ -206,8 +206,8 @@ fn logical_op_sequence(
     // let mut instructions = Vec::new();
     let (dest_location, is_numeric) = dest.to_location(table);
     assert!(is_numeric);
-    let left = left.to_inst_op_value(table);
-    let right = right.to_inst_op_value(table);
+    let left = left.to_inst_op_value(table.clone()).clone();
+    let right = right.to_inst_op_value(table.clone()).clone();
 
     let mut instructions = vec![
         // Move left into scratch1, and right into scratch2.
@@ -266,8 +266,8 @@ fn compare_op_sequence(
 ) -> Vec<Instruction> {
     let (dest_location, is_numeric) = dest.to_location(table);
     assert!(is_numeric);
-    let left = left.to_inst_op_value(table);
-    let right = right.to_inst_op_value(table);
+    let left = left.to_inst_op_value(table.clone());
+    let right = right.to_inst_op_value(table.clone());
 
     let mut instructions = Vec::new();
     // Do cmp directly on the operands.
@@ -368,5 +368,5 @@ pub fn assemble_cast(
 ) -> Vec<Instruction> {
     let (dest, is_numeric) = dest.to_location(table);
     assert!(is_numeric);
-    Instruction::move_sequence(source.to_inst_op_value(table), dest)
+    Instruction::move_sequence(source.to_inst_op_value(table.clone()), dest)
 }
