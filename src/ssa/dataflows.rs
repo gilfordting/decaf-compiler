@@ -598,8 +598,7 @@ impl DataflowOptimizer {
             }
         }
     }
-
-    // NEED TO FIX FOR GLOBALS
+    
     pub fn run_dead_code_elimination(&mut self) {
         let mut live_set: HashSet<(usize, usize)> = HashSet::new(); // (block_idx, instruction_idx)
         let mut worklist: Vec<SsaValue> = Vec::new();
@@ -618,10 +617,11 @@ impl DataflowOptimizer {
         }
 
         // Propagate liveness backward over data-flow
+        let mut used_variables: HashSet<SsaVariable> = HashSet::new();
         while !worklist.is_empty() {
             let val = worklist.pop().unwrap(); // an SSA value
-
             if let SsaValue::Variable(var) = val {
+                used_variables.insert(var.clone());
                 // Find the defining instruction for this variable
                 let def_location = self.find_definition(&var);
                 // Print the variable and its definition location for debugging
@@ -646,7 +646,7 @@ impl DataflowOptimizer {
             let mut live_instructions = Vec::new();
 
             for (inst_idx, inst) in block.instructions.iter().enumerate() {
-                if live_set.contains(&(block_idx, inst_idx)) || !self.is_removable(inst) {
+                if live_set.contains(&(block_idx, inst_idx)) || !self.is_removable(inst, &used_variables) {
                     live_instructions.push(inst.clone());
                 }
             }
@@ -894,10 +894,10 @@ impl DataflowOptimizer {
         }
     }
 
-    fn is_removable(&self, inst: &SsaInstruction) -> bool {
+    fn is_removable(&self, inst: &SsaInstruction, used_variables: &HashSet<SsaVariable>) -> bool {
         match inst {
             // These definitions should not be removed even if they're not used
-            SsaInstruction::VariableDef(_) => false,
+            SsaInstruction::VariableDef(var) => !used_variables.contains(var),
             SsaInstruction::ArrayDef { .. } => false,
             SsaInstruction::ArgumentDef { .. } => false,
             // Everything else can be removed if not used
