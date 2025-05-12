@@ -78,31 +78,17 @@ fn arith_inst_sequence(
                     },
                 });
             } else {
-                // For modulo, we need to compute (x & (2^n - 1))
-                // First shift right to get the quotient
-                instructions.push(Instruction::ArithOp {
-                    suffix: InstOpSize::QuadWord,
-                    inst: ArithOpInst::Shift {
-                        op: ShiftOp::ShiftRightArith,
-                        bits: shift_amount,
-                        dest: Location::make_scratch1(),
-                    },
-                });
-                // Then shift left to get back the quotient * 2^n
-                instructions.push(Instruction::ArithOp {
-                    suffix: InstOpSize::QuadWord,
-                    inst: ArithOpInst::Shift {
-                        op: ShiftOp::ShiftLeft,
-                        bits: shift_amount,
-                        dest: Location::make_scratch1(),
-                    },
-                });
-                // Finally subtract from original to get remainder
+                // For modulo by power of 2, we can use (x & (2^n - 1))
+                // Move the mask (2^n - 1) into scratch2
+                let mask = (1 << shift_amount) - 1;
+                instructions.push(Instruction::move_to_scratch2(InstOpValue::make_int_immediate(mask as i32)));
+                
+                // AND the value with the mask
                 instructions.push(Instruction::ArithOp {
                     suffix: InstOpSize::QuadWord,
                     inst: ArithOpInst::Binary {
-                        op: BinaryOp::Subtract,
-                        source: left.to_inst_op_value(table),
+                        op: BinaryOp::BitwiseAnd,
+                        source: InstOpValue::make_scratch2(),
                         dest: Location::make_scratch1(),
                     },
                 });
