@@ -233,7 +233,7 @@ impl SsaRegProgram {
                         variable_mapping.insert(dest_var.clone(), temp_var.clone());
                         temp_var = src_var.clone();
                         loop {
-                            println!("temp_var: {:#?}", temp_var);
+                            // println!("temp_var: {:#?}", temp_var);
                             if variable_mapping[&temp_var] == temp_var.clone() {
                                 break;
                             }
@@ -435,14 +435,8 @@ impl SsaRegProgram {
             iteration += 1;
             println!("Iteration {}/{} - {} spilled variables", iteration, max_iterations, spilled_variables.len());
             
-            // Break if we're in an infinite loop
-            if iteration > max_iterations {
-                println!("Maximum iterations reached, returning best allocation so far");
-                break;
-            }
-            
             // Try to coalesce moves
-            let mut try_coalesce = true;
+            let mut try_coalesce = false;
             while try_coalesce {
                 let (interference_graph, var_to_node, node_to_var, added_edges) = self.interference_graph(&mut variable_mapping, &spilled_variables);
                 println!("node_to_var: {:#?}", node_to_var);
@@ -451,8 +445,9 @@ impl SsaRegProgram {
             }
             
             // Build the graph after coalescing
-            let (interference_graph, node_to_var, idx_to_var, added_edges) = self.interference_graph(&mut variable_mapping, &spilled_variables);
-            let (coalesced_graph, _) = self.coalesce_interference_graph(interference_graph, &mut variable_mapping, &node_to_var, &idx_to_var);
+            let (coalesced_graph, node_to_var, idx_to_var, added_edges) = self.interference_graph(&mut variable_mapping, &spilled_variables);
+            // let (coalesced_graph, _) = self.coalesce_interference_graph(interference_graph, &mut variable_mapping, &node_to_var, &idx_to_var);
+            println!("coalesced graph: {:#?}", coalesced_graph);
             
             // Calculate spill costs
             let spill_costs = self.compute_spill_costs();
@@ -469,61 +464,42 @@ impl SsaRegProgram {
             let mut new_spilled_vars: HashSet<SsaVariable> = HashSet::new();
             
             // Process nodes in the order they were removed (reverse of index_stack)
+                   let mut has_debug_neighbor = false;
             while let Some(node_idx) = index_stack.pop() {
                 // Skip if we've already processed this node
                 if removed_node_indices.contains(&node_idx) {
+                    println!("node {} already processed", node_idx);
                     continue;
                 }
                 
                 // Get the colors used by neighbors
                 let mut used_colors = HashSet::new();
-                
-                // Get the neighbors by checking all possible edges with other nodes
-                for other_idx in &index_stack {
-                    // Skip already processed nodes
-                    if removed_node_indices.contains(other_idx) {
-                        continue;
-                    }
+                let mut has_debug_neighbor = false;
+                // Also check neighbors in the original graph
+                let var = idx_to_var[&node_idx].clone();
+                for neighbor in coalesced_graph.neighbors(NodeIndex::new(node_idx)) {
+                    let neighbor_idx = neighbor.index();
+
+                    has_debug_neighbor = true;
+                    let neighbor_var = idx_to_var[&neighbor_idx].clone();
+                    println!("INVESTIGATING: var {} has neighbor {}", var, neighbor_var);
                     
-                    // Check if there's an edge between these nodes using the canonical representation
-                    let (min_idx, max_idx) = if node_idx < *other_idx {
-                        (node_idx, *other_idx)
-                    } else {
-                        (*other_idx, node_idx)
-                    };
-                    
-                    if added_edges.contains(&(min_idx, max_idx)) {
-                        // If the neighbor is already colored, mark its color as used
-                        if let Some(color) = colored_nodes.get(other_idx) {
-                            used_colors.insert(*color);
-                        }
-                    }
-                }
-                
-                // Also check neighbors that have already been processed and colored
-                for (other_idx, color) in &colored_nodes {
-                    // Skip comparing with self
-                    if *other_idx == node_idx {
-                        continue;
-                    }
-                    
-                    // Check if there's an edge between these nodes
-                    let (min_idx, max_idx) = if node_idx < *other_idx {
-                        (node_idx, *other_idx)
-                    } else {
-                        (*other_idx, node_idx)
-                    };
-                    
-                    if added_edges.contains(&(min_idx, max_idx)) {
+
+                    // If the neighbor is already colored, mark its color as used
+                    if let Some(color) = colored_nodes.get(&neighbor_idx) {
+                        println!("neighbor {} has color {}", neighbor_var, color);
                         used_colors.insert(*color);
                     }
                 }
                 
                 // Try to find an available color
                 let mut available_color = None;
-                for color in 0..REGALLOC_REGS.len() {
+                for color in (0..REGALLOC_REGS.len()).rev() {
                     if !used_colors.contains(&color) {
                         available_color = Some(color);
+                        if var.to_string() == "temp121.2" || var.to_string() == "x_39.2" || has_debug_neighbor {
+                            println!("COLORING:coloring with var {} with color {}", var, color);
+                        }
                         break;
                     }
                 }
@@ -534,7 +510,7 @@ impl SsaRegProgram {
                 } else if idx_to_var.contains_key(&node_idx) {
                     // No available color, mark for spilling
                     // Only spill a maximum of 3 variables per iteration to avoid infinite loops
-                    if new_spilled_vars.len() < 3 {
+                    if new_spilled_vars.len() < 5 || iteration == max_iterations {
                         new_spilled_vars.insert(idx_to_var[&node_idx].clone());
                     } else {
                         // Even if we're "out of spill slots", still try to color this node
@@ -556,7 +532,7 @@ impl SsaRegProgram {
             }
             
             // Convert the coloring to the expected format
-            println!("variable mapping: {:#?}", variable_mapping);
+            // println!("variable mapping: {:#?}", variable_mapping);
             let mut result = HashMap::new();
             for (node_idx, color) in colored_nodes.clone() {
                 if let Some(var) = idx_to_var.get(&node_idx) {
@@ -577,20 +553,15 @@ impl SsaRegProgram {
                     continue;
                 }
                 
-                // Follow the variable mapping chain to find the base variable
-                let mut current_var = var.clone();
-                let mut base_var = current_var.clone();
-                
+                let mut temp_var = var.clone();
                 // Follow the chain until we reach a variable that maps to itself
-                while variable_mapping.contains_key(&current_var) && 
-                      variable_mapping[&current_var] != current_var {
-                    current_var = variable_mapping[&current_var].clone();
-                    base_var = current_var.clone();
+                while temp_var != variable_mapping[&temp_var] {
+                    temp_var = variable_mapping[&temp_var].clone();
                 }
                 
                 // If the base variable has a color assignment, propagate it to the original variable
-                if result.contains_key(&base_var) {
-                    additional_mappings.insert(var, *result.get(&base_var).unwrap());
+                if result.contains_key(&temp_var) {
+                    additional_mappings.insert(var, *result.get(&temp_var).unwrap());
                 }
             }
             
@@ -603,8 +574,8 @@ impl SsaRegProgram {
                 *colored_nodes.values().max().unwrap_or(&0) + 1 
             };
             
-            // If we haven't colored at least 50% of variables, try another iteration
-            if result.len() < var_count / 2 && iteration < max_iterations {
+            // if we needed to spill at all, try another iteration
+            if spilled_variables.len() > 0 && iteration < max_iterations {
                 println!("Only colored {}/{} variables, trying another iteration", 
                          result.len(), var_count - spilled_variables.len());
                 continue;
@@ -614,31 +585,6 @@ impl SsaRegProgram {
                      result.len(), var_count, spilled_variables.len());
             return (num_colors, result);
         }
-        
-        // If we reach here, we've hit max iterations without a complete solution
-        // Return whatever coloring we have so far
-        let mut result = HashMap::new();
-        println!("variable mapping: {:#?}", variable_mapping);
-        
-        // Collect all variables that weren't spilled and assign them sequential colors
-        let all_remaining_vars = self.all_vars();
-        let unspilled_vars: Vec<_> = all_remaining_vars.iter()
-            .filter(|var| !spilled_variables.contains(var))
-            .collect();
-        
-        for (i, var) in unspilled_vars.iter().enumerate() {
-            let color = i % REGALLOC_REGS.len();
-            result.insert((*var).clone(), color);
-        }
-        
-        let num_colors = if result.is_empty() { 
-            0 
-        } else { 
-            REGALLOC_REGS.len() 
-        };
-        
-        println!("Final fallback coloring: {}/{} variables", result.len(), var_count);
-        (num_colors, result)
     }
 
     pub fn allocate_registers_chaitin_briggs(&self) -> SsaRegProgram {
