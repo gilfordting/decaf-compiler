@@ -18,9 +18,7 @@ pub static SCRATCH_REGS: [RegisterId; 3] = [
 ];
 
 pub static REGALLOC_REGS: [RegisterId; 11] = [
-    RegisterId::Rax,
     RegisterId::Rcx,
-    RegisterId::Rdx,
     RegisterId::Rbx,
     RegisterId::Rsi,
     RegisterId::Rdi,
@@ -32,4 +30,6 @@ pub static REGALLOC_REGS: [RegisterId; 11] = [
     RegisterId::R13,
     RegisterId::R14,
     RegisterId::R15,
+    RegisterId::Rax,
+    RegisterId::Rdx,
 ];
