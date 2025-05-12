@@ -438,6 +438,7 @@ impl SsaRegProgram {
             // Try to coalesce moves
             let mut try_coalesce = true;
             while try_coalesce {
+                println!("try_coalesce");
                 let (interference_graph, var_to_node, node_to_var, added_edges) = self.interference_graph(&mut variable_mapping, &spilled_variables);
                 // println!("node_to_var: {:#?}", node_to_var);
                 let (coalesced_graph, modified) = self.coalesce_interference_graph(interference_graph, &mut variable_mapping, &var_to_node, &node_to_var);
