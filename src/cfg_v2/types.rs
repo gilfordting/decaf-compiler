@@ -33,6 +33,8 @@ pub struct CfgBasicBlock {
                                                                     // definition of regular variables
                                                                     // definition of arrays
                                                                     // definition in program --> allocation in assembly
+    pub loop_depth: usize,
+    pub loop_header: usize,
 }
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]

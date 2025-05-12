@@ -1,0 +1,31 @@
+// Rule 10: identifier in method call statement must be declared method or import
+import print;
+import torch;
+import random;
+
+int func() {
+    return 0;
+}
+
+int func2() {
+    return 1;
+}
+
+void func3() {
+
+}
+
+bool isZero(int i) {
+    return i == 0;
+}
+
+void main() {
+    int a, b, c[10];
+    int seed;
+    bool condition;
+    print("hello there");  // imported functions can take string literals
+    torch(a, b, c);  // and arrays
+    seed = random(a, b);
+    a = func();
+    condition = isZero(a);
+}

@@ -177,6 +177,8 @@ impl Compiler {
     fn dataflow_ssa_to_empty_regalloc_ir(&self, dataflow_ssa: SsaProgram) -> SsaRegProgram {
         let mut dataflow_ssa = dataflow_ssa.clone();
         dataflow_ssa.de_ssa();
+        println!("de_ssa graphviz gen");
+        let _ = dataflow_ssa.to_graphviz("de_ssa.dot");
         let ssa_reg_program = dataflow_ssa.to_reg_form();
         let _ = dataflow_ssa.to_graphviz("regalloc_ir_empty.dot");
 
@@ -196,7 +198,7 @@ impl Compiler {
     }
 
     fn empty_regalloc_ir_to_tagged_regalloc_ir(&self, empty: SsaRegProgram) -> SsaRegProgram {
-        let registered = empty.allocate_registers();
+        let registered = empty.allocate_registers_chaitin_briggs();
         let _ = registered.to_graphviz("regalloc_ir_filled.dot");
         registered
     }

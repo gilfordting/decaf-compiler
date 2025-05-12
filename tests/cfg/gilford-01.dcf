@@ -1,0 +1,20 @@
+import printf;
+
+int a, b[10], c;
+
+int func1(int x, bool y, long z) {
+    return x;
+}
+
+void main() {
+    int x;
+    bool a, b;
+    b = (a && a && a && a && a);
+    if ((x < 0) && (a || b)) {
+        x = 0;
+    } else {
+        x = 4;
+    }
+
+    printf("hey there brother");
+}

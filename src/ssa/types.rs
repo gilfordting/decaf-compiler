@@ -17,6 +17,8 @@ pub struct SsaBasicBlock {
     pub is_method_entry_block: bool,
     pub instructions: Vec<SsaInstruction>,
     pub conditional: Option<(SsaVariable, Option<IrComparisonOp>)>,
+    pub loop_depth: usize,
+    pub loop_header: usize,
 }
 
 // This type can represent many things, depending on CfgVarOrigin's variant.

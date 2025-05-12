@@ -25,6 +25,8 @@ pub struct SsaRegBasicBlock {
     pub is_method_entry_block: bool,
     pub instructions: Vec<SsaRegInstruction>,
     pub conditional: Option<(SsaRegVariable, Option<IrComparisonOp>)>,
+    pub loop_depth: usize,
+    pub loop_header: usize,
 }
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]

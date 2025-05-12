@@ -131,6 +131,8 @@ impl SsaBasicBlock {
                 .conditional
                 .clone()
                 .map(|(var, op)| (var.to_reg_form(), op)),
+            loop_depth: self.loop_depth,
+            loop_header: self.loop_header,
         }
     }
 }

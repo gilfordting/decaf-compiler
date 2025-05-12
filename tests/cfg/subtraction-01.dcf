@@ -1,0 +1,10 @@
+// Rule 10: identifier in method call statement must be declared method or import
+import print;
+
+void main() {
+    int a, b, c, d;
+    a = 10;
+    b = 20;
+    c = 30;
+    d = c / b / a;
+}
