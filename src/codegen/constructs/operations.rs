@@ -119,11 +119,11 @@ fn arith_inst_sequence(
             right.to_x86(),
         )));
         // Here, we will need the idiv instruction, which will overwrite %rax and %rdx. Move the left operand into the %rax register.
+        // first, move the right source into scratch1 to avoid clobbering
+        instructions.push(Instruction::move_to_scratch1(right.clone()));
         instructions.push(Instruction::move_to_rax(left.clone()));
         // Sign-extend %rax into %rdx:%rax
         instructions.push(Instruction::rax_sign_extend());
-        // Move the right source into scratch1
-        instructions.push(Instruction::move_to_scratch1(right.clone()));
         // Use idiv, dividing %rax by scratch1
         instructions.push(Instruction::idivide(InstOpValue::make_scratch1()));
         // If the dest location is clobbered by %rax or %rdx, we'll set it correctly here but then it will be overwritten by the call to idiv.
