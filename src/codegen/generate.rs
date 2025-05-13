@@ -139,12 +139,33 @@ impl ToX86Suffixed for ArithOpInst {
                     format!("lea{} {}, {}", suffix_str, source.to_x86(), dest.to_x86())
                 }
                 BinaryOp::Add => {
+                    // Special case for adding 0 - this is a no-op
+                    if let InstOpValue::Constant(imm) = source {
+                        if imm.value == 0 {
+                            return format!("# add{} ${}, {} (optimized out - adding 0)", 
+                                suffix_str, imm.value, dest.to_x86());
+                        }
+                    }
                     format!("add{} {}, {}", suffix_str, source.to_x86(), dest.to_x86())
                 }
                 BinaryOp::Subtract => {
+                    // Special case for subtracting 0 - this is a no-op
+                    if let InstOpValue::Constant(imm) = source {
+                        if imm.value == 0 {
+                            return format!("# sub{} ${}, {} (optimized out - subtracting 0)", 
+                                suffix_str, imm.value, dest.to_x86());
+                        }
+                    }
                     format!("sub{} {}, {}", suffix_str, source.to_x86(), dest.to_x86())
                 }
                 BinaryOp::Multiply => {
+                    // Special case for multiplying by 1 - this is a no-op
+                    if let InstOpValue::Constant(imm) = source {
+                        if imm.value == 1 {
+                            return format!("# imul{} ${}, {} (optimized out - multiplying by 1)", 
+                                suffix_str, imm.value, dest.to_x86());
+                        }
+                    }
                     format!("imul{} {}, {}", suffix_str, source.to_x86(), dest.to_x86())
                 }
                 BinaryOp::BitwiseXor => {
@@ -167,8 +188,24 @@ impl ToX86Suffixed for ArithOpInst {
                 }
             },
             ArithOpInst::Special { op, source } => match op {
-                SpecialOp::Multiply => format!("imul{} {}", suffix_str, source.to_x86()),
-                SpecialOp::Divide => format!("idiv{} {}", suffix_str, source.to_x86()),
+                SpecialOp::Multiply => {
+                    // Special case for multiplying by 1 - this is a no-op
+                    if let InstOpValue::Constant(imm) = source {
+                        if imm.value == 1 {
+                            return format!("# imul (optimized out - multiplying by 1)");
+                        }
+                    }
+                    format!("imul{} {}", suffix_str, source.to_x86())
+                }
+                SpecialOp::Divide => {
+                    // Special case for dividing by 1 - this is a no-op
+                    if let InstOpValue::Constant(imm) = source {
+                        if imm.value == 1 {
+                            return format!("# idiv (optimized out - dividing by 1)");
+                        }
+                    }
+                    format!("idiv{} {}", suffix_str, source.to_x86())
+                }
             },
         }
     }
