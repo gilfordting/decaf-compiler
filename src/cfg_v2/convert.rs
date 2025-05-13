@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use petgraph::graph::{DiGraph, NodeIndex};
 
@@ -235,6 +235,8 @@ impl CfgBuilder {
                     is_method_entry_block: false,
                     instructions,
                     conditional: None,
+                    loop_depth: block.loop_depth,
+                    loop_header: block.loop_header,
                 };
                 let node_index = graph.add_node(cfg_block);
                 node_index_mapping.insert(block.block_index, node_index);
@@ -284,6 +286,8 @@ impl CfgBuilder {
                     is_method_entry_block: false,
                     instructions,
                     conditional: None,
+                    loop_depth: block.loop_depth,
+                    loop_header: block.loop_header,
                 };
                 let node_index = graph.add_node(cfg_block);
                 node_index_mapping.insert(block.block_index, node_index);
@@ -402,6 +406,8 @@ impl CfgBuilder {
                 is_method_entry_block,
                 instructions,
                 conditional,
+                loop_depth: block.loop_depth,
+                loop_header: block.loop_header,
             };
             let node_index = graph.add_node(cfg_block);
             node_index_mapping.insert(block.block_index, node_index);
@@ -508,6 +514,8 @@ impl ControlFlowGraph {
                 is_method_entry_block: false,
                 instructions: Vec::new(),
                 conditional: None,
+                loop_depth: self.graph[source].loop_depth,
+                loop_header: self.graph[source].loop_header,
             };
 
             // Add new block and connect edges
@@ -517,4 +525,83 @@ impl ControlFlowGraph {
                 .add_edge(new_node, target, CfgEdgeType::Unconditional);
         }
     }
+
+    /*
+    pub fn add_loop_info(&mut self) {
+        // Add loop info to each block
+        let mut loops: HashMap<NodeIndex, HashSet<NodeIndex>> = HashMap::new();
+        let dominators = petgraph::algo::dominators::simple_fast(&self.graph, NodeIndex::new(self.main_entry));
+
+        for edge in self.graph.edge_indices() {
+            let (source, target) = self.graph.edge_endpoints(edge).unwrap();
+            // Check if target dominates source (back edge)
+            let dominated = dominators.dominators(source).map_or(false, |doms| {
+                doms.collect::<Vec<_>>().contains(&target)
+            });
+            if dominated {
+                // this is a loop header.
+                let mut loop_nodes = HashSet::new();
+                loop_nodes.insert(target);
+                let mut queue = VecDeque::new();
+                queue.push_back(source);
+                while let Some(node) = queue.pop_front() {
+                    if loop_nodes.contains(&node) {
+                        continue;
+                    }
+                    loop_nodes.insert(node);
+                    for parent in self.graph.neighbors_directed(node, petgraph::Direction::Incoming) {
+                        queue.push_back(parent);
+                    }
+                }
+                if loops.contains_key(&target) {
+                    let existing_loop = loops.get_mut(&target).unwrap();
+                    // coalesce the two loops
+                    existing_loop.extend(loop_nodes);
+                } else {
+                    loops.insert(target, loop_nodes);
+                }
+            }
+        }
+
+
+        let mut visited = HashSet::new();
+        let mut queue = VecDeque::new();
+
+        // Start with the entry node
+        queue.push_back((NodeIndex::new(self.main_entry), None, 0usize));
+        visited.insert(NodeIndex::new(self.main_entry));
+
+        while let Some((node, current_header, current_depth)) = queue.pop_front() {
+            // If this is a loop header, update current header
+            let mut cur_loop_depth = current_depth;
+            let new_header = if loops.contains_key(&node) {
+                self.graph[node].loop_header = node.index();
+                cur_loop_depth += 1;
+                Some(node)
+            } else {
+                current_header
+            };
+
+            self.graph[node].loop_depth = cur_loop_depth;
+            self.graph[node].loop_header = new_header.map_or(0, |header| header.index());
+            // Visit all successors
+            for successor in self.graph.neighbors(node) {
+                // Skip if we've already visited this node
+                if visited.contains(&successor) {
+                    continue;
+                }
+
+                // Propagate loop depth to successor
+                if let Some(header) = new_header {
+
+                }
+
+                // Add successor to queue
+                queue.push_back((successor, new_header));
+                visited.insert(successor);
+            }
+        }
+
+    }
+    */
 }

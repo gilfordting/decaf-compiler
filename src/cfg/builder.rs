@@ -54,13 +54,13 @@ impl CfgBuilder {
     }
 
     pub fn program_to_cfg(&mut self, program: &IrProgram) -> Result<(), String> {
-        // Exit block
+        // Exit block - no loop info needed for exit block
         let mut exit_block = CfgBlock::new();
         exit_block.instructions.push(CfgIrInstruction::Exit);
         self.blocks.insert(0, exit_block);
 
         // Imports and fields block
-        let imports_and_fields_block = CfgBlock::new();
+        let imports_and_fields_block = self.create_new_block();
         self.blocks.insert(1, imports_and_fields_block);
 
         let instructions = self.add_field_allocation(&program.global_symbols, None, true)?;
@@ -73,7 +73,7 @@ impl CfgBuilder {
 
         for method in &program.methods {
             let method_block_index = *self.blocks.keys().max().unwrap() + 1;
-            let mut method_block = CfgBlock::new();
+            let mut method_block = self.create_new_block();
             method_block.method_name = method.name.clone();
             method_block.method_index = method_block_index;
             // somehow add function signature to method block
@@ -176,6 +176,8 @@ impl CfgBuilder {
                 next_true_block_index: block.next_true_block_index,
                 next_false_block_index: block.next_false_block_index,
                 block_index: index,
+                loop_depth: block.loop_depth,
+                loop_header: block.loop_header,
             };
 
             self.processed_blocks.insert(index, processed_block);
@@ -570,7 +572,7 @@ impl CfgBuilder {
 
                     // Create a new block after the return
                     let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-                    self.blocks.insert(new_block_index, CfgBlock::new());
+                    self.blocks.insert(new_block_index, self.create_new_block());
 
                     // Set the new block as the current block
                     self.current_block = new_block_index;
@@ -588,7 +590,7 @@ impl CfgBuilder {
 
                     // Create a new block after the break
                     let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-                    self.blocks.insert(new_block_index, CfgBlock::new());
+                    self.blocks.insert(new_block_index, self.create_new_block());
 
                     // Set the new block as the current block
                     self.current_block = new_block_index;
@@ -607,7 +609,7 @@ impl CfgBuilder {
 
                     // Create a new block after the continue
                     let new_block_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-                    self.blocks.insert(new_block_index, CfgBlock::new());
+                    self.blocks.insert(new_block_index, self.create_new_block());
 
                     // Set the new block as the current block
                     self.current_block = new_block_index;
@@ -1346,22 +1348,22 @@ impl CfgBuilder {
     ) -> Result<(), String> {
         // Header is where the
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-        self.blocks.insert(header_index, CfgBlock::new());
+        self.blocks.insert(header_index, self.create_new_block());
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         current_block.next_true_block_index = header_index;
 
         let true_index = header_index + 1;
-        self.blocks.insert(true_index, CfgBlock::new());
+        self.blocks.insert(true_index, self.create_new_block());
 
         let false_index = true_index + 1;
-        self.blocks.insert(false_index, CfgBlock::new());
+        self.blocks.insert(false_index, self.create_new_block());
 
         let after_index = if if_else.else_block.is_some() {
             false_index + 1
         } else {
             false_index
         };
-        self.blocks.insert(after_index, CfgBlock::new());
+        self.blocks.insert(after_index, self.create_new_block());
 
         // construct blocks for the short circuiting
         // call build_short_circuit_cfg thing
@@ -1389,23 +1391,30 @@ impl CfgBuilder {
         current_block_index: usize,
     ) -> Result<(), String> {
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-        self.blocks.insert(header_index, CfgBlock::new());
+        self.blocks.insert(header_index, self.create_new_block());
         let current_block = self.blocks.get_mut(&current_block_index).unwrap();
         current_block.next_true_block_index = header_index;
 
-        self.break_stack.push(self.break_to);
-        self.continue_stack.push(self.continue_to);
-
         let true_index = header_index + 1;
-        self.blocks.insert(true_index, CfgBlock::new());
+        self.blocks.insert(true_index, self.create_new_block());
 
         let after_index = header_index + 2;
-        self.blocks.insert(after_index, CfgBlock::new());
+        self.blocks.insert(after_index, self.create_new_block());
+
+        self.break_stack.push(self.break_to);
+        self.continue_stack.push(self.continue_to);
+        self.break_to = after_index;
+        self.continue_to = header_index;
 
         self.build_short_circuit_cfg(&while_loop.condition, header_index, true_index, after_index)?;
         self.current_block = true_index;
-        self.break_to = after_index;
-        self.continue_to = header_index;
+
+        // Update the true block with current loop information
+        if let Some(block) = self.blocks.get_mut(&true_index) {
+            block.loop_depth = self.continue_stack.len();
+            block.loop_header = self.continue_to;
+        }
+
         self.build_cfg_block(&while_loop.body, header_index, None)?;
         self.current_block = after_index;
         self.break_to = self.break_stack.pop().unwrap_or(0);
@@ -1419,19 +1428,17 @@ impl CfgBuilder {
         current_block_index: usize,
     ) -> Result<(), String> {
         let header_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-        self.blocks.insert(header_index, CfgBlock::new());
+        self.blocks.insert(header_index, self.create_new_block());
         self.blocks
             .get_mut(&current_block_index)
             .unwrap()
             .next_true_block_index = header_index;
 
-        self.break_stack.push(self.break_to);
-        self.continue_stack.push(self.continue_to);
         let true_index = header_index + 1;
-        self.blocks.insert(true_index, CfgBlock::new());
+        self.blocks.insert(true_index, self.create_new_block());
 
         let after_index = header_index + 2;
-        self.blocks.insert(after_index, CfgBlock::new());
+        self.blocks.insert(after_index, self.create_new_block());
 
         // Store the loop variable information for later use
         let loop_var_info = match &for_loop.loop_var {
@@ -1465,18 +1472,33 @@ impl CfgBuilder {
             .unwrap()
             .instructions
             .extend(instructions);
+
+        // Calculate update_index early
+        let update_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
+
+        self.break_stack.push(self.break_to);
+        self.continue_stack.push(self.continue_to);
+
+        // Set the break and continue targets
+        self.break_to = after_index;
+        self.continue_to = update_index;
+
         self.build_short_circuit_cfg(&for_loop.condition, header_index, true_index, after_index)?;
 
-        let update_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-        let mut update_block = CfgBlock::new();
+        // Create update block
+        let mut update_block = self.create_new_block();
         let update_instructions = self.compute_linearized_assignment(&for_loop.update)?;
         update_block.instructions.extend(update_instructions);
         update_block.next_true_block_index = header_index;
         self.blocks.insert(update_index, update_block);
 
+        // Update the true block with current loop information
+        if let Some(block) = self.blocks.get_mut(&true_index) {
+            block.loop_depth = self.continue_stack.len();
+            block.loop_header = self.continue_to;
+        }
+
         self.current_block = true_index;
-        self.break_to = after_index;
-        self.continue_to = update_index;
         self.build_cfg_block(&for_loop.body, update_index, None)?;
 
         self.current_block = after_index;
@@ -1508,6 +1530,16 @@ impl CfgBuilder {
             self.blocks.insert(index, block);
         }
 
+        // Update loop information for all blocks we just created
+        if !self.continue_stack.is_empty() {
+            for &index in &[header_index, true_index, false_index] {
+                if let Some(block) = self.blocks.get_mut(&index) {
+                    block.loop_depth = self.continue_stack.len();
+                    block.loop_header = self.continue_to;
+                }
+            }
+        }
+
         Ok(())
     }
 
@@ -1519,7 +1551,7 @@ impl CfgBuilder {
         false_index: usize,
         blocks: &mut Vec<(usize, CfgBlock)>,
     ) -> Result<(), String> {
-        let mut current_block = CfgBlock::new();
+        let mut current_block = self.create_new_block();
         match boolean_expression {
             IrExpression::BinaryOp {
                 op,
@@ -1534,7 +1566,8 @@ impl CfgBuilder {
                                 // Create block for right expression
                                 // println!("Building short circuit for AND");
                                 let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-                                self.blocks.insert(right_expr_index, CfgBlock::new());
+                                self.blocks
+                                    .insert(right_expr_index, self.create_new_block());
                                 // Evaluate left expression
                                 // bro this is not done recursively lmao
                                 self.plan_short_circuit_blocks(
@@ -1556,7 +1589,8 @@ impl CfgBuilder {
                             IrLogicalOp::Or => {
                                 // Create block for right expression
                                 let right_expr_index = *self.blocks.keys().max().unwrap_or(&0) + 1;
-                                self.blocks.insert(right_expr_index, CfgBlock::new());
+                                self.blocks
+                                    .insert(right_expr_index, self.create_new_block());
                                 // For logical OR, if left is true, we short-circuit to true_index
                                 // If left is false, we evaluate the right expression
                                 // println!(
@@ -1681,5 +1715,13 @@ impl CfgBuilder {
         }
 
         Ok(())
+    }
+
+    // Helper method to create a new block with current loop information
+    fn create_new_block(&self) -> CfgBlock {
+        let mut block = CfgBlock::new();
+        block.loop_depth = self.continue_stack.len();
+        block.loop_header = self.continue_to;
+        block
     }
 }

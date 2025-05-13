@@ -233,6 +233,8 @@ impl SsaConstructor {
                         op,
                     )
                 }),
+                loop_depth: cfg_block.loop_depth,
+                loop_header: cfg_block.loop_header,
             };
 
             // Add block to SSA program and store the mapping

@@ -11,6 +11,8 @@ pub struct CfgBlock {
     pub method_index: usize,
     pub next_true_block_index: usize,
     pub next_false_block_index: Option<usize>,
+    pub loop_depth: usize,
+    pub loop_header: usize,
 }
 
 // done
@@ -25,6 +27,8 @@ pub struct CfgBlockProcessed {
     pub next_true_block_index: usize,
     pub next_false_block_index: Option<usize>,
     pub block_index: usize,
+    pub loop_depth: usize,
+    pub loop_header: usize,
 }
 
 impl CfgBlock {
@@ -38,6 +42,22 @@ impl CfgBlock {
             method_index: 0,
             next_true_block_index: 0,
             next_false_block_index: None,
+            loop_depth: 0,
+            loop_header: 0,
+        }
+    }
+
+    pub fn new_with_loop_info(loop_depth: usize, loop_header: usize) -> Self {
+        CfgBlock {
+            instructions: Vec::new(),
+            true_parent_blocks: Vec::new(),
+            false_parent_blocks: Vec::new(),
+            method_name: String::new(),
+            method_index: 0,
+            next_true_block_index: 0,
+            next_false_block_index: None,
+            loop_depth: loop_depth,
+            loop_header: loop_header,
         }
     }
 }

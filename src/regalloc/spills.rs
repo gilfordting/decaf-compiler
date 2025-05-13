@@ -132,6 +132,37 @@ impl SsaRegBasicBlock {
 }
 
 impl SsaRegProgram {
+    pub fn compute_spill_costs(&self) -> HashMap<SsaVariable, f64> {
+        let mut spill_costs = HashMap::new();
+        // Iterate over all blocks in the program
+        for block_idx in self.graph.node_indices() {
+            let block = self.graph.node_weight(block_idx).unwrap();
+
+            // Process each instruction in the block
+            for inst in &block.instructions {
+                // For each variable used in the instruction, increment its spill cost
+                for var in inst.get_uses() {
+                    let cost = spill_costs.entry(var).or_insert(0.0);
+                    *cost += 10.0_f64.powi(self.graph[block_idx].loop_depth as i32);
+                }
+
+                // If the instruction defines a variable, also increment its spill cost
+                if let Some(var) = inst.get_def() {
+                    let cost = spill_costs.entry(var).or_insert(0.0);
+                    *cost += 10.0_f64.powi(self.graph[block_idx].loop_depth as i32);
+                }
+            }
+
+            // Also consider variables used in conditionals
+            if let Some((var, _)) = &block.conditional {
+                let cost = spill_costs.entry(var.ssa_var.clone()).or_insert(0.0);
+                *cost += 10.0_f64.powi(self.graph[block_idx].loop_depth as i32);
+            }
+        }
+
+        spill_costs
+    }
+
     // Calculates the spill costs at the beginning and end of blocks.
     // So if we put a spill instruction right before or right after an entire block, what is the cost?
     fn analyze_spill_costs(&self) -> HashMap<usize, (SpillCostMap, SpillCostMap)> {
