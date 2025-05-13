@@ -217,18 +217,20 @@ fn arith_inst_sequence(
             }
         }
 
-        // Try magic division for non-power-of-2 divisors
-        if let SsaRegValue::Literal(CfgLiteral::Int(divisor)) = &right {
-            if *divisor > 0 {
-                let divider = DividerU64::divide_by(*divisor as u64);
-                if let DividerU64::Fast { magic, shift } = divider {
-                    let mut instructions = Vec::new();
-                    instructions.push(Instruction::Comment(format!(
-                        "Magic division for divisor {}: magic={}, shift={}",
-                        divisor, magic, shift
-                    )));
-                    instructions.extend(generate_magic_div_instructions(table, dest, left, magic, shift));
-                    return instructions;
+        // Try magic division for non-power-of-2 divisors, but only for division
+        if matches!(op, IrArithmeticOp::Divide) {
+            if let SsaRegValue::Literal(CfgLiteral::Int(divisor)) = &right {
+                if *divisor > 0 {
+                    let divider = DividerU64::divide_by(*divisor as u64);
+                    if let DividerU64::Fast { magic, shift } = divider {
+                        let mut instructions = Vec::new();
+                        instructions.push(Instruction::Comment(format!(
+                            "Magic division for divisor {}: magic={}, shift={}",
+                            divisor, magic, shift
+                        )));
+                        instructions.extend(generate_magic_div_instructions(table, dest, left, magic, shift));
+                        return instructions;
+                    }
                 }
             }
         }
