@@ -5,15 +5,27 @@ use crate::{
             instructions::*,
             locations::{Location, StackManager},
             registers::RegisterId,
+            immediates::Immediate,
         },
     },
+    ssa::types::CfgLiteral,
     ir::types::*,
     regalloc::types::{SsaRegValue, SsaRegVariable},
+    
     ssa::types::SsaVariable,
 };
 
 // scuffed but works
 static mut COND_LABEL_COUNTER: usize = 0;
+
+// Helper function to check if a value is a power of 2 and return its shift amount
+fn is_power_of_2(value: i64) -> Option<usize> {
+    if value > 0 && (value & (value - 1)) == 0 {
+        Some(value.trailing_zeros() as usize)
+    } else {
+        None
+    }
+}
 
 pub fn assemble_binop(
     table: &mut StackManager,
@@ -51,6 +63,64 @@ fn arith_inst_sequence(
     let mut instructions = Vec::new();
     // If we need to do division, logic is different!
     if matches!(op, IrArithmeticOp::Divide | IrArithmeticOp::Modulo) {
+        if let SsaRegValue::Literal(CfgLiteral::Int(value)) = &right {
+            if let Some(shift_amount) = is_power_of_2(*value as i64) {
+                // For division by power of 2, use arithmetic right shift
+                instructions.push(Instruction::Comment(format!(
+                    "Division by power of 2: {}",
+                    value
+                )));
+                if matches!(op, IrArithmeticOp::Divide) {
+                    // Move left operand into scratch1
+                    instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table.clone())));
+                    
+                    // Do arithmetic right shift
+                    instructions.push(Instruction::ArithOp {
+                        suffix: InstOpSize::QuadWord,
+                        inst: ArithOpInst::Shift {
+                            op: ShiftOp::ShiftRightArith,
+                            bits: shift_amount,
+                            dest: Location::make_scratch1(),
+                        },
+                    });
+
+                    // Move result to destination
+                    let (dest_location, is_numeric) = dest.to_location(table);
+                    assert!(is_numeric);
+                    instructions.push(Instruction::make_mov(
+                        InstOpValue::make_scratch1(),
+                        dest_location,
+                    ));
+                    
+                    return instructions;
+                } else {
+                    // For modulo by power of 2, use bitwise AND with (2^n - 1)
+                    // Move left operand into scratch1
+                    instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table.clone())));
+                    
+                    // AND with (2^n - 1)
+                    let mask = (1 << shift_amount) - 1;
+                    instructions.push(Instruction::ArithOp {
+                        suffix: InstOpSize::QuadWord,
+                        inst: ArithOpInst::Binary {
+                            op: BinaryOp::BitwiseAnd,
+                            source: InstOpValue::make_int_immediate(mask as i32),
+                            dest: Location::make_scratch1(),
+                        },
+                    });
+
+                    // Move result to destination
+                    let (dest_location, is_numeric) = dest.to_location(table);
+                    assert!(is_numeric);
+                    instructions.push(Instruction::make_mov(
+                        InstOpValue::make_scratch1(),
+                        dest_location,
+                    ));
+                    
+                    return instructions;
+                }
+            }
+        }
         // Push rax and rdx to the stack -- do this *before* evaluating the locations and InstOpValues, because those could be on the stack
         let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
             if let SsaRegValue::Variable(SsaRegVariable {
@@ -158,8 +228,8 @@ fn arith_inst_sequence(
 
     let (dest_location, is_numeric) = dest.to_location(table);
     assert!(is_numeric);
-    let left = left.to_inst_op_value(table.clone());
-    let right = right.to_inst_op_value(table.clone());
+    let mut left = left.to_inst_op_value(table.clone());
+    let mut right = right.to_inst_op_value(table.clone());
 
     // The arithmetic x86 instructions operate on `source` and `dest`, and change `dest` in-place.
     // The only disallowed things are immediate and immediate, and memory and memory.
@@ -168,6 +238,17 @@ fn arith_inst_sequence(
 
     // Otherwise, we don't need to modify any locations beyond what was passed in.
     // Move the left operand into scratch1
+    // Check if left is a constant power of 2 and the operation is multiply
+    if *op == IrArithmeticOp::Multiply {
+        if let InstOpValue::Constant(Immediate { value, .. }) = &left {
+            if value.is_positive() && value.count_ones() == 1 {
+                // Left is a power of 2, swap left and right for optimization
+                let temp = left.clone();
+                left = right.clone();
+                right = temp.clone();
+            }
+        }
+    }
     
     let mut already_in_register = false;
     let dest = if let Location::Register(reg) = dest_location {
@@ -194,6 +275,32 @@ fn arith_inst_sequence(
     // Move the right operand into scratch2
     // instructions.push(Instruction::move_to_scratch2(right.clone()));
     // Perform the instruction on scratch1 and scratch2 -- result stored in scratch1
+    // Check if we can optimize multiplication by a power of 2 into a left shift
+
+    if *op == IrArithmeticOp::Multiply {
+        // Check if right is a constant power of 2
+        if let InstOpValue::Constant(Immediate { value, .. }) = &right {
+            if value.is_positive() && value.count_ones() == 1 {
+                let shift_amount = value.trailing_zeros() as i64;
+                instructions.push(Instruction::ArithOp {
+                    suffix: InstOpSize::QuadWord,
+                    inst: ArithOpInst::Shift {
+                        op: ShiftOp::ShiftLeft,
+                        bits: shift_amount as usize,
+                        dest: dest,
+                    },
+                });
+                if !already_in_register {
+                    instructions.push(Instruction::make_mov(
+                        InstOpValue::make_scratch1(),
+                        dest_location.clone(),
+                    ));
+                }
+                return instructions;
+            }
+        }
+    }
+
     instructions.push(Instruction::ArithOp {
         suffix: InstOpSize::QuadWord,
         inst: ArithOpInst::Binary {
