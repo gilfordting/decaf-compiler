@@ -90,10 +90,10 @@ fn generate_magic_div_instructions(
         },
     });
 
-    // Move high bits (rdx) to scratch1
+    // Move high bits (rdx) to scratch2 to avoid overwriting
     instructions.push(Instruction::make_mov(
         InstOpValue::make_rdx(),
-        Location::make_scratch1(),
+        Location::make_scratch2(),
     ));
 
     // Shift right by shift amount (using logical shift for unsigned division)
@@ -102,13 +102,13 @@ fn generate_magic_div_instructions(
         inst: ArithOpInst::Shift {
             op: ShiftOp::ShiftRightLogical,
             bits: shift as usize,
-            dest: Location::make_scratch1(),
+            dest: Location::make_scratch2(),
         },
     });
 
     // Move result to destination
     instructions.push(Instruction::make_mov(
-        InstOpValue::make_scratch1(),
+        InstOpValue::make_scratch2(),
         dest_location,
     ));
 
