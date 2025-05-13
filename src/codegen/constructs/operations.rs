@@ -35,58 +35,88 @@ fn generate_magic_div_instructions(
     shift: u8,
 ) -> Vec<Instruction> {
     let mut instructions = Vec::new();
+    let (dest_location, _) = dest.to_location(table);
+
+    // Check if rax or rdx is clobbered by any of our operands
+    let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
+        if let SsaRegValue::Variable(SsaRegVariable {
+            dest_reg: Some(reg_id),
+            ssa_var,
+        }) = val
+        {
+            if *reg_id == clobbered_id {
+                Some(ssa_var.clone())
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    };
+
+    // Save rax and rdx if they're in use
+    for clobbered_id in [RegisterId::Rax, RegisterId::Rdx] {
+        instructions.push(Instruction::stack_push(InstOpValue::make_register(
+            clobbered_id,
+        )));
+        let mut conflict = false;
+        if let Some(var) = is_clobbered(&left, clobbered_id) {
+            table.allocate_var(var);
+            conflict = true;
+        }
+        if !conflict {
+            table.allocate_dummy_var();
+        }
+    }
+
+    // Convert left to InstOpValue after checking for clobbering
+    let left = left.to_inst_op_value(table);
+
+    // Move left operand to rax (required for mul)
+    instructions.push(Instruction::move_to_rax(left.clone()));
     
-    // Move left operand into scratch1
-    instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table)));
-    
-    // Multiply by magic number
-    instructions.push(Instruction::Comment(format!(
-        "Multiply by magic number: {}",
-        magic
-    )));
+    // Move magic number to scratch1
+    instructions.push(Instruction::MoveLongImmediate {
+        immediate_val: magic,
+        dest: RegisterId::R10,
+    });
+
+    // Multiply rax by scratch1 (result will be in rdx:rax)
     instructions.push(Instruction::ArithOp {
         suffix: InstOpSize::QuadWord,
-        inst: ArithOpInst::Binary {
-            op: BinaryOp::Multiply,
-            source: InstOpValue::make_long_immediate(magic as i64),
-            dest: Location::make_scratch1(),
+        inst: ArithOpInst::Special {
+            op: SpecialOp::UnsignedMultiply,
+            source: InstOpValue::make_scratch1(),
         },
     });
 
-    // If shift is 0, we're done
-    if shift == 0 {
-        instructions.push(Instruction::Comment("No shift needed (shift = 0)".to_string()));
-        // Move result to destination
-        let (dest_location, is_numeric) = dest.to_location(table);
-        assert!(is_numeric);
-        instructions.push(Instruction::make_mov(
-            InstOpValue::make_scratch1(),
-            dest_location,
-        ));
-        return instructions;
-    }
+    // Move high bits (rdx) to scratch1
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_rdx(),
+        Location::make_scratch1(),
+    ));
 
-    // For non-zero shifts, we need to do an arithmetic right shift
-    instructions.push(Instruction::Comment(format!(
-        "Arithmetic right shift by {}",
-        shift
-    )));
+    // Shift right by shift amount (using logical shift for unsigned division)
     instructions.push(Instruction::ArithOp {
         suffix: InstOpSize::QuadWord,
         inst: ArithOpInst::Shift {
-            op: ShiftOp::ShiftRightArith,
+            op: ShiftOp::ShiftRightLogical,
             bits: shift as usize,
             dest: Location::make_scratch1(),
         },
     });
 
     // Move result to destination
-    let (dest_location, is_numeric) = dest.to_location(table);
-    assert!(is_numeric);
     instructions.push(Instruction::make_mov(
         InstOpValue::make_scratch1(),
         dest_location,
     ));
+
+    // Restore rax and rdx in reverse order
+    instructions.push(Instruction::stack_pop(Location::make_rdx()));
+    instructions.push(Instruction::stack_pop(Location::make_rax()));
+    table.deallocate_latest();
+    table.deallocate_latest();
 
     instructions
 }
@@ -131,6 +161,10 @@ fn arith_inst_sequence(
         if let SsaRegValue::Literal(CfgLiteral::Int(value)) = &right {
             if let Some(shift_amount) = is_power_of_2(*value as i64) {
                 // For division by power of 2, use arithmetic right shift
+                instructions.push(Instruction::Comment(format!(
+                    "Division by power of 2: {}",
+                    value
+                )));
                 if matches!(op, IrArithmeticOp::Divide) {
                     // Move left operand into scratch1
                     instructions.push(Instruction::move_to_scratch1(left.to_inst_op_value(table)));

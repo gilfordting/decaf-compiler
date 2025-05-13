@@ -40,7 +40,7 @@ impl SsaRegValue {
             SsaRegValue::Variable(var) => var.to_inst_op_value(table),
             SsaRegValue::Literal(literal) => InstOpValue::Constant(match literal {
                 CfgLiteral::Int(val) => Immediate::make_int(*val),
-                CfgLiteral::Long(val) => Immediate::make_long(*val),
+                CfgLiteral::Long(val) => Immediate::make_long(*val as u64),
                 CfgLiteral::Bool(val) => Immediate::make_int(if *val { 1 } else { 0 }),
                 CfgLiteral::String(_) => {
                     panic!("String literals should not be part of any operation present in the CFG")
