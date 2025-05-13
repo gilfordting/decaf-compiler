@@ -168,7 +168,16 @@ fn arith_inst_sequence(
 
     // Otherwise, we don't need to modify any locations beyond what was passed in.
     // Move the left operand into scratch1
-    instructions.push(Instruction::move_to_scratch1(left.clone()));
+
+    let mut already_in_register = false;
+    let dest = if let Location::Register(_) = dest_location {
+        already_in_register = true;
+        dest_location.clone()
+    } else {
+        // If the dest is a memory location, we need to move it to a scratch register first.
+        instructions.push(Instruction::move_to_scratch1(left.clone()));
+        Location::make_scratch1()
+    };
     // Move the right operand into scratch2
     // instructions.push(Instruction::move_to_scratch2(right.clone()));
     // Perform the instruction on scratch1 and scratch2 -- result stored in scratch1
@@ -182,14 +191,16 @@ fn arith_inst_sequence(
                 _ => unreachable!(), // div and modulo already covered
             },
             source: right,
-            dest: Location::make_scratch1(),
+            dest: dest,
         },
     });
     // Move scratch1 to dest location
-    instructions.push(Instruction::make_mov(
-        InstOpValue::make_scratch1(),
-        dest_location.clone(),
-    ));
+    if !already_in_register {
+        instructions.push(Instruction::make_mov(
+            InstOpValue::make_scratch1(),
+            dest_location.clone(),
+        ));
+    }
 
     instructions
 }
