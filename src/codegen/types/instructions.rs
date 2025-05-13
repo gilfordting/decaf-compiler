@@ -36,7 +36,7 @@ impl InstOpValue {
         InstOpValue::Constant(Immediate::make_int(value))
     }
 
-    pub fn make_long_immediate(value: i64) -> InstOpValue {
+    pub fn make_long_immediate(value: u64) -> InstOpValue {
         InstOpValue::Constant(Immediate::make_long(value))
     }
 
@@ -118,7 +118,7 @@ pub enum Instruction {
         inst: DataMoveInst,
     }, // data movement: mov, push, pop, etc.
     MoveLongImmediate {
-        immediate_val: i64,
+        immediate_val: u64,
         dest: RegisterId,
     }, // movabs instruction; destination must be quad register
     ArithOp {
@@ -152,12 +152,13 @@ impl Instruction {
     pub fn make_mov_long(source: InstOpValue, dest: Location) -> Vec<Instruction> {
         if let InstOpValue::Constant(Immediate {
             size: ImmediateSize::Long,
-            value,
+            value: 0,
+            unsigned_value: Some(value),
         }) = source
         {
             return vec![
                 Instruction::MoveLongImmediate {
-                    immediate_val: value,
+                    immediate_val: value as u64,
                     dest: SCRATCH_REGS[0],
                 },
                 Instruction::make_mov(InstOpValue::make_scratch1(), dest),
@@ -699,7 +700,7 @@ pub enum ShiftOp {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SpecialOp {
     Multiply, // imulq S: signed full multiply of %rax by S; result stored in %rdx:%rax
-    // MultiplyUnsigned, // mulq S: unsigned full multiply of %rax by S; result stored in %rdx:%rax
+    UnsignedMultiply, // mulq S: unsigned full multiply of %rax by S; result stored in %rdx:%rax
     Divide, // idivq S: signed divide %rdx:%rax by S; quotient stored in %rax; remainder stored in %rdx
             // DivideUnsigned, // divq S: unsigned divide %rdx:%rax by S; quotient stored in %rax; remainder stored in %rdx
 }

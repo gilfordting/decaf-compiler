@@ -206,6 +206,7 @@ impl ToX86Suffixed for ArithOpInst {
                     }
                     format!("idiv{} {}", suffix_str, source.to_x86())
                 }
+                SpecialOp::UnsignedMultiply => format!("mul{} {}", suffix_str, source.to_x86()),
             },
         }
     }
@@ -299,7 +300,11 @@ impl ToX86 for Location {
 
 impl ToX86 for Immediate {
     fn to_x86(&self) -> String {
-        format!("${}", self.value)
+        if let Some(unsigned_value) = self.unsigned_value {
+            format!("${}", unsigned_value)
+        } else {
+            format!("${}", self.value)
+        }
     }
 }
 

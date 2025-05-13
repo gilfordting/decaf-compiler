@@ -14,6 +14,7 @@ use crate::{
     
     ssa::types::SsaVariable,
 };
+use fastdivide::DividerU64;
 
 // scuffed but works
 static mut COND_LABEL_COUNTER: usize = 0;
@@ -25,6 +26,106 @@ fn is_power_of_2(value: i64) -> Option<usize> {
     } else {
         None
     }
+}
+
+fn generate_magic_div_instructions(
+    table: &mut StackManager,
+    dest: SsaRegVariable,
+    left: SsaRegValue,
+    magic: u64,
+    shift: u8,
+) -> Vec<Instruction> {
+    let mut instructions = Vec::new();
+    let (dest_location, _) = dest.to_location(table);
+
+    // Check if rax or rdx is clobbered by any of our operands
+    let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
+        if let SsaRegValue::Variable(SsaRegVariable {
+            dest_reg: Some(reg_id),
+            ssa_var,
+        }) = val
+        {
+            if *reg_id == clobbered_id {
+                Some(ssa_var.clone())
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    };
+
+    // Save rax and rdx if they're in use
+    for clobbered_id in [RegisterId::Rax, RegisterId::Rdx] {
+        instructions.push(Instruction::stack_push(InstOpValue::make_register(
+            clobbered_id,
+        )));
+        let mut conflict = false;
+        if let Some(var) = is_clobbered(&left, clobbered_id) {
+            table.allocate_var(var);
+            conflict = true;
+        }
+        if !conflict {
+            table.allocate_dummy_var();
+        }
+    }
+
+    // Convert left to InstOpValue after checking for clobbering
+    let left = left.to_inst_op_value(table.clone());
+
+    // Move left operand to rax (required for mul)
+    instructions.push(Instruction::move_to_rax(left.clone()));
+
+    // Zero-extend rax into rdx:rax (rdx = 0 for unsigned)
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_int_immediate(0),
+        Location::make_rdx(),
+    ));
+
+    // Move magic number to scratch1
+    instructions.push(Instruction::MoveLongImmediate {
+        immediate_val: magic,
+        dest: RegisterId::R10,
+    });
+
+    // Multiply rax by scratch1 (result will be in rdx:rax)
+    instructions.push(Instruction::ArithOp {
+        suffix: InstOpSize::QuadWord,
+        inst: ArithOpInst::Special {
+            op: SpecialOp::UnsignedMultiply,
+            source: InstOpValue::make_scratch1(),
+        },
+    });
+
+    // Move high bits (rdx) to scratch2 to avoid overwriting
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_rdx(),
+        Location::make_scratch2(),
+    ));
+
+    // Shift right by shift amount (using logical shift for unsigned division)
+    instructions.push(Instruction::ArithOp {
+        suffix: InstOpSize::QuadWord,
+        inst: ArithOpInst::Shift {
+            op: ShiftOp::ShiftRightLogical,
+            bits: shift as usize,
+            dest: Location::make_scratch2(),
+        },
+    });
+
+    // Restore rax and rdx in reverse order
+    instructions.push(Instruction::stack_pop(Location::make_rdx()));
+    instructions.push(Instruction::stack_pop(Location::make_rax()));
+    table.deallocate_latest();
+    table.deallocate_latest();
+
+    // Move result to destination after restoring registers
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_scratch2(),
+        dest_location,
+    ));
+
+    instructions
 }
 
 pub fn assemble_binop(
@@ -121,6 +222,28 @@ fn arith_inst_sequence(
                 }
             }
         }
+
+        // Try magic division for non-power-of-2 divisors, but only for division
+        if matches!(op, IrArithmeticOp::Divide) {
+            if let SsaRegValue::Literal(CfgLiteral::Int(divisor)) = &right {
+                if *divisor > 0 {
+                    let divider = DividerU64::divide_by(*divisor as u64);
+                    if let DividerU64::Fast { magic, shift } = divider {
+                        let mut instructions = Vec::new();
+                        instructions.push(Instruction::Comment(format!(
+                            "Magic division for divisor {}: magic={}, shift={}",
+                            divisor, magic, shift
+                        )));
+                        instructions.extend(generate_magic_div_instructions(table, dest, left, magic, shift));
+                        return instructions;
+                    }
+                }
+            }
+        }
+
+        // Add comment indicating normal division path
+        instructions.push(Instruction::Comment(String::from("Using normal division")));
+
         // Push rax and rdx to the stack -- do this *before* evaluating the locations and InstOpValues, because those could be on the stack
         let is_clobbered = |val: &SsaRegValue, clobbered_id: RegisterId| -> Option<SsaVariable> {
             if let SsaRegValue::Variable(SsaRegVariable {

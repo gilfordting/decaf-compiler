@@ -491,6 +491,7 @@ impl AssembleProgram for SsaRegProgram {
                             source: InstOpValue::Constant(Immediate {
                                 size: ImmediateSize::Int,
                                 value: 60,
+                                unsigned_value: None,
                             }),
                             dest: Location::make_rax(),
                         },
@@ -501,6 +502,7 @@ impl AssembleProgram for SsaRegProgram {
                             source: InstOpValue::Constant(Immediate {
                                 size: ImmediateSize::Int,
                                 value: -1,
+                                unsigned_value: None,
                             }),
                             dest: Location::make_rdi(),
                         },
