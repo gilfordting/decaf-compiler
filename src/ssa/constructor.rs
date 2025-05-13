@@ -8,7 +8,7 @@ use crate::cfg_v2::types::*;
 use crate::ssa::types::*;
 
 /// Tracks the version stack for a variable during SSA conversion
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct VersionStack {
     /// The current version number
     current_version: usize,
@@ -41,7 +41,9 @@ impl VersionStack {
             self.versions_needing_defs
                 .insert((method_name, self.current_version));
         }
+        println!("Pushed version {:?}", self.current_version);
         self.current_version += 1;
+        println!("Full stack: {:?}", self.versions);
     }
 
     /// Pop the most recent version from the stack
@@ -56,6 +58,8 @@ impl VersionStack {
 
     /// Get the top version from the stack (for inputs)
     fn top(&self) -> Option<usize> {
+        // println!("Top version: {:?}", self.versions.last().copied());
+        // println!("Full stack: {:?}", self.versions);
         self.versions.last().copied()
     }
 
@@ -604,11 +608,14 @@ impl SsaConstructor {
         ssa_program: &mut SsaProgram,
         dominators: &petgraph::algo::dominators::Dominators<NodeIndex>,
         processed_blocks: &mut HashSet<NodeIndex>,
-    ) {
+    ) -> HashMap<CfgVariable, VersionStack>
+     {
         // Skip if we've already processed this block
         if !processed_blocks.insert(block_idx) {
-            return;
+            return self.var_versions.clone();
         }
+        
+        println!("\nProcessing block {}", block_idx.index());
 
         // Get the method name for this block
         let method_name = ssa_program.graph[block_idx]
@@ -625,6 +632,8 @@ impl SsaConstructor {
         // Helper function to track pushes
         let mut track_push = |var: &CfgVariable| {
             *pushes_in_block.entry(var.clone()).or_insert(0) += 1;
+            println!("  Pushed version for variable {:?} (total pushes in block: {})", 
+                var, pushes_in_block.get(var).unwrap());
         };
 
         // a. Process phi nodes first
@@ -1076,21 +1085,54 @@ impl SsaConstructor {
         }
 
         // e. Process children in dominator tree
+
+        let mut version_stack_before = self.var_versions.clone();
+        
         for child in dominators.immediately_dominated_by(block_idx) {
             self.var_versions = self.var_versions.clone();
-            self.process_block(child, ssa_program, dominators, processed_blocks);
-        }
-
-        // f. Backtrack: pop version stacks for variables defined in this block
-        for var in defined_vars {
-            if let Some(version_stack) = self.var_versions.get_mut(&var) {
-                // Pop exactly as many times as we pushed in this block
-                let pushes = pushes_in_block.get(&var).copied().unwrap_or(0);
-                for _ in 0..pushes {
-                    version_stack.pop();
+            println!("Processing child: {:?} of {:?}", child, block_idx);
+            self.var_versions = self.process_block(child, ssa_program, dominators, processed_blocks);
+            println!("Checking version stack after processing child {:?}", child);
+            for (var, version_stack) in &version_stack_before {
+                if version_stack.top() != self.var_versions.get(var).unwrap().top() {
+                    println!("Version stack mismatch for variable {:?}", var);
+                    println!("Before processing child:");
+                    println!("  Full stack: {:?}", version_stack.versions);
+                    println!("  Top: {:?}", version_stack.top());
+                    println!("After processing child:");
+                    println!("  Full stack: {:?}", self.var_versions.get(var).unwrap().versions);
+                    println!("  Top: {:?}", self.var_versions.get(var).unwrap().top());
+                    panic!("Version stack mismatch");
                 }
             }
         }
+
+        
+
+        // f. Backtrack: pop version stacks for variables defined in this block
+        println!("\nBacktracking in block {}:", block_idx.index());
+        let mut updated_stacks = HashMap::new();
+        for var in defined_vars {
+            if let Some(version_stack) = self.var_versions.get(&var) {
+                let mut stack = version_stack.clone();
+                // Pop exactly as many times as we pushed in this block
+                let pushes = pushes_in_block.get(&var).copied().unwrap_or(0);
+                println!("  Popping {} times for variable {:?}", pushes, var);
+                println!("    Before popping - Stack: {:?}", stack.versions);
+                for _ in 0..pushes {
+                    stack.pop();
+                }
+                println!("    After popping - Stack: {:?}", stack.versions);
+                updated_stacks.insert(var.clone(), stack);
+            }
+        }
+        // Update the version stacks with the popped versions
+        for (var, stack) in updated_stacks {
+            self.var_versions.insert(var, stack);
+        }
+        println!("Finished processing block {}\n", block_idx.index());
+        println!("Version stack after backtracking: {:?}", self.var_versions);
+        return self.var_versions.clone();
     }
 
     fn rename_variables(
