@@ -14,6 +14,20 @@ pub fn assemble_assign(
 ) -> Vec<Instruction> {
     let (dest, is_numeric) = dest.to_location(table);
     assert!(is_numeric);
+    // Check if source is a variable with the same location as dest
+    if let SsaRegValue::Variable(src_var) = &source {
+        if let (Location::Register(dest_reg), Location::Register(src_reg)) = 
+            (&dest, &src_var.to_location(table).0) {
+            if dest_reg == src_reg {
+                return Vec::new(); // No need to move if source and dest are the same
+            }
+        } else if let (Location::Memory(dest_mem), Location::Memory(src_mem)) = 
+            (&dest, &src_var.to_location(table).0) {
+            if dest_mem == src_mem {
+                return Vec::new(); // No need to move if source and dest are the same
+            }
+        }
+    }
     Instruction::move_sequence(source.to_inst_op_value(table.clone()), dest)
 }
 

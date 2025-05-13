@@ -45,18 +45,6 @@ impl Assemble for SsaRegInstruction {
     ) -> Vec<Instruction> {
         match self {
             SsaRegInstruction::Assign { dest, source } => {
-                // Check if dest and source are both SsaRegVariables that are stored in the same register
-                if let SsaRegValue::Variable(source_var) = source {
-                    if let (Some(dest_reg), Some(source_reg)) = (dest.dest_reg, source_var.dest_reg) {
-                        if dest_reg == source_reg {
-                            // If they're in the same register, don't emit any instructions
-                            return vec![Instruction::Comment(format!(
-                                "Skipped assignment: {} and {} are in the same register {:?}",
-                                dest.ssa_var, source_var.ssa_var, dest_reg
-                            ))];
-                        }
-                    }
-                }
                 assemble_assign(table, dest.clone(), source.clone())
             }
             SsaRegInstruction::ArrayRead { dest, arr, index } => {
