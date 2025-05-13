@@ -75,6 +75,12 @@ fn generate_magic_div_instructions(
     // Move left operand to rax (required for mul)
     instructions.push(Instruction::move_to_rax(left.clone()));
     
+    // Zero-extend rax into rdx:rax (rdx = 0 for unsigned)
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_int_immediate(0),
+        Location::make_rdx(),
+    ));
+    
     // Move magic number to scratch1
     instructions.push(Instruction::MoveLongImmediate {
         immediate_val: magic,
@@ -106,17 +112,17 @@ fn generate_magic_div_instructions(
         },
     });
 
-    // Move result to destination
-    instructions.push(Instruction::make_mov(
-        InstOpValue::make_scratch2(),
-        dest_location,
-    ));
-
     // Restore rax and rdx in reverse order
     instructions.push(Instruction::stack_pop(Location::make_rdx()));
     instructions.push(Instruction::stack_pop(Location::make_rax()));
     table.deallocate_latest();
     table.deallocate_latest();
+
+    // Move result to destination after restoring registers
+    instructions.push(Instruction::make_mov(
+        InstOpValue::make_scratch2(),
+        dest_location,
+    ));
 
     instructions
 }
@@ -218,22 +224,22 @@ fn arith_inst_sequence(
         }
 
         // Try magic division for non-power-of-2 divisors, but only for division
-        if matches!(op, IrArithmeticOp::Divide) {
-            if let SsaRegValue::Literal(CfgLiteral::Int(divisor)) = &right {
-                if *divisor > 0 {
-                    let divider = DividerU64::divide_by(*divisor as u64);
-                    if let DividerU64::Fast { magic, shift } = divider {
-                        let mut instructions = Vec::new();
-                        instructions.push(Instruction::Comment(format!(
-                            "Magic division for divisor {}: magic={}, shift={}",
-                            divisor, magic, shift
-                        )));
-                        instructions.extend(generate_magic_div_instructions(table, dest, left, magic, shift));
-                        return instructions;
-                    }
-                }
-            }
-        }
+        // if matches!(op, IrArithmeticOp::Divide) {
+        //     if let SsaRegValue::Literal(CfgLiteral::Int(divisor)) = &right {
+        //         if *divisor > 0 {
+        //             let divider = DividerU64::divide_by(*divisor as u64);
+        //             if let DividerU64::Fast { magic, shift } = divider {
+        //                 let mut instructions = Vec::new();
+        //                 instructions.push(Instruction::Comment(format!(
+        //                     "Magic division for divisor {}: magic={}, shift={}",
+        //                     divisor, magic, shift
+        //                 )));
+        //                 instructions.extend(generate_magic_div_instructions(table, dest, left, magic, shift));
+        //                 return instructions;
+        //             }
+        //         }
+        //     }
+        // }
 
         // Add comment indicating normal division path
         instructions.push(Instruction::Comment(String::from("Using normal division")));
