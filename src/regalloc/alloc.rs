@@ -528,15 +528,9 @@ impl SsaRegProgram {
 
                 // Try to find an available color
                 let mut available_color = None;
-                for color in (0..REGALLOC_REGS.len()).rev() {
+                for color in (0..REGALLOC_REGS.len()) {
                     if !used_colors.contains(&color) {
                         available_color = Some(color);
-                        if var.to_string() == "temp121.2"
-                            || var.to_string() == "x_39.2"
-                            || has_debug_neighbor
-                        {
-                            // println!("COLORING:coloring with var {} with color {}", var, color);
-                        }
                         break;
                     }
                 }
@@ -546,15 +540,7 @@ impl SsaRegProgram {
                     colored_nodes.insert(node_idx, color);
                 } else if idx_to_var.contains_key(&node_idx) {
                     // No available color, mark for spilling
-                    // Only spill a maximum of 3 variables per iteration to avoid infinite loops
-                    if new_spilled_vars.len() < 5 || iteration == max_iterations {
-                        new_spilled_vars.insert(idx_to_var[&node_idx].clone());
-                    } else {
-                        // Even if we're "out of spill slots", still try to color this node
-                        // to make progress - pick a color with minimal conflicts
-                        let fallback_color = used_colors.len() % REGALLOC_REGS.len();
-                        colored_nodes.insert(node_idx, fallback_color);
-                    }
+                    new_spilled_vars.insert(idx_to_var[&node_idx].clone());
                 }
 
                 // Mark this node as processed
